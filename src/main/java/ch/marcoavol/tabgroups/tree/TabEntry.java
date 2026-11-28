@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
  * @param file        the opened file (a {@code VirtualFile} in the IDE, anything in tests)
  * @param window      the editor window (split) that shows the tab (an {@code EditorWindow} in the IDE)
  * @param windowLabel label of the editor window, or {@code null} when there is only one window (no window level)
- * @param name        the label shown in the tree
+ * @param name        the label shown in the tree: the tab bar's title of the file (e.g. {@code build.gradle.kts (app)})
  * @param module      module name, or {@code null} if the file belongs to no module
  * @param directory   package / directory label relative to its root, or empty if the file sits directly in the root
  * @param preview     whether the tab is currently the preview tab

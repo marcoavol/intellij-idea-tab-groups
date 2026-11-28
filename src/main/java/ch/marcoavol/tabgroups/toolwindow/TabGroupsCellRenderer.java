@@ -18,12 +18,11 @@ import com.intellij.openapi.vcs.FileStatusManager;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.problems.WolfTheProblemSolver;
 import com.intellij.ui.BadgeIcon;
-import com.intellij.ui.ColorUtil;
 import com.intellij.ui.ColoredTreeCellRenderer;
 import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.components.panels.NonOpaquePanel;
+import com.intellij.ui.hover.TreeHoverListener;
 import com.intellij.ui.render.RenderingUtil;
-import com.intellij.ui.scale.JBUIScale;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.util.IconUtil;
 import com.intellij.util.ui.EmptyIcon;
@@ -39,10 +38,6 @@ import javax.swing.tree.TreeCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.geom.Ellipse2D;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,9 +45,10 @@ import java.util.Map;
 /**
  * Renders group nodes with their file count and tabs with icon, VCS status color and italics for the preview tab.
  * Tabs get an action icon on the right, like in the tab bar: a pin for pinned tabs (click to unpin) and a close
- * button on hover for the others; the button gets the usual rounded hover background. Groups get a close button on
- * hover that closes their unpinned tabs, pinned groups a pin instead (click to unpin). The space for it is always
- * reserved so the row width does not change on hover.
+ * button on hover for the others, which turns into the tab bar's round hovered close button when the mouse is over
+ * it. Groups get a close button on hover that closes their unpinned tabs, pinned groups a pin instead (click to
+ * unpin). The space for it is always reserved so the row width does not change on hover. All icons are the
+ * platform's own.
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
@@ -66,17 +62,15 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
 
     /** Hit area of the action icon, measured from the right end of the renderer: [right - start, right - end). */
     static int actionAreaStart() {
-        return JBUI.scale(ACTION_RIGHT_GAP) + ActionIcon.width();
+        return JBUI.scale(ACTION_RIGHT_GAP) + EmptyIcon.ICON_16.getIconWidth();
     }
 
     static int actionAreaEnd() {
         return JBUI.scale(ACTION_RIGHT_GAP);
     }
 
-    /** Tells the renderer which row the mouse is over, and whether it is over the action icon. */
+    /** Tells the renderer whether the mouse is over the action icon of the hovered row. */
     interface HoverState {
-        int hoveredRow();
-
         boolean isOverAction();
     }
 
@@ -139,7 +133,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         TabTreeNode node = nodeOf(value);
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return textComponent;
         panel.add(textComponent, BorderLayout.CENTER);
-        boolean hovered = row == hover.hoveredRow();
+        boolean hovered = row == TreeHoverListener.getHoveredRow(tree);
         action.setForeground(RenderingUtil.getForeground(tree, selected));
         action.setIcon(node.getEntry() != null ? actionIcon(node.getEntry(), hovered) : groupActionIcon(node, hovered));
         panel.setToolTipText(text.getToolTipText());
@@ -147,106 +141,35 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     }
 
     /**
-     * Like the tab bar with <i>Mark modified</i> on: a modified tab shows a dot in place of the ×, a modified pinned
-     * tab a dot on its pin (see the platform's {@code CloseTab}). On hover the × replaces the dot, so it can be closed.
+     * Like the tab bar with <i>Mark modified</i> on (see the platform's {@code CloseTab}): a modified tab shows a dot in
+     * place of the ×, a modified pinned tab a dot on its pin. On hover the × replaces the dot, so it can be closed.
      */
     private Icon actionIcon(TabEntry entry, boolean hovered) {
         boolean modified = UISettings.getInstance().getMarkModifiedTabsWithAsterisk() && OpenTabs.isModified(entry);
         if (entry.pinned()) {
-            Icon pin = modified ? new BadgeIcon(AllIcons.Actions.PinTab, JBUI.CurrentTheme.IconBadge.INFORMATION)
-                                : AllIcons.Actions.PinTab;
-            return new ActionIcon(pin, hovered && hover.isOverAction());
+            return modified ? new BadgeIcon(AllIcons.Actions.PinTab, JBUI.CurrentTheme.IconBadge.INFORMATION)
+                            : AllIcons.Actions.PinTab;
         }
-        if (hovered) return new ActionIcon(AllIcons.Actions.Close, hover.isOverAction());
-        if (modified) return new ActionIcon(new ModifiedDotIcon(), false);
-        return new ActionIcon(null, false);
+        if (hovered) return closeIcon();
+        if (modified) return modifiedIcon();
+        return EmptyIcon.ICON_16;
     }
 
-    /** The tab bar's dot for modified tabs: a 6 px circle in the badge colour, centred in a 16 px icon. */
-    private static final class ModifiedDotIcon implements Icon {
-        private static final float DIAMETER = 6f;
-
-        @Override
-        public void paintIcon(Component c, Graphics g, int x, int y) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            try {
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(JBUI.CurrentTheme.IconBadge.INFORMATION);
-                float diameter = JBUIScale.scale(DIAMETER);
-                float inset = (getIconWidth() - diameter) / 2;
-                g2.fill(new Ellipse2D.Float(x + inset, y + inset, diameter, diameter));
-            } finally {
-                g2.dispose();
-            }
-        }
-
-        @Override
-        public int getIconWidth() {
-            return EmptyIcon.ICON_16.getIconWidth();
-        }
-
-        @Override
-        public int getIconHeight() {
-            return EmptyIcon.ICON_16.getIconHeight();
-        }
+    /** The modified dot (13 px), centred in the space of the other icons (at the current scale). */
+    private static Icon modifiedIcon() {
+        return IconUtil.toSize(AllIcons.General.Modified,
+                EmptyIcon.ICON_16.getIconWidth(), EmptyIcon.ICON_16.getIconHeight());
     }
 
     private Icon groupActionIcon(TabTreeNode group, boolean hovered) {
-        if (group.isPinned()) return new ActionIcon(AllIcons.Actions.PinTab, hovered && hover.isOverAction());
-        if (hovered && groupInfo(group).closable()) return new ActionIcon(AllIcons.Actions.Close, hover.isOverAction());
-        return new ActionIcon(null, false);
+        if (group.isPinned()) return AllIcons.Actions.PinTab;
+        if (hovered && groupInfo(group).closable()) return closeIcon();
+        return EmptyIcon.ICON_16;
     }
 
-    /**
-     * The × or pin with a small padding, and a rounded hover background (like toolbar and tab buttons) while the mouse
-     * is over it. Always the same size, so the row width does not change on hover.
-     */
-    private static final class ActionIcon implements Icon {
-        private static final int PADDING = 2;
-        private static final int ARC = 4;
-        private static final double HOVER_ALPHA = 0.18;
-
-        private final @Nullable Icon icon;
-        private final boolean hovered;
-
-        ActionIcon(@Nullable Icon icon, boolean hovered) {
-            this.icon = icon;
-            this.hovered = hovered;
-        }
-
-        static int width() {
-            return EmptyIcon.ICON_16.getIconWidth() + 2 * JBUI.scale(PADDING);
-        }
-
-        @Override
-        public void paintIcon(Component c, Graphics g, int x, int y) {
-            if (icon == null) return;
-            if (hovered) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                try {
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    // A translucent overlay of the row's text colour, so the button stands out on the hovered
-                    // row background (which uses the same colour as a toolbar button) and on the selection.
-                    g2.setColor(ColorUtil.withAlpha(c.getForeground(), HOVER_ALPHA));
-                    int arc = JBUI.scale(ARC);
-                    g2.fillRoundRect(x, y, getIconWidth(), getIconHeight(), arc, arc);
-                } finally {
-                    g2.dispose();
-                }
-            }
-            int padding = JBUI.scale(PADDING);
-            icon.paintIcon(c, g, x + padding, y + padding);
-        }
-
-        @Override
-        public int getIconWidth() {
-            return width();
-        }
-
-        @Override
-        public int getIconHeight() {
-            return width();
-        }
+    /** The ×, as the tab bar's round hovered close button while the mouse is over it. */
+    private Icon closeIcon() {
+        return hover.isOverAction() ? AllIcons.Actions.CloseHovered : AllIcons.Actions.Close;
     }
 
     /** Whether closing the group would close anything, i.e. it has an unpinned tab outside pinned subgroups. */

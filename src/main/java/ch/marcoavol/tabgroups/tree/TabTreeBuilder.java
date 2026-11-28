@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups.tree;
 
 import ch.marcoavol.tabgroups.settings.GroupingRule;
+import com.intellij.openapi.util.text.NaturalComparator;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +35,7 @@ public final class TabTreeBuilder {
             .comparing((TabTreeNode node) -> node.getKind() == TabTreeNode.Kind.FILE)   // groups before files
             .thenComparing((TabTreeNode node) -> !node.isPinnedTabOrGroup())            // pinned groups / tabs first
             .thenComparingInt(TabTreeBuilder::rank)                                     // areas, then no module
-            .thenComparing(TabTreeNode::getLabel, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(TabTreeNode::getLabel, NaturalComparator.INSTANCE)       // "File2" before "File10"
             .thenComparing(TabTreeNode::getLabel);
 
     private TabTreeBuilder() {

@@ -1,8 +1,12 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.settings.GroupingRule;
 import ch.marcoavol.tabgroups.settings.TabGroupingListener;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
+import ch.marcoavol.tabgroups.tree.GroupClosing;
+import ch.marcoavol.tabgroups.tree.NodeKeys;
+import ch.marcoavol.tabgroups.tree.PinCleanup;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
@@ -21,9 +25,11 @@ import com.intellij.openapi.actionSystem.DataSink;
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.EditorFactory;
 import com.intellij.openapi.editor.event.DocumentEvent;
 import com.intellij.openapi.editor.event.DocumentListener;
+import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileDocumentManagerListener;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
@@ -40,8 +46,11 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
 import com.intellij.openapi.vfs.newvfs.BulkFileListener;
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent;
+import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent;
+import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent;
 import com.intellij.problems.ProblemListener;
 import com.intellij.ui.PopupHandler;
+import com.intellij.ui.PopupMenuListenerAdapter;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.hover.TreeHoverListener;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
@@ -53,6 +62,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.SwingUtilities;
+import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.TreeExpansionEvent;
 import javax.swing.event.TreeExpansionListener;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -64,15 +74,20 @@ import javax.swing.tree.TreeSelectionModel;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Rectangle;
+import java.awt.event.HierarchyEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -102,8 +117,9 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
          */
         @Override
         protected void processMouseEvent(MouseEvent e) {
-            if (SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger() && actionIconPathAt(e) != null) {
-                if (e.getID() == MouseEvent.MOUSE_RELEASED) runActionIcon(actionIconPathAt(e));
+            TreePath actionPath = SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger() ? actionIconPathAt(e) : null;
+            if (actionPath != null) {
+                if (e.getID() == MouseEvent.MOUSE_RELEASED) runActionIcon(actionPath);
                 if (e.getID() == MouseEvent.MOUSE_PRESSED || e.getID() == MouseEvent.MOUSE_RELEASED
                         || e.getID() == MouseEvent.MOUSE_CLICKED) {
                     e.consume();
@@ -140,7 +156,9 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             return object instanceof TabTreeNode node ? fileColorOf(node) : null;
         }
     };
+    private final TabGroupsCellRenderer renderer;
     private final Alarm refreshAlarm = new Alarm(this);
+    private final PinCleanup pinCleanup = new PinCleanup();
     /** Keys of group nodes the user collapsed; everything else is shown expanded. */
     private final Set<String> collapsedGroups = new HashSet<>();
     private boolean updating;
@@ -150,17 +168,22 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private @Nullable TreePath popupPath;
     /** Tree key of the current editor tab at the last refresh; the selection follows it only when it changes. */
     private @Nullable String lastCurrentTabKey;
-    /**
-     * Grouping rules and pin keys of all groups at the last refresh. A pinned group that was there and is gone with
-     * the same rules has lost its last tab and is unpinned. Groups that never appeared (e.g. while tabs are still
-     * being restored at startup) or vanished because the grouping changed keep their pin.
-     */
-    private @Nullable Set<GroupingRule> lastRules;
-    private Set<String> lastPinKeys = Set.of();
+    /** Set when a refresh was skipped because the tool window was hidden; it is done once the tree is shown. */
+    private boolean refreshPending;
     private int hoveredRow = -1;
     private boolean hoverOverAction;
-    /** File colours of the open files (see {@link #updateFileColors}); files without a colour are missing. */
-    private Map<VirtualFile, Color> fileColors = Map.of();
+    /** The tabs at the last refresh, their files and paths (see {@link #affectsOpenTab}) and whether one is a preview. */
+    private List<TabEntry> lastEntries = List.of();
+    private Set<VirtualFile> openFiles = Set.of();
+    private Set<String> openPaths = Set.of();
+    private boolean hasPreview;
+    /** Background and name colours of the open files (see {@link #updateFileColors}); files without one are missing. */
+    private FileColors colors = new FileColors(Map.of(), Map.of());
+    /** Background colours of the groups; cleared when the tree or the colours change. */
+    private final Map<TabTreeNode, Optional<Color>> groupColors = new IdentityHashMap<>();
+
+    private record FileColors(Map<VirtualFile, Color> background, Map<VirtualFile, Color> foreground) {
+    }
 
     TabGroupsPanel(@NotNull Project project) {
         super(true, true);
@@ -180,7 +203,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
         });
         tree.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
-        tree.setCellRenderer(new TabGroupsCellRenderer(project, new TabGroupsCellRenderer.HoverState() {
+        renderer = new TabGroupsCellRenderer(project, new TabGroupsCellRenderer.HoverState() {
             @Override
             public int hoveredRow() {
                 return hoveredRow;
@@ -190,8 +213,9 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             public boolean isOverAction() {
                 return hoverOverAction;
             }
-        }));
-        tree.getEmptyText().setText("No open files");
+        }, file -> colors.foreground().get(file));
+        tree.setCellRenderer(renderer);
+        tree.getEmptyText().setText(TabGroupsBundle.message("toolwindow.empty"));
         TreeHoverListener.DEFAULT.addTo(tree); // hover background on rows, like the tabs of the tab bar
         tree.addTreeExpansionListener(new ExpansionTracker());
         MouseHandler mouseHandler = new MouseHandler();
@@ -205,6 +229,12 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         });
         tree.addKeyListener(new KeyHandler());
         setContent(ScrollPaneFactory.createScrollPane(tree, true));
+        // While the tool window is hidden, refreshes are skipped (see refresh); catch up once it is shown again.
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing() && refreshPending) {
+                scheduleRefresh(0);
+            }
+        });
 
         subscribe();
         refresh();
@@ -237,15 +267,16 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                 scheduleRefresh(REFRESH_DELAY_MS);
             }
         });
+        // The VCS status decides the name colour, which is computed in the background with the other colours.
         connection.subscribe(FileStatusListener.TOPIC, new FileStatusListener() {
             @Override
             public void fileStatusesChanged() {
-                tree.repaint();
+                updateFileColors(lastEntries);
             }
 
             @Override
             public void fileStatusChanged(@NotNull VirtualFile virtualFile) {
-                tree.repaint();
+                if (openFiles.contains(virtualFile)) updateFileColors(lastEntries);
             }
         });
         // Files with errors get a red wavy underline, like in the tab bar.
@@ -263,29 +294,63 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         connection.subscribe(VirtualFileManager.VFS_CHANGES, new BulkFileListener() {
             @Override
             public void after(@NotNull List<? extends @NotNull VFileEvent> events) {
-                scheduleRefresh(REFRESH_DELAY_MS); // renames and moves change names and groups
+                // Renames and moves change names and groups; events about other files (e.g. a build) are ignored.
+                if (events.stream().anyMatch(TabGroupsPanel.this::affectsOpenTab)) scheduleRefresh(REFRESH_DELAY_MS);
             }
         });
         connection.subscribe(UISettingsListener.TOPIC, settings -> scheduleRefresh(REFRESH_DELAY_MS));
-        // Saving clears the "modified" dot; editing sets it (see the document listener below).
+        // Saving clears the "modified" dot; editing sets it (see the document listener below). The renderer reads the
+        // modified state when painting, so a repaint is enough.
         connection.subscribe(FileDocumentManagerListener.TOPIC, new FileDocumentManagerListener() {
             @Override
-            public void afterDocumentSaved(@NotNull com.intellij.openapi.editor.Document document) {
-                scheduleRefresh(REFRESH_DELAY_MS);
+            public void afterDocumentSaved(@NotNull Document document) {
+                repaintIfOpen(document);
             }
 
             @Override
-            public void fileContentReloaded(@NotNull VirtualFile file, @NotNull com.intellij.openapi.editor.Document document) {
-                scheduleRefresh(REFRESH_DELAY_MS);
+            public void fileContentReloaded(@NotNull VirtualFile file, @NotNull Document document) {
+                repaintIfOpen(document);
             }
         });
 
+        // The multicaster reports the documents of the whole IDE; only those of open tabs matter here.
         EditorFactory.getInstance().getEventMulticaster().addDocumentListener(new DocumentListener() {
             @Override
             public void documentChanged(@NotNull DocumentEvent event) {
-                scheduleRefresh(REFRESH_AFTER_EDIT_DELAY_MS);
+                if (hasPreview) {
+                    // Editing may turn the preview tab into a regular one, which changes the tree.
+                    if (isOpen(event.getDocument())) scheduleRefresh(REFRESH_AFTER_EDIT_DELAY_MS);
+                } else {
+                    repaintIfOpen(event.getDocument());
+                }
             }
         }, this);
+    }
+
+    private boolean isOpen(@NotNull Document document) {
+        VirtualFile file = FileDocumentManager.getInstance().getFile(document);
+        return file != null && openFiles.contains(file);
+    }
+
+    /** Repaints after the event, once the IDE has updated the file's modified state. */
+    private void repaintIfOpen(@NotNull Document document) {
+        if (isOpen(document)) SwingUtilities.invokeLater(tree::repaint);
+    }
+
+    /** Whether a file system event concerns an open tab: the file itself or a directory above it (rename, move, delete). */
+    private boolean affectsOpenTab(@NotNull VFileEvent event) {
+        VirtualFile file = event.getFile();
+        if (file != null && openFiles.contains(file)) return true;
+        List<String> paths = new ArrayList<>(2);
+        paths.add(event.getPath());
+        if (event instanceof VFileMoveEvent move) paths.add(move.getOldPath());
+        if (event instanceof VFilePropertyChangeEvent change && change.isRename()) paths.add(change.getOldPath());
+        for (String path : paths) {
+            for (String openPath : openPaths) {
+                if (openPath.equals(path) || openPath.startsWith(path + "/")) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -298,28 +363,31 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         refreshAlarm.addRequest(this::refresh, delayMs);
     }
 
+    /** Rebuilds the tree from the open tabs. Skipped while the tool window is hidden, and done once it is shown. */
     private void refresh() {
         if (project.isDisposed()) return;
+        if (!isShowing()) {
+            refreshPending = true;
+            return;
+        }
+        refreshPending = false;
         List<TabEntry> entries = ReadAction.compute(() -> OpenTabs.collect(project));
+        rememberOpenTabs(entries);
         TabGroupingSettings settings = TabGroupingSettings.getInstance(project);
         Set<GroupingRule> rules = settings.getEnabledRules();
         TabTreeNode root = TabTreeBuilder.build(entries, rules, settings.getPinnedGroups());
         updateFileColors(entries);
-        Set<String> pinKeys = root.getPinKeys();
-        if (rules.equals(lastRules)) {
-            Set<String> emptied = new HashSet<>(lastPinKeys);
-            emptied.removeAll(pinKeys);
-            emptied.retainAll(settings.getPinnedGroups());
-            if (!emptied.isEmpty()) settings.unpinGroups(emptied); // nothing to rebuild: these groups are not shown
-        }
-        lastRules = rules;
-        lastPinKeys = pinKeys;
+        // The unpinned groups are not in the tree, so it needs no rebuild; the settings still announce the change.
+        Set<String> emptied = pinCleanup.update(root, settings.getPinnedGroups());
+        if (!emptied.isEmpty()) settings.unpinGroups(emptied);
 
         TreePath selected = tree.getSelectionPath();
-        String selectedKey = selected != null ? groupKey(selected) : null;
+        String selectedKey = selected != null ? keyOf(selected) : null;
         updating = true;
         try {
             DefaultMutableTreeNode swingRoot = toSwing(root);
+            renderer.treeRebuilt();
+            groupColors.clear();
             model.setRoot(swingRoot);
             restoreExpansion(swingRoot);
             restoreSelection(swingRoot, selectedKey);
@@ -328,12 +396,27 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         }
     }
 
+    private void rememberOpenTabs(@NotNull List<TabEntry> entries) {
+        lastEntries = entries;
+        Set<VirtualFile> files = new HashSet<>();
+        Set<String> paths = new HashSet<>();
+        for (TabEntry entry : entries) {
+            if (entry.file() instanceof VirtualFile file) {
+                files.add(file);
+                paths.add(file.getPath());
+            }
+        }
+        openFiles = files;
+        openPaths = paths;
+        hasPreview = entries.stream().anyMatch(TabEntry::preview);
+    }
+
     /**
      * Computes the background colours of the open files from the same source as the editor tabs: the
      * {@code EditorTabColorProvider}s, which include the File Colors settings with <i>Use in Editor Tabs</i>
      * (e.g. green for "Tests", yellow for "Non-Project Files", in the current theme's shades). They are computed in
      * the background, as the Project view does, since matching the scopes may take a while; the tree is repainted
-     * when they change.
+     * when they change. The name colours (see {@link TabGroupsCellRenderer#foregroundColor}) are computed with them.
      */
     private void updateFileColors(List<TabEntry> entries) {
         List<VirtualFile> files = entries.stream()
@@ -343,19 +426,23 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                 .distinct()
                 .toList();
         ReadAction.nonBlocking(() -> {
-                    Map<VirtualFile, Color> colors = new HashMap<>();
+                    Map<VirtualFile, Color> background = new HashMap<>();
+                    Map<VirtualFile, Color> foreground = new HashMap<>();
                     for (VirtualFile file : files) {
                         if (!file.isValid()) continue;
                         Color color = EditorTabPresentationUtil.getEditorTabBackgroundColor(project, file);
-                        if (color != null) colors.put(file, color);
+                        if (color != null) background.put(file, color);
+                        Color textColor = TabGroupsCellRenderer.foregroundColor(project, file);
+                        if (textColor != null) foreground.put(file, textColor);
                     }
-                    return colors;
+                    return new FileColors(background, foreground);
                 })
                 .coalesceBy(this, "fileColors")
                 .expireWith(this)
-                .finishOnUiThread(ModalityState.any(), colors -> {
-                    if (colors.equals(fileColors)) return;
-                    fileColors = colors;
+                .finishOnUiThread(ModalityState.any(), newColors -> {
+                    if (newColors.equals(colors)) return;
+                    colors = newColors;
+                    groupColors.clear();
                     tree.repaint();
                 })
                 .submit(AppExecutorUtil.getAppExecutorService());
@@ -363,9 +450,18 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
     /** The colour of a tab, or of a group whose tabs all have the same colour (e.g. a library or a test package). */
     private @Nullable Color fileColorOf(@NotNull TabTreeNode node) {
+        if (node.getEntry() != null) return backgroundOf(node.getEntry());
+        return groupColors.computeIfAbsent(node, group -> Optional.ofNullable(commonColor(group))).orElse(null);
+    }
+
+    private @Nullable Color backgroundOf(@NotNull TabEntry entry) {
+        return entry.file() instanceof VirtualFile file ? colors.background().get(file) : null;
+    }
+
+    private @Nullable Color commonColor(@NotNull TabTreeNode group) {
         Color common = null;
-        for (TabEntry entry : node.getEntries()) {
-            Color color = entry.file() instanceof VirtualFile file ? fileColors.get(file) : null;
+        for (TabEntry entry : group.getEntries()) {
+            Color color = backgroundOf(entry);
             if (color == null || (common != null && !common.equals(color))) return null;
             common = color;
         }
@@ -390,27 +486,24 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
     private boolean isCollapsedByUser(TreePath path) {
         for (TreePath p = path; p != null && p.getPathCount() > 1; p = p.getParentPath()) {
-            if (collapsedGroups.contains(groupKey(p))) return true;
+            if (collapsedGroups.contains(keyOf(p))) return true;
         }
         return false;
     }
 
-    /**
-     * Stable identity of a node (group or tab) across rebuilds: the kinds and labels of the path from the root. A
-     * module or directory group is identified by its editor window and its pin key, which holds its whole path, so it
-     * keeps its state when "Flatten View" is switched or when it is compacted.
-     */
-    private static String groupKey(TreePath path) {
-        TabTreeNode last = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
-        boolean byPinKey = last != null && last.getPinKey() != null;
-        StringBuilder key = new StringBuilder();
-        for (Object element : path.getPath()) {
-            TabTreeNode node = TabGroupsCellRenderer.nodeOf(element);
-            if (node == null || (byPinKey && node != last && node.getKind() != TabTreeNode.Kind.WINDOW)) continue;
-            String id = node == last && byPinKey ? last.getPinKey() : node.getLabel();
-            key.append(node.getKind()).append(':').append(id).append('/');
+    /** Stable identity of a node (group or tab) across rebuilds (see {@link NodeKeys}). */
+    private static String keyOf(TreePath path) {
+        return NodeKeys.of(nodesOf(path));
+    }
+
+    /** The nodes of a tree path, from the root down. */
+    private static @NotNull List<TabTreeNode> nodesOf(@NotNull TreePath path) {
+        List<TabTreeNode> nodes = new ArrayList<>();
+        for (Object component : path.getPath()) {
+            TabTreeNode node = TabGroupsCellRenderer.nodeOf(component);
+            if (node != null) nodes.add(node);
         }
-        return key.toString();
+        return nodes;
     }
 
     /**
@@ -427,13 +520,13 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             TreePath path = new TreePath(node.getPath());
             TabEntry entry = entryOf(node);
             if (current == null && entry != null && OpenTabs.isCurrent(project, entry)) current = path;
-            if (previous == null && previouslySelectedKey != null && previouslySelectedKey.equals(groupKey(path))) {
+            if (previous == null && previouslySelectedKey != null && previouslySelectedKey.equals(keyOf(path))) {
                 previous = path;
             }
         }
 
-        String currentKey = current != null ? groupKey(current) : null;
-        boolean currentChanged = !java.util.Objects.equals(currentKey, lastCurrentTabKey);
+        String currentKey = current != null ? keyOf(current) : null;
+        boolean currentChanged = !Objects.equals(currentKey, lastCurrentTabKey);
         lastCurrentTabKey = currentKey;
 
         TreePath toSelect = currentChanged || previous == null ? current : previous;
@@ -475,7 +568,6 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         TabEntry entry = node.getEntry();
         if (entry == null) {
             sink.set(TabGroupsDataKeys.SELECTED_GROUP, node);
-            sink.set(TabGroupsDataKeys.SELECTED_GROUP_TABS, node.getEntries());
             sink.set(TabGroupsDataKeys.SELECTED_GROUP_PATH, selectedGroupPath());
             return;
         }
@@ -499,13 +591,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     /** The nodes from the root down to the selected node. */
     private @NotNull List<TabTreeNode> selectedGroupPath() {
         TreePath path = targetPath();
-        if (path == null) return List.of();
-        List<TabTreeNode> nodes = new java.util.ArrayList<>();
-        for (Object component : path.getPath()) {
-            TabTreeNode node = TabGroupsCellRenderer.nodeOf(component);
-            if (node != null) nodes.add(node);
-        }
-        return nodes;
+        return path != null ? nodesOf(path) : List.of();
     }
 
     /** The tabs (not subgroups) of the selected tab's parent node, in tree order. */
@@ -516,7 +602,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         if (parentNode == null) return List.of();
         return parentNode.getChildren().stream()
                 .map(TabTreeNode::getEntry)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .toList();
     }
 
@@ -535,7 +621,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     }
 
     private void closeGroup(@NotNull TabTreeNode group) {
-        for (TabEntry entry : group.getClosableEntries()) OpenTabs.close(entry);
+        GroupClosing.group(group).forEach(OpenTabs::close);
         scheduleRefresh(0);
     }
 
@@ -580,18 +666,10 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         popupMenu.setDataContext(() -> dataContext);
         popupMenu.getComponent().show(component, x, y);
         // Pin, split, move etc. send no event the tree listens to; refresh once the menu has done its work.
-        popupMenu.getComponent().addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+        popupMenu.getComponent().addPopupMenuListener(new PopupMenuListenerAdapter() {
             @Override
-            public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
-            }
-
-            @Override
-            public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
+            public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
                 scheduleRefresh(REFRESH_AFTER_EDIT_DELAY_MS);
-            }
-
-            @Override
-            public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
             }
         });
     }
@@ -664,12 +742,12 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private final class ExpansionTracker implements TreeExpansionListener {
         @Override
         public void treeExpanded(TreeExpansionEvent event) {
-            if (!updating) collapsedGroups.remove(groupKey(event.getPath()));
+            if (!updating) collapsedGroups.remove(keyOf(event.getPath()));
         }
 
         @Override
         public void treeCollapsed(TreeExpansionEvent event) {
-            if (!updating) collapsedGroups.add(groupKey(event.getPath()));
+            if (!updating) collapsedGroups.add(keyOf(event.getPath()));
         }
     }
 

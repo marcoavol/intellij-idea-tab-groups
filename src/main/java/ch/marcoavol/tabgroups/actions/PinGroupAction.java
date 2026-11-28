@@ -1,5 +1,6 @@
 package ch.marcoavol.tabgroups.actions;
 
+import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
 import ch.marcoavol.tabgroups.toolwindow.TabGroupsDataKeys;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
@@ -28,7 +29,8 @@ public final class PinGroupAction extends AnAction implements DumbAware {
         boolean pinnable = e.getProject() != null && group != null && group.getPinKey() != null;
         e.getPresentation().setEnabledAndVisible(pinnable);
         if (pinnable) {
-            e.getPresentation().setText(group.isPinned() ? "Unpin Group" : "Pin Group");
+            e.getPresentation().setText(TabGroupsBundle.message(group.isPinned()
+                    ? "action.TabGroups.UnpinGroup.text" : "action.TabGroups.PinGroup.text"));
         }
     }
 

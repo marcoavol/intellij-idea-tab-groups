@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups;
 
 import ch.marcoavol.tabgroups.settings.GroupingRule;
+import ch.marcoavol.tabgroups.tree.Area;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
@@ -95,8 +96,8 @@ public class TestTabTreeBuilder extends TestCase {
         assertEquals(List.of("Alpha.java", "build.gradle.kts", "Main.kt", "Zeta.java"), names);
     }
 
-    private static final String LIBS = TabTreeBuilder.EXTERNAL_LIBRARIES;
-    private static final String SCRATCHES = TabTreeBuilder.SCRATCHES_AND_CONSOLES;
+    private static final Area LIBS = Area.EXTERNAL_LIBRARIES;
+    private static final Area SCRATCHES = Area.SCRATCHES_AND_CONSOLES;
 
     private static final List<TabEntry> WITH_AREAS = List.of(
             new TabEntry("1", null, null, "String.java", null, "java.lang", false, false, LIBS),
@@ -109,7 +110,7 @@ public class TestTabTreeBuilder extends TestCase {
 
     public void testAreasAreModuleGroupsAfterModulesAndBeforeNoModule() {
         TabTreeNode root = TabTreeBuilder.build(WITH_AREAS, EnumSet.of(GroupingRule.MODULE));
-        assertEquals("[app, " + LIBS + ", " + SCRATCHES + ", " + TabTreeBuilder.NO_MODULE + "]", labels(root));
+        assertEquals("[app, " + LIBS.label() + ", " + SCRATCHES.label() + ", " + TabTreeBuilder.NO_MODULE + "]", labels(root));
         assertNull(TabTreeBuilder.areaOf(root.getChildren().get(0)));
         assertEquals(LIBS, TabTreeBuilder.areaOf(root.getChildren().get(1)));
         assertEquals(SCRATCHES, TabTreeBuilder.areaOf(root.getChildren().get(2)));
@@ -134,8 +135,8 @@ public class TestTabTreeBuilder extends TestCase {
     }
 
     public void testAreaGroupsCanBePinned() {
-        TabTreeNode root = TabTreeBuilder.build(WITH_AREAS, EnumSet.of(GroupingRule.MODULE), Set.of("|a:" + SCRATCHES));
-        assertEquals("[" + SCRATCHES + ", app, " + LIBS + ", " + TabTreeBuilder.NO_MODULE + "]", labels(root));
+        TabTreeNode root = TabTreeBuilder.build(WITH_AREAS, EnumSet.of(GroupingRule.MODULE), Set.of("|a:" + SCRATCHES.label()));
+        assertEquals("[" + SCRATCHES.label() + ", app, " + LIBS.label() + ", " + TabTreeBuilder.NO_MODULE + "]", labels(root));
     }
 
     public void testPinKeysNameModuleAndDirectoryButNotWindow() {

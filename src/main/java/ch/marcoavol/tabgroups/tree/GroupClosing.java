@@ -1,15 +1,18 @@
 package ch.marcoavol.tabgroups.tree;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Which tabs the close actions of a group node close. Free of IDE types so that it can be tested without a running
- * platform. Pinned tabs and pinned groups are never closed by these bulk actions. Like the editor tab bar's "Close Other Tabs" / "Close All Tabs", which act
- * only on their own editor window, "other" and "all" stay within the group's editor window (split).
+ * Which tabs the close actions of the tree close: those of a group node and "Close All Above / Below" of a tab. Free of
+ * IDE types so that it can be tested without a running platform. Pinned tabs are never closed, and pinned subgroups
+ * are skipped (see {@link TabTreeNode#getClosableEntries()}). Like the editor tab bar's "Close Other Tabs" /
+ * "Close All Tabs", which act only on their own editor window, "other" and "all" stay within the group's editor
+ * window (split).
  *
  * <p>A group is given as its tree path: the nodes from the root down to the group itself.
  */
@@ -18,15 +21,35 @@ public final class GroupClosing {
     private GroupClosing() {
     }
 
+    /**
+     * "Close Group" (also the × and Delete): the tabs of the group except pinned tabs and those of pinned subgroups.
+     * Being pinned itself does not protect the group when it is closed directly.
+     */
+    public static @NotNull List<TabEntry> group(@NotNull TabTreeNode group) {
+        return group.getClosableEntries();
+    }
+
+    /**
+     * "Close All Above / Below" of a tab: the unpinned tabs before or after it among the tabs of its group, in tree
+     * order (subgroups are left alone). {@code null} if the tab is not among the given siblings.
+     */
+    public static @Nullable List<TabEntry> siblingTabs(@NotNull List<TabEntry> siblings, @NotNull TabEntry tab,
+                                                       boolean above) {
+        int index = siblings.indexOf(tab);
+        if (index < 0) return null;
+        List<TabEntry> range = above ? siblings.subList(0, index) : siblings.subList(index + 1, siblings.size());
+        return range.stream().filter(sibling -> !sibling.pinned()).toList();
+    }
+
     /** "Close Other Groups": the tabs of the group's editor window outside the group. */
     public static @NotNull List<TabEntry> others(@NotNull List<TabTreeNode> path) {
         List<TabEntry> inGroup = last(path).getEntries();
-        return unpinned(scope(path).getClosableEntries().stream().filter(entry -> !inGroup.contains(entry)).toList());
+        return scope(path).getClosableEntries().stream().filter(entry -> !inGroup.contains(entry)).toList();
     }
 
     /** "Close All Groups": all tabs of the group's editor window, except those of pinned groups (the group's own too). */
     public static @NotNull List<TabEntry> all(@NotNull List<TabTreeNode> path) {
-        return unpinned(scope(path).getClosableEntries());
+        return scope(path).getClosableEntries();
     }
 
     /**
@@ -35,7 +58,7 @@ public final class GroupClosing {
      */
     public static @NotNull List<TabEntry> unmodified(@NotNull List<TabTreeNode> path,
                                                      @NotNull Predicate<TabEntry> modified) {
-        return unpinned(last(path).getClosableEntries().stream().filter(modified.negate()).toList());
+        return last(path).getClosableEntries().stream().filter(modified.negate()).toList();
     }
 
     /**
@@ -54,7 +77,7 @@ public final class GroupClosing {
         for (TabTreeNode sibling : above ? groups.subList(0, index) : groups.subList(index + 1, groups.size())) {
             if (!sibling.isPinned()) result.addAll(sibling.getClosableEntries());
         }
-        return unpinned(result);
+        return result;
     }
 
     /** The innermost editor window node on the path, or the root when there are no split editors. */
@@ -67,9 +90,5 @@ public final class GroupClosing {
 
     private static @NotNull TabTreeNode last(@NotNull List<TabTreeNode> path) {
         return path.get(path.size() - 1);
-    }
-
-    private static @NotNull List<TabEntry> unpinned(@NotNull List<TabEntry> entries) {
-        return entries.stream().filter(entry -> !entry.pinned()).toList();
     }
 }

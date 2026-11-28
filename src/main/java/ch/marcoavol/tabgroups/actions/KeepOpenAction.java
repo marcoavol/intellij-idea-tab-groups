@@ -1,10 +1,10 @@
 package ch.marcoavol.tabgroups.actions;
 
 import ch.marcoavol.tabgroups.toolwindow.OpenTabs;
-import ch.marcoavol.tabgroups.tree.TabEntry;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import org.jetbrains.annotations.NotNull;
@@ -27,7 +27,7 @@ public final class KeepOpenAction extends AnAction implements DumbAware {
     public void actionPerformed(@NotNull AnActionEvent e) {
         Project project = e.getProject();
         if (project == null) return;
-        TabEntry preview = OpenTabs.findPreview(project);
-        if (preview != null) OpenTabs.keepOpen(preview);
+        EditorComposite preview = OpenTabs.findPreview(project);
+        if (preview != null) preview.setPreview(false);
     }
 }

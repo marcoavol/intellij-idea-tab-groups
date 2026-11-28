@@ -19,6 +19,8 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
 - Closing and pinning work like in the tab bar: middle click, the **×** shown on hover or *Delete* closes a tab;
   pinned tabs show a pin (click it to unpin) and come first in their group. With *Mark modified* on
   (Settings → Editor → Editor Tabs), tabs with unsaved changes show the tab bar's blue dot.
+  Tab names are coloured like in the tab bar: VCS file status (e.g. blue for modified), colours from other plugins
+  and a red wavy underline for files with errors.
 - Right-clicking a tab opens the tab bar's own context menu for that tab without selecting it (Close, Close Others, Close All, Pin, Split, …),
   except that *Close All to the Left/Right* is replaced by **Close All Above/Below**, which follow the
   tree order and only close tabs of the same group.

@@ -4,10 +4,17 @@ import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.icons.AllIcons;
 import com.intellij.ide.ui.UISettings;
+import com.intellij.openapi.editor.colors.CodeInsightColors;
+import com.intellij.openapi.editor.colors.ColorKey;
+import com.intellij.openapi.editor.colors.EditorColorsManager;
+import com.intellij.openapi.editor.colors.EditorColorsScheme;
+import com.intellij.openapi.editor.markup.TextAttributes;
+import com.intellij.openapi.fileEditor.impl.EditorTabColorProvider;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Iconable;
 import com.intellij.openapi.vcs.FileStatusManager;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.problems.WolfTheProblemSolver;
 import com.intellij.ui.BadgeIcon;
 import com.intellij.ui.ColorUtil;
 import com.intellij.ui.ColoredTreeCellRenderer;
@@ -224,12 +231,36 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         renderer.append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
     }
 
+    /**
+     * The colours of the tab bar (see the platform's {@code EditorsSplitters.applyTabColor}): the VCS file status
+     * colour (e.g. blue for modified, green for added), overridden by an {@link EditorTabColorProvider}, a red wavy
+     * underline for files with errors, and italics for the preview tab.
+     */
+    private SimpleTextAttributes tabTextAttributes(VirtualFile file, boolean preview) {
+        EditorColorsScheme scheme = EditorColorsManager.getInstance().getSchemeForCurrentUITheme();
+        Color color = FileStatusManager.getInstance(project).getStatus(file).getColor();
+        for (EditorTabColorProvider provider : EditorTabColorProvider.EP_NAME.getExtensionList()) {
+            ColorKey key = provider.getEditorTabForegroundColor(project, file);
+            if (key != null) {
+                Color providerColor = scheme.getColor(key);
+                if (providerColor != null) color = providerColor;
+                break;
+            }
+        }
+        int style = preview ? SimpleTextAttributes.STYLE_ITALIC : SimpleTextAttributes.STYLE_PLAIN;
+        Color waveColor = null;
+        if (WolfTheProblemSolver.getInstance(project).isProblemFile(file)) {
+            TextAttributes errors = scheme.getAttributes(CodeInsightColors.ERRORS_ATTRIBUTES);
+            waveColor = errors != null ? errors.getEffectColor() : null;
+            if (waveColor != null) style |= SimpleTextAttributes.STYLE_WAVED;
+        }
+        return new SimpleTextAttributes(null, color, waveColor, style);
+    }
+
     private void renderFile(ColoredTreeCellRenderer renderer, TabEntry entry) {
         if (entry == null || !(entry.file() instanceof VirtualFile file) || !file.isValid()) return;
         renderer.setIcon(IconUtil.getIcon(file, Iconable.ICON_FLAG_READ_STATUS, project));
-        Color color = FileStatusManager.getInstance(project).getStatus(file).getColor();
-        int style = entry.preview() ? SimpleTextAttributes.STYLE_ITALIC : SimpleTextAttributes.STYLE_PLAIN;
-        renderer.append(entry.name(), new SimpleTextAttributes(style, color));
+        renderer.append(entry.name(), tabTextAttributes(file, entry.preview()));
         renderer.setToolTipText(file.getPresentableUrl());
     }
 }

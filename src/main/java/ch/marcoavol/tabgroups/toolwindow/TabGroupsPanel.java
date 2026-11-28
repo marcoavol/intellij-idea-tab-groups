@@ -37,6 +37,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
 import com.intellij.openapi.vfs.newvfs.BulkFileListener;
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent;
+import com.intellij.problems.ProblemListener;
 import com.intellij.ui.PopupHandler;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.hover.TreeHoverListener;
@@ -211,6 +212,18 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
             @Override
             public void fileStatusChanged(@NotNull VirtualFile virtualFile) {
+                tree.repaint();
+            }
+        });
+        // Files with errors get a red wavy underline, like in the tab bar.
+        connection.subscribe(ProblemListener.TOPIC, new ProblemListener() {
+            @Override
+            public void problemsAppeared(@NotNull VirtualFile file) {
+                tree.repaint();
+            }
+
+            @Override
+            public void problemsDisappeared(@NotNull VirtualFile file) {
                 tree.repaint();
             }
         });

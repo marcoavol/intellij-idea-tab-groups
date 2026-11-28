@@ -23,6 +23,7 @@ import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.EditorFactory;
 import com.intellij.openapi.editor.event.DocumentEvent;
 import com.intellij.openapi.editor.event.DocumentListener;
+import com.intellij.openapi.fileEditor.FileDocumentManagerListener;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
 import com.intellij.openapi.fileEditor.FileEditorManagerListener;
@@ -37,6 +38,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
 import com.intellij.openapi.vfs.newvfs.BulkFileListener;
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent;
+import com.intellij.problems.ProblemListener;
 import com.intellij.ui.PopupHandler;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.hover.TreeHoverListener;
@@ -222,6 +224,18 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                 tree.repaint();
             }
         });
+        // Files with errors get a red wavy underline, like in the tab bar.
+        connection.subscribe(ProblemListener.TOPIC, new ProblemListener() {
+            @Override
+            public void problemsAppeared(@NotNull VirtualFile file) {
+                tree.repaint();
+            }
+
+            @Override
+            public void problemsDisappeared(@NotNull VirtualFile file) {
+                tree.repaint();
+            }
+        });
         connection.subscribe(VirtualFileManager.VFS_CHANGES, new BulkFileListener() {
             @Override
             public void after(@NotNull List<? extends @NotNull VFileEvent> events) {
@@ -229,6 +243,18 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
         });
         connection.subscribe(UISettingsListener.TOPIC, settings -> scheduleRefresh(REFRESH_DELAY_MS));
+        // Saving clears the "modified" dot; editing sets it (see the document listener below).
+        connection.subscribe(FileDocumentManagerListener.TOPIC, new FileDocumentManagerListener() {
+            @Override
+            public void afterDocumentSaved(@NotNull com.intellij.openapi.editor.Document document) {
+                scheduleRefresh(REFRESH_DELAY_MS);
+            }
+
+            @Override
+            public void fileContentReloaded(@NotNull VirtualFile file, @NotNull com.intellij.openapi.editor.Document document) {
+                scheduleRefresh(REFRESH_DELAY_MS);
+            }
+        });
 
         EditorFactory.getInstance().getEventMulticaster().addDocumentListener(new DocumentListener() {
             @Override
@@ -373,6 +399,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         if (entry == null) {
             sink.set(TabGroupsDataKeys.SELECTED_GROUP, node);
             sink.set(TabGroupsDataKeys.SELECTED_GROUP_TABS, node.getEntries());
+            sink.set(TabGroupsDataKeys.SELECTED_GROUP_PATH, selectedGroupPath());
             return;
         }
         sink.set(TabGroupsDataKeys.SELECTED_TAB, entry);
@@ -390,6 +417,18 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             OpenTabs.close(entry);
             scheduleRefresh(0);
         });
+    }
+
+    /** The nodes from the root down to the selected node. */
+    private @NotNull List<TabTreeNode> selectedGroupPath() {
+        TreePath path = targetPath();
+        if (path == null) return List.of();
+        List<TabTreeNode> nodes = new java.util.ArrayList<>();
+        for (Object component : path.getPath()) {
+            TabTreeNode node = TabGroupsCellRenderer.nodeOf(component);
+            if (node != null) nodes.add(node);
+        }
+        return nodes;
     }
 
     /** The tabs (not subgroups) of the selected tab's parent node, in tree order. */

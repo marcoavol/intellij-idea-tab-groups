@@ -1,0 +1,30 @@
+<!-- https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin>
+    <id>ch.marcoavol.tabgroups</id>
+    <name>Tab Groups</name>
+    <vendor url="https://github.com/marcoavol">marcoavol</vendor>
+    <description><![CDATA[
+        <p>Groups open editor tabs by module and package/directory, similar to the
+        <i>Group By</i> options of the TODO and Commit/Changes tool windows.</p>
+        <p>Language-agnostic: works for any file type the IDE can open.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <resource-bundle>messages.TabGroupsBundle</resource-bundle>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <projectService serviceImplementation="ch.marcoavol.tabgroups.settings.TabGroupingSettings"/>
+    </extensions>
+
+    <actions>
+        <!-- Shown in the editor tabs' "⋮" menu (EditorTabsEntryPoint), above "Configure Editor Tabs…". -->
+        <group id="TabGroups.GroupBy" popup="true" icon="AllIcons.Actions.GroupBy">
+            <add-to-group group-id="EditorTabsEntryPoint" anchor="before" relative-to-action="ConfigureEditorTabs"/>
+            <action id="TabGroups.GroupByModule"
+                    class="ch.marcoavol.tabgroups.actions.GroupByModuleAction"/>
+            <action id="TabGroups.GroupByPackage"
+                    class="ch.marcoavol.tabgroups.actions.GroupByPackageAction"/>
+        </group>
+    </actions>
+</idea-plugin>

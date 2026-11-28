@@ -39,6 +39,10 @@
             <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"/>
         </group>
 
+        <!-- Replace "Close All to the Left/Right" in the tab context menu of the tree (see TabPopupGroup). -->
+        <action id="TabGroups.CloseAbove" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Above"/>
+        <action id="TabGroups.CloseBelow" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Below"/>
+
         <!-- "⋮" menu of the Tab Groups tool window. -->
         <group id="TabGroups.ToolWindowMenu">
             <action id="TabGroups.KeepOpen" class="ch.marcoavol.tabgroups.actions.KeepOpenAction"/>

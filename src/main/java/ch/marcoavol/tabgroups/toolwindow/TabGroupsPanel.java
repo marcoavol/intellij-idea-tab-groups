@@ -67,6 +67,7 @@ import java.util.Set;
  * <ul>
  *   <li>single click shows a tab, double click / Enter opens it for good (preview tabs become regular ones);</li>
  *   <li>middle click, the × on hover or Delete closes a tab; the pin icon unpins it;</li>
+ *   <li>the × on hover or Delete closes all unpinned tabs of a group;</li>
  *   <li>the context menu of a tab is the editor tab bar's own menu, so it offers the same actions.</li>
  * </ul>
  */
@@ -75,7 +76,6 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private static final int REFRESH_DELAY_MS = 100;
     /** Editing turns a preview tab into a regular one; give the IDE time to do that before refreshing. */
     private static final int REFRESH_AFTER_EDIT_DELAY_MS = 300;
-    private static final String EDITOR_TAB_POPUP_MENU = "EditorTabPopupMenu";
     private static final String GROUP_POPUP_MENU = "TabGroups.GroupPopupMenu";
 
     private final Project project;
@@ -280,6 +280,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             sink.set(TabGroupsDataKeys.SELECTED_GROUP_TABS, node.getEntries());
             return;
         }
+        sink.set(TabGroupsDataKeys.SELECTED_TAB, entry);
+        sink.set(TabGroupsDataKeys.SELECTED_TAB_SIBLINGS, selectedTabSiblings());
         if (!(entry.window() instanceof EditorWindow window) || !(entry.file() instanceof VirtualFile file)) return;
         sink.set(CommonDataKeys.PROJECT, project);
         sink.set(EditorWindow.DATA_KEY, window);
@@ -293,6 +295,18 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             OpenTabs.close(entry);
             scheduleRefresh(0);
         });
+    }
+
+    /** The tabs (not subgroups) of the selected tab's parent node, in tree order. */
+    private @NotNull List<TabEntry> selectedTabSiblings() {
+        TreePath path = tree.getSelectionPath();
+        TreePath parent = path != null ? path.getParentPath() : null;
+        TabTreeNode parentNode = parent != null ? TabGroupsCellRenderer.nodeOf(parent.getLastPathComponent()) : null;
+        if (parentNode == null) return List.of();
+        return parentNode.getChildren().stream()
+                .map(TabTreeNode::getEntry)
+                .filter(java.util.Objects::nonNull)
+                .toList();
     }
 
     // ---- interaction ----
@@ -322,8 +336,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     }
 
     /**
-     * Shows the editor tab bar's own context menu for a tab (the platform's {@code EditorTabPopupMenu}), after
-     * selecting that tab in its window like a right-click in the tab bar does. Group nodes get "Close Group".
+     * Shows the editor tab bar's own context menu for a tab (see {@link TabPopupGroup}), after selecting that tab
+     * in its window like a right-click in the tab bar does. Group nodes get "Close Group".
      */
     private void showPopup(Component component, int x, int y) {
         TreePath path = rowPathAt(x, y);
@@ -337,7 +351,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         String place;
         if (node.getEntry() != null) {
             OpenTabs.select(node.getEntry(), false);
-            group = actionManager.getAction(EDITOR_TAB_POPUP_MENU);
+            group = TabPopupGroup.forTabBarMenu();
             place = ActionPlaces.EDITOR_TAB_POPUP;
         } else {
             group = actionManager.getAction(GROUP_POPUP_MENU);
@@ -405,8 +419,17 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         public void mouseClicked(MouseEvent e) {
             TreePath path = rowPathAt(e.getX(), e.getY());
             if (path == null) return;
-            TabEntry entry = entryOf(path.getLastPathComponent());
-            if (entry == null) return;
+            TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
+            if (node == null) return;
+            TabEntry entry = node.getEntry();
+            if (entry == null) {
+                if (SwingUtilities.isLeftMouseButton(e) && isOverActionIcon(path, e.getX())
+                        && TabGroupsCellRenderer.hasClosableTabs(node)) {
+                    e.consume();
+                    closeGroup(node);
+                }
+                return;
+            }
 
             if (SwingUtilities.isMiddleMouseButton(e)) {
                 e.consume();
@@ -427,7 +450,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         @Override
         public void mouseMoved(MouseEvent e) {
             TreePath path = rowPathAt(e.getX(), e.getY());
-            if (path == null || entryOf(path.getLastPathComponent()) == null) {
+            if (path == null || TabGroupsCellRenderer.nodeOf(path.getLastPathComponent()) == null) {
                 setHover(-1, false);
             } else {
                 setHover(tree.getRowForPath(path), isOverActionIcon(path, e.getX()));

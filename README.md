@@ -14,10 +14,18 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
 - The tree follows the current editor. Single click shows a tab, double click or Enter opens it for good.
   With *Enable preview tab* on, the preview tab is shown in italics; double-clicking it or **Geöffnet lassen**
   in the ⋮ menu turns it into a regular tab.
+- Closing and pinning work like in the tab bar: middle click, the **×** shown on hover or *Delete* closes a tab;
+  pinned tabs show a pin (click it to unpin) and come first in their group.
+- Right-clicking a tab opens the tab bar's own context menu (Close, Close Others, Close All, Pin, Split, …),
+  except that *Close All to the Left/Right* is replaced by **Alle darüber/darunter schliessen**, which follow the
+  tree order and only close tabs of the same group.
+- Groups have an **×** on hover too; it, *Delete* and **Gruppe schliessen** in their context menu close all
+  unpinned tabs of the group. Pinned tabs always stay open.
+- With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
 
 ## Status
-Tool window with grouping, current-file tracking, simple preview handling and switching between tab bar and
-tool window. Not yet: closing/pinning tabs from the tree, context menu, split editors.
+Tool window with grouping, current-file tracking, simple preview handling, closing/pinning, the tab context menu,
+split editors and switching between tab bar and tool window.
 
 ## Privacy
 The installed plugin uses only the IntelliJ Platform and bundles no libraries. It has no network access and no

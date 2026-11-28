@@ -28,7 +28,7 @@ import java.awt.Component;
 /**
  * Renders group nodes with their file count and tabs with icon, VCS status color and italics for the preview tab.
  * Tabs get an action icon on the right, like in the tab bar: a pin for pinned tabs (click to unpin) and a close
- * button on hover for the others. The space for it is always reserved so the row width does not change on hover.
+ * button on hover for the others. Groups get a close button on hover that closes their unpinned tabs. The space for it is always reserved so the row width does not change on hover.
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
@@ -74,11 +74,10 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
                                                   boolean leaf, int row, boolean hasFocus) {
         Component textComponent = text.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
         TabTreeNode node = nodeOf(value);
-        if (node == null || node.getKind() != TabTreeNode.Kind.FILE || node.getEntry() == null) {
-            return textComponent;
-        }
+        if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return textComponent;
         panel.add(textComponent, BorderLayout.CENTER);
-        action.setIcon(actionIcon(node.getEntry(), row == hover.hoveredRow()));
+        boolean hovered = row == hover.hoveredRow();
+        action.setIcon(node.getEntry() != null ? actionIcon(node.getEntry(), hovered) : groupActionIcon(node, hovered));
         panel.setToolTipText(text.getToolTipText());
         return panel;
     }
@@ -87,6 +86,18 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         if (entry.pinned()) return AllIcons.Actions.PinTab;
         if (hovered) return hover.isOverAction() ? AllIcons.Actions.CloseHovered : AllIcons.Actions.Close;
         return EmptyIcon.ICON_16;
+    }
+
+    private Icon groupActionIcon(TabTreeNode group, boolean hovered) {
+        if (hovered && hasClosableTabs(group)) {
+            return hover.isOverAction() ? AllIcons.Actions.CloseHovered : AllIcons.Actions.Close;
+        }
+        return EmptyIcon.ICON_16;
+    }
+
+    /** Whether closing the group would close anything, i.e. it has an unpinned tab. */
+    static boolean hasClosableTabs(@NotNull TabTreeNode group) {
+        return group.getEntries().stream().anyMatch(entry -> !entry.pinned());
     }
 
     static @Nullable TabTreeNode nodeOf(Object value) {

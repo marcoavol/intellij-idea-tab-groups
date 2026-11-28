@@ -20,43 +20,20 @@ Tool window with grouping, current-file tracking, simple preview handling and sw
 tool window. Not yet: closing/pinning tabs from the tree, context menu, split editors.
 
 ## Privacy
-The plugin uses only the IntelliJ Platform and adds no libraries. It has no network access and no telemetry,
-reads only file names, paths and modules the IDE already knows (never file contents), and stores its settings
-locally (`.idea/workspace.xml`).
+The installed plugin uses only the IntelliJ Platform and bundles no libraries. It has no network access and no
+telemetry, reads only file names, paths and modules the IDE already knows (never file contents), and stores its
+settings locally (`.idea/workspace.xml`).
 
 ## Requirements
-The build downloads nothing from the internet except, once, the Gradle plugins listed below. Install locally:
-
-| What | Version | Notes |
-|---|---|---|
-| JDK | 21 | Found by Gradle's toolchain detection (e.g. via `JAVA_HOME` or a standard install location). |
-| Gradle | 9.x | Local installation; the project has no Gradle wrapper. In IDEA: *Settings → Build Tools → Gradle → Distribution: Local installation*. |
-| IntelliJ IDEA | 2025.3 (build 253) | Used as the platform to compile against, for tests (its bundled `lib/junit4.jar`) and for `runIde`. |
-
-Point the build to the local IDE in `~/.gradle/gradle.properties` (or pass `-PlocalIdePath=…`):
-
-```
-# macOS
-localIdePath=/Applications/IntelliJ IDEA.app
-# Windows (backslashes doubled)
-#localIdePath=C:\\Program Files\\JetBrains\\IntelliJ IDEA 2025.3
-# Linux
-#localIdePath=/opt/idea-IU-253
-```
-
-**One-time download:** Gradle resolves the build plugins `org.jetbrains.intellij.platform` and
-`org.jetbrains.intellij.platform.settings` (2.20.1) from the Gradle Plugin Portal and caches them in
-`~/.gradle`. After that, every build works with `--offline`.
-
-The IntelliJ Platform Gradle Plugin's update check and source downloads are turned off in `gradle.properties`,
-and code instrumentation (which would download compiler tools) is disabled in `build.gradle.kts`.
+Only an internet connection is needed for development: the Gradle wrapper downloads Gradle, the IntelliJ
+Platform 2025.3 SDK and, if missing, a JDK 21 on the first build.
 
 ## Build & run
 ```
-gradle runIde        # start a sandbox IDE (the local IDEA) with the plugin
-gradle test          # run tests
-gradle buildPlugin   # ZIP in build/distributions
+./gradlew runIde        # start a sandbox IDE with the plugin
+./gradlew test          # run tests
+./gradlew buildPlugin   # ZIP in build/distributions
+./gradlew verifyPlugin  # IntelliJ Plugin Verifier
 ```
-Add `--offline` once the Gradle plugins are cached.
 
 Built with the [IntelliJ Platform Gradle Plugin 2.x](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html).

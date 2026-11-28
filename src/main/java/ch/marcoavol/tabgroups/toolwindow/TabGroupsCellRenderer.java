@@ -10,6 +10,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.ColoredTreeCellRenderer;
 import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.components.panels.NonOpaquePanel;
+import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.util.IconUtil;
 import com.intellij.util.ui.EmptyIcon;
 import com.intellij.util.ui.JBUI;
@@ -32,8 +33,22 @@ import java.awt.Component;
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
-    /** Width of the action icon area at the right end of a tab row, including its left gap. */
-    static final int ACTION_AREA_WIDTH = EmptyIcon.ICON_16.getIconWidth() + JBUI.scale(6);
+    /** Gap between the text and the action icon. */
+    private static final int ACTION_LEFT_GAP = 6;
+    /**
+     * Space right of the action icon. The IDE's tree draws the selection {@link DefaultTreeUI#HORIZONTAL_SELECTION_OFFSET}
+     * short of the right edge; the extra pixels keep the icon inside the selection like the × in an editor tab.
+     */
+    private static final int ACTION_RIGHT_GAP = DefaultTreeUI.HORIZONTAL_SELECTION_OFFSET + 4;
+
+    /** Hit area of the action icon, measured from the right end of the renderer: [right - start, right - end). */
+    static int actionAreaStart() {
+        return JBUI.scale(ACTION_RIGHT_GAP + 2) + EmptyIcon.ICON_16.getIconWidth();
+    }
+
+    static int actionAreaEnd() {
+        return JBUI.scale(ACTION_RIGHT_GAP - 2);
+    }
 
     /** Tells the renderer which row the mouse is over, and whether it is over the action icon. */
     interface HoverState {
@@ -65,7 +80,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     TabGroupsCellRenderer(@NotNull Project project, @NotNull HoverState hover) {
         this.project = project;
         this.hover = hover;
-        action.setBorder(JBUI.Borders.emptyLeft(6));
+        action.setBorder(JBUI.Borders.empty(0, ACTION_LEFT_GAP, 0, ACTION_RIGHT_GAP));
         panel.add(action, BorderLayout.EAST);
     }
 
@@ -84,14 +99,12 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
 
     private Icon actionIcon(TabEntry entry, boolean hovered) {
         if (entry.pinned()) return AllIcons.Actions.PinTab;
-        if (hovered) return hover.isOverAction() ? AllIcons.Actions.CloseHovered : AllIcons.Actions.Close;
+        if (hovered) return AllIcons.Actions.Close; // the plain × of editor tabs, without a round background
         return EmptyIcon.ICON_16;
     }
 
     private Icon groupActionIcon(TabTreeNode group, boolean hovered) {
-        if (hovered && hasClosableTabs(group)) {
-            return hover.isOverAction() ? AllIcons.Actions.CloseHovered : AllIcons.Actions.Close;
-        }
+        if (hovered && hasClosableTabs(group)) return AllIcons.Actions.Close;
         return EmptyIcon.ICON_16;
     }
 

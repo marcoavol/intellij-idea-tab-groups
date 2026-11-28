@@ -464,7 +464,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             Rectangle visible = tree.getVisibleRect();
             right = Math.max(right, visible.x + visible.width);
         }
-        return x >= right - TabGroupsCellRenderer.ACTION_AREA_WIDTH && x < right;
+        return x >= right - TabGroupsCellRenderer.actionAreaStart() && x < right - TabGroupsCellRenderer.actionAreaEnd();
     }
 
     private void setHover(int row, boolean overAction) {

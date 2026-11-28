@@ -1,5 +1,6 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.view.ViewSwitcher;
 import com.intellij.openapi.actionSystem.ActionGroup;
 import com.intellij.openapi.actionSystem.ActionManager;
 import com.intellij.openapi.actionSystem.AnAction;
@@ -7,6 +8,7 @@ import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.wm.ToolWindow;
 import com.intellij.openapi.wm.ToolWindowFactory;
+import com.intellij.openapi.wm.ToolWindowManager;
 import com.intellij.ui.content.Content;
 import com.intellij.ui.content.ContentFactory;
 import org.jetbrains.annotations.NotNull;
@@ -17,6 +19,20 @@ import java.util.List;
 public final class TabGroupsToolWindowFactory implements ToolWindowFactory, DumbAware {
 
     public static final String ID = "TabGroups";
+
+    /**
+     * On project open, the IDE restores the tool window's visibility per project, while the tab placement is an
+     * IDE-wide setting. Make them agree: the tool window is shown exactly when the tab bar is hidden.
+     */
+    @Override
+    public void init(@NotNull ToolWindow toolWindow) {
+        ToolWindowManager.getInstance(toolWindow.getProject()).invokeLater(() -> {
+            if (toolWindow.isDisposed()) return;
+            boolean tabBarHidden = ViewSwitcher.isTabBarHidden();
+            if (tabBarHidden && !toolWindow.isVisible()) toolWindow.show(null);
+            if (!tabBarHidden && toolWindow.isVisible()) toolWindow.hide(null);
+        });
+    }
 
     @Override
     public void createToolWindowContent(@NotNull Project project, @NotNull ToolWindow toolWindow) {

@@ -25,11 +25,14 @@ import javax.swing.tree.TreeCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 
 /**
  * Renders group nodes with their file count and tabs with icon, VCS status color and italics for the preview tab.
  * Tabs get an action icon on the right, like in the tab bar: a pin for pinned tabs (click to unpin) and a close
- * button on hover for the others. Groups get a close button on hover that closes their unpinned tabs. The space for it is always reserved so the row width does not change on hover.
+ * button on hover for the others; the button gets the usual rounded hover background. Groups get a close button on hover that closes their unpinned tabs. The space for it is always reserved so the row width does not change on hover.
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
@@ -43,11 +46,11 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
 
     /** Hit area of the action icon, measured from the right end of the renderer: [right - start, right - end). */
     static int actionAreaStart() {
-        return JBUI.scale(ACTION_RIGHT_GAP + 2) + EmptyIcon.ICON_16.getIconWidth();
+        return JBUI.scale(ACTION_RIGHT_GAP) + ActionIcon.width();
     }
 
     static int actionAreaEnd() {
-        return JBUI.scale(ACTION_RIGHT_GAP - 2);
+        return JBUI.scale(ACTION_RIGHT_GAP);
     }
 
     /** Tells the renderer which row the mouse is over, and whether it is over the action icon. */
@@ -98,14 +101,63 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     }
 
     private Icon actionIcon(TabEntry entry, boolean hovered) {
-        if (entry.pinned()) return AllIcons.Actions.PinTab;
-        if (hovered) return AllIcons.Actions.Close; // the plain × of editor tabs, without a round background
-        return EmptyIcon.ICON_16;
+        if (entry.pinned()) return new ActionIcon(AllIcons.Actions.PinTab, hovered && hover.isOverAction());
+        if (hovered) return new ActionIcon(AllIcons.Actions.Close, hover.isOverAction());
+        return new ActionIcon(null, false);
     }
 
     private Icon groupActionIcon(TabTreeNode group, boolean hovered) {
-        if (hovered && hasClosableTabs(group)) return AllIcons.Actions.Close;
-        return EmptyIcon.ICON_16;
+        if (hovered && hasClosableTabs(group)) return new ActionIcon(AllIcons.Actions.Close, hover.isOverAction());
+        return new ActionIcon(null, false);
+    }
+
+    /**
+     * The × or pin with a small padding, and the rounded hover background of toolbar and tab buttons while the mouse
+     * is over it. Always the same size, so the row width does not change on hover.
+     */
+    private static final class ActionIcon implements Icon {
+        private static final int PADDING = 2;
+        private static final int ARC = 4;
+
+        private final @Nullable Icon icon;
+        private final boolean hovered;
+
+        ActionIcon(@Nullable Icon icon, boolean hovered) {
+            this.icon = icon;
+            this.hovered = hovered;
+        }
+
+        static int width() {
+            return EmptyIcon.ICON_16.getIconWidth() + 2 * JBUI.scale(PADDING);
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            if (icon == null) return;
+            if (hovered) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                try {
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setColor(JBUI.CurrentTheme.ActionButton.hoverBackground());
+                    int arc = JBUI.scale(ARC);
+                    g2.fillRoundRect(x, y, getIconWidth(), getIconHeight(), arc, arc);
+                } finally {
+                    g2.dispose();
+                }
+            }
+            int padding = JBUI.scale(PADDING);
+            icon.paintIcon(c, g, x + padding, y + padding);
+        }
+
+        @Override
+        public int getIconWidth() {
+            return width();
+        }
+
+        @Override
+        public int getIconHeight() {
+            return width();
+        }
     }
 
     /** Whether closing the group would close anything, i.e. it has an unpinned tab. */

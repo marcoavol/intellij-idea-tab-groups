@@ -36,6 +36,7 @@ import com.intellij.openapi.vfs.newvfs.BulkFileListener;
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent;
 import com.intellij.ui.PopupHandler;
 import com.intellij.ui.ScrollPaneFactory;
+import com.intellij.ui.hover.TreeHoverListener;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
 import com.intellij.util.Alarm;
@@ -127,6 +128,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
         }));
         tree.getEmptyText().setText("No open files");
+        TreeHoverListener.DEFAULT.addTo(tree); // hover background on rows, like the tabs of the tab bar
         tree.addTreeExpansionListener(new ExpansionTracker());
         MouseHandler mouseHandler = new MouseHandler();
         tree.addMouseListener(mouseHandler);

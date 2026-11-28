@@ -42,6 +42,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
+import java.util.List;
 
 /**
  * Renders group nodes with their file count and tabs with icon, VCS status color and italics for the preview tab.
@@ -87,7 +88,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
             switch (node.getKind()) {
                 case WINDOW -> renderGroup(this, node, AllIcons.Actions.SplitVertically);
                 case MODULE -> renderModuleGroup(this, node);
-                case DIRECTORY -> renderGroup(this, node, AllIcons.Nodes.Folder);
+                case DIRECTORY -> renderGroup(this, node, directoryIcon(node));
                 case FILE -> renderFile(this, node.getEntry());
                 case ROOT -> { }
             }
@@ -233,6 +234,17 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         renderer.setIcon(icon);
         renderer.append(node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
         renderer.append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
+    }
+
+    /**
+     * The icon of a directory group, as in the Project view: the package icon for packages of the project's source
+     * roots, the folder icon for other directories (e.g. {@code .idea} or scratch folders) and for library packages.
+     */
+    private static Icon directoryIcon(TabTreeNode node) {
+        List<TabEntry> entries = node.getEntries();
+        boolean projectPackage = !entries.isEmpty() && entries.stream()
+                .allMatch(entry -> entry.directorySeparator() == '.' && entry.area() == null);
+        return projectPackage ? AllIcons.Nodes.Package : AllIcons.Nodes.Folder;
     }
 
     /** A module of the project, or an area such as "External Libraries" with its icon in the Project view. */

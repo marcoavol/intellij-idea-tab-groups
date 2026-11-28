@@ -24,6 +24,8 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
     public static final class State {
         public boolean groupByModule = false;
         public boolean groupByPackage = false;
+        /** Packages and directories as one flat level instead of nested, like "Flatten View" in the TODO view. */
+        public boolean flattenView = false;
         /** Pin keys of the pinned groups (see {@code TabTreeNode.getPinKey()}). */
         public Set<String> pinnedGroups = new LinkedHashSet<>();
     }
@@ -43,6 +45,7 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
         return switch (rule) {
             case MODULE -> state.groupByModule;
             case PACKAGE -> state.groupByPackage;
+            case FLATTEN -> state.flattenView;
         };
     }
 
@@ -51,6 +54,7 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
         switch (rule) {
             case MODULE -> state.groupByModule = enabled;
             case PACKAGE -> state.groupByPackage = enabled;
+            case FLATTEN -> state.flattenView = enabled;
         }
         fireChanged();
     }

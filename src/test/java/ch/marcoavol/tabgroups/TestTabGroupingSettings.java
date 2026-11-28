@@ -19,11 +19,19 @@ public class TestTabGroupingSettings extends BasePlatformTestCase {
         TabGroupingSettings settings = TabGroupingSettings.getInstance(getProject());
         settings.setEnabled(GroupingRule.MODULE, true);
         settings.setEnabled(GroupingRule.PACKAGE, true);
-        assertEquals(EnumSet.allOf(GroupingRule.class), settings.getEnabledRules());
+        assertEquals(EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE), settings.getEnabledRules());
 
         settings.setEnabled(GroupingRule.MODULE, false);
         assertEquals(EnumSet.of(GroupingRule.PACKAGE), settings.getEnabledRules());
         settings.setEnabled(GroupingRule.PACKAGE, false);
+    }
+
+    public void testFlattenViewIsOffByDefaultAndCanBeToggled() {
+        TabGroupingSettings settings = TabGroupingSettings.getInstance(getProject());
+        assertFalse(settings.isEnabled(GroupingRule.FLATTEN));
+        settings.setEnabled(GroupingRule.FLATTEN, true);
+        assertEquals(EnumSet.of(GroupingRule.FLATTEN), settings.getEnabledRules());
+        settings.setEnabled(GroupingRule.FLATTEN, false);
     }
 
     public void testNoGroupIsPinnedByDefault() {

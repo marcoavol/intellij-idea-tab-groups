@@ -395,12 +395,20 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         return false;
     }
 
-    /** Stable identity of a node (group or tab) across rebuilds: the kinds and labels of the path from the root. */
+    /**
+     * Stable identity of a node (group or tab) across rebuilds: the kinds and labels of the path from the root. A
+     * module or directory group is identified by its editor window and its pin key, which holds its whole path, so it
+     * keeps its state when "Flatten View" is switched or when it is compacted.
+     */
     private static String groupKey(TreePath path) {
+        TabTreeNode last = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
+        boolean byPinKey = last != null && last.getPinKey() != null;
         StringBuilder key = new StringBuilder();
         for (Object element : path.getPath()) {
             TabTreeNode node = TabGroupsCellRenderer.nodeOf(element);
-            if (node != null) key.append(node.getKind()).append(':').append(node.getLabel()).append('/');
+            if (node == null || (byPinKey && node != last && node.getKind() != TabTreeNode.Kind.WINDOW)) continue;
+            String id = node == last && byPinKey ? last.getPinKey() : node.getLabel();
+            key.append(node.getKind()).append(':').append(id).append('/');
         }
         return key.toString();
     }

@@ -38,6 +38,8 @@
                     class="ch.marcoavol.tabgroups.actions.GroupByModuleAction"/>
             <action id="TabGroups.GroupByPackage"
                     class="ch.marcoavol.tabgroups.actions.GroupByPackageAction"/>
+            <action id="TabGroups.FlattenView"
+                    class="ch.marcoavol.tabgroups.actions.FlattenViewAction"/>
         </group>
 
         <!-- Context menu of group nodes in the Tab Groups tree; tabs use the platform's "EditorTabPopupMenu". -->

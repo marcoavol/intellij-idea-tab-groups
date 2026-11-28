@@ -35,7 +35,7 @@ public class TestTabTreeBuilder extends TestCase {
     }
 
     public void testGroupByDirectoryKeepsRootFilesUngrouped() {
-        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.PACKAGE));
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.PACKAGE, GroupingRule.FLATTEN));
         assertEquals("[com.example, com.example.ui, tools, docs, build.gradle.kts]", labels(root)); // no module last
         assertEquals(TabTreeNode.Kind.DIRECTORY, root.getChildren().get(0).getKind());
         assertEquals("[Alpha.java, Zeta.java]", labels(root.getChildren().get(1)));
@@ -167,7 +167,8 @@ public class TestTabTreeBuilder extends TestCase {
     }
 
     public void testPinnedGroupComesFirstButStillAfterGroupsBeforeTabs() {
-        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.PACKAGE), Set.of("|d:tools"));
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.PACKAGE, GroupingRule.FLATTEN),
+                Set.of("|d:tools"));
         assertEquals("[tools, com.example, com.example.ui, docs, build.gradle.kts]", labels(root));
     }
 
@@ -197,6 +198,59 @@ public class TestTabTreeBuilder extends TestCase {
 
     private static List<String> names(List<TabEntry> entries) {
         return entries.stream().map(TabEntry::name).toList();
+    }
+
+    public void testPackagesAreNestedAndMiddleLevelsWithoutTabsCompacted() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE));
+        TabTreeNode app = root.getChildren().get(0);
+        // "com" holds no tab of its own, so it is compacted into "com.example", which holds Main.kt and "ui".
+        assertEquals("[com.example, build.gradle.kts]", labels(app));
+        TabTreeNode example = app.getChildren().get(0);
+        assertEquals("[ui, Main.kt]", labels(example));
+        assertEquals("|m:app|d:com.example", example.getPinKey());
+        assertEquals("|m:app|d:com.example.ui", example.getChildren().get(0).getPinKey());
+        assertEquals(3, example.getFileCount());
+    }
+
+    public void testNestedSubpackageComesBeforeTheTabsOfItsParent() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("1", null, null, "ClassPackage1.java", "app", "package1", false, false),
+                new TabEntry("2", null, null, "ClassPackage11.java", "app", "package1.package11", false, false),
+                new TabEntry("3", null, null, "ClassPackage2.java", "app", "package2", false, false));
+        TabTreeNode nested = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.PACKAGE));
+        assertEquals("[package1, package2]", labels(nested));
+        assertEquals("[package11, ClassPackage1.java]", labels(nested.getChildren().get(0)));
+
+        TabTreeNode flat = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.PACKAGE, GroupingRule.FLATTEN));
+        assertEquals("[package1, package1.package11, package2]", labels(flat));
+        // The same group has the same key in both views, so it stays pinned when "Flatten View" is switched.
+        assertEquals(flat.getChildren().get(1).getPinKey(), nested.getChildren().get(0).getChildren().get(0).getPinKey());
+    }
+
+    public void testDirectoriesAreNestedBySlashAndKeepDotsInNames() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("1", null, null, "SUM.groovy", null, "Extensions/Database Tools and SQL/data/aggregators",
+                        false, false, SCRATCHES, '/'),
+                new TabEntry("2", null, null, "CSV.groovy", null, "Extensions/Database Tools and SQL/data/extractors",
+                        false, false, SCRATCHES, '/'),
+                new TabEntry("3", null, null, "config.xml", "app", ".idea", false, false, null, '/'),
+                new TabEntry("4", null, null, "notes.md", null, "/tmp/x", false, false, null, '/'));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE));
+        assertEquals("[.idea]", labels(root.getChildren().get(0)));
+        TabTreeNode scratches = root.getChildren().get(1);
+        assertEquals("[Extensions/Database Tools and SQL/data]", labels(scratches));
+        assertEquals("[aggregators, extractors]", labels(scratches.getChildren().get(0)));
+        assertEquals("[/tmp/x]", labels(root.getChildren().get(2)));
+    }
+
+    public void testPinnedMiddleLevelIsNotCompacted() {
+        List<TabEntry> tabs = List.of(new TabEntry("1", null, null, "A.java", "app", "com.example", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE),
+                Set.of("|m:app|d:com"));
+        TabTreeNode com = root.getChildren().get(0).getChildren().get(0);
+        assertEquals("com", com.getLabel());
+        assertTrue(com.isPinned());
+        assertEquals("[example]", labels(com));
     }
 
     private static String labels(TabTreeNode node) {

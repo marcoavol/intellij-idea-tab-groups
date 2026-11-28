@@ -16,15 +16,16 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
   With *Enable preview tab* on, the preview tab is shown in italics; double-clicking it or **Keep Tab Open**
   in the ⋮ menu turns it into a regular tab.
 - Closing and pinning work like in the tab bar: middle click, the **×** shown on hover or *Delete* closes a tab;
-  pinned tabs show a pin (click it to unpin) and come first in their group.
+  pinned tabs show a pin (click it to unpin) and come first in their group. With *Mark modified* on
+  (Settings → Editor → Editor Tabs), tabs with unsaved changes show the tab bar's blue dot.
 - Right-clicking a tab opens the tab bar's own context menu for that tab without selecting it (Close, Close Others, Close All, Pin, Split, …),
   except that *Close All to the Left/Right* is replaced by **Close All Above/Below**, which follow the
   tree order and only close tabs of the same group.
 - Groups have an **×** on hover too; it, *Delete* and **Close Group** in their context menu close all
   unpinned tabs of the group. Pinned tabs always stay open.
-- The context menu of a group also offers the tab bar's other close options at group level: **Close Other Groups**
-  and **Close All Groups** (both only within the group's editor window, like *Close Other Tabs*),
-  **Close Unmodified Tabs in Group** and **Close Groups Above/Below** (sibling groups on the same level).
+- The context menu of a group also offers the tab bar's other close options at group level:
+  **Close Groups Above/Below** (sibling groups on the same level), **Close Other Groups** and **Close All Groups**
+  (both only within the group's editor window, like *Close Other Tabs*) and **Close Unmodified Tabs in Group**.
 - With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
 
 ## Status

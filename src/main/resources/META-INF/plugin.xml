@@ -36,12 +36,12 @@
         <!-- Context menu of group nodes in the Tab Groups tree; tabs use the platform's "EditorTabPopupMenu". -->
         <group id="TabGroups.GroupPopupMenu">
             <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"/>
+            <action id="TabGroups.CloseGroupsAbove" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Above"/>
+            <action id="TabGroups.CloseGroupsBelow" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Below"/>
             <action id="TabGroups.CloseOtherGroups" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Others"/>
             <action id="TabGroups.CloseAllGroups" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$All"/>
             <action id="TabGroups.CloseUnmodifiedInGroup"
                     class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Unmodified"/>
-            <action id="TabGroups.CloseGroupsAbove" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Above"/>
-            <action id="TabGroups.CloseGroupsBelow" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Below"/>
         </group>
 
         <!-- Replace "Close All to the Left/Right" in the tab context menu of the tree (see TabPopupGroup). -->

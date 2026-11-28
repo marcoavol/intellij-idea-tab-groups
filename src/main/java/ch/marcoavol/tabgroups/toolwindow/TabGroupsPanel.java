@@ -22,6 +22,7 @@ import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.EditorFactory;
 import com.intellij.openapi.editor.event.DocumentEvent;
 import com.intellij.openapi.editor.event.DocumentListener;
+import com.intellij.openapi.fileEditor.FileDocumentManagerListener;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
 import com.intellij.openapi.fileEditor.FileEditorManagerListener;
@@ -220,6 +221,18 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
         });
         connection.subscribe(UISettingsListener.TOPIC, settings -> scheduleRefresh(REFRESH_DELAY_MS));
+        // Saving clears the "modified" dot; editing sets it (see the document listener below).
+        connection.subscribe(FileDocumentManagerListener.TOPIC, new FileDocumentManagerListener() {
+            @Override
+            public void afterDocumentSaved(@NotNull com.intellij.openapi.editor.Document document) {
+                scheduleRefresh(REFRESH_DELAY_MS);
+            }
+
+            @Override
+            public void fileContentReloaded(@NotNull VirtualFile file, @NotNull com.intellij.openapi.editor.Document document) {
+                scheduleRefresh(REFRESH_DELAY_MS);
+            }
+        });
 
         EditorFactory.getInstance().getEventMulticaster().addDocumentListener(new DocumentListener() {
             @Override

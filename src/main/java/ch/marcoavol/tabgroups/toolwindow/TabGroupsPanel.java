@@ -694,7 +694,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
      * is taken for the clicked node.
      */
     private void showPopup(Component component, int x, int y) {
-        TreePath path = rowPathAt(x, y);
+        // Across the full width of the row, like the hover highlight (TreeHoverListener) and the selection.
+        TreePath path = TreeUtil.getPathForLocation(tree, x, y);
         if (path == null) return;
         TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
         if (node == null) return;
@@ -730,13 +731,6 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                 scheduleRefresh(REFRESH_AFTER_EDIT_DELAY_MS);
             }
         });
-    }
-
-    /** The path of the row at the point, only if the point is on the row's content. */
-    private @Nullable TreePath rowPathAt(int x, int y) {
-        TreePath path = tree.getClosestPathForLocation(x, y);
-        Rectangle bounds = path != null ? tree.getPathBounds(path) : null;
-        return bounds != null && bounds.contains(x, y) ? path : null;
     }
 
     /** The path of the row under the mouse if the mouse is over that row's visible action icon, else null. */
@@ -804,7 +798,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private final class MouseHandler extends MouseAdapter {
         @Override
         public void mouseClicked(MouseEvent e) {
-            TreePath path = rowPathAt(e.getX(), e.getY());
+            TreePath path = TreeUtil.getPathForLocation(tree, e.getX(), e.getY());
             if (path == null) return;
             TabEntry entry = entryOf(path.getLastPathComponent());
             if (entry == null) return;

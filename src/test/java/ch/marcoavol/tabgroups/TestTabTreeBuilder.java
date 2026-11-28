@@ -70,6 +70,15 @@ public class TestTabTreeBuilder extends TestCase {
         assertTrue(alpha.preview());
     }
 
+    public void testNumbersInNamesAreSortedNaturally() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("10", null, null, "File10.java", "m", "", false, false),
+                new TabEntry("2", null, null, "File2.java", "m", "", false, false),
+                new TabEntry("1", null, null, "file1.java", "m", "", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.noneOf(GroupingRule.class));
+        assertEquals("[file1.java, File2.java, File10.java]", labels(root));
+    }
+
     public void testPinnedTabsComeFirst() {
         List<TabEntry> tabs = List.of(
                 new TabEntry("a", null, null, "A.java", "m", "", false, false),

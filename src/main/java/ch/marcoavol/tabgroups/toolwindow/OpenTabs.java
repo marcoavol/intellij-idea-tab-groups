@@ -7,6 +7,7 @@ import com.intellij.ide.scratch.RootType;
 import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
+import com.intellij.openapi.fileEditor.impl.EditorTabPresentationUtil;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
@@ -51,7 +52,7 @@ public final class OpenTabs {
                         file,
                         window,
                         windowLabel,
-                        file.getPresentableName(),
+                        EditorTabPresentationUtil.getEditorTabTitle(project, file),
                         module != null ? module.getName() : null,
                         directory.path(),
                         composite.isPreview(),

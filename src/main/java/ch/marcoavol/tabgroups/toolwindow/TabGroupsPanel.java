@@ -11,6 +11,7 @@ import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.ide.DataManager;
+import com.intellij.ide.DeleteProvider;
 import com.intellij.ide.actions.CloseAction;
 import com.intellij.ide.ui.UISettingsListener;
 import com.intellij.openapi.Disposable;
@@ -18,11 +19,13 @@ import com.intellij.openapi.actionSystem.ActionGroup;
 import com.intellij.openapi.actionSystem.ActionManager;
 import com.intellij.openapi.actionSystem.ActionPlaces;
 import com.intellij.openapi.actionSystem.ActionPopupMenu;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.DataSink;
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
+import com.intellij.openapi.actionSystem.PlatformDataKeys;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.Document;
@@ -48,16 +51,21 @@ import com.intellij.openapi.vfs.newvfs.BulkFileListener;
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent;
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent;
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent;
+import com.intellij.pom.Navigatable;
 import com.intellij.problems.ProblemListener;
 import com.intellij.ui.PopupHandler;
 import com.intellij.ui.PopupMenuListenerAdapter;
 import com.intellij.ui.ScrollPaneFactory;
+import com.intellij.ui.TreeSpeedSearch;
 import com.intellij.ui.hover.TreeHoverListener;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
 import com.intellij.util.Alarm;
+import com.intellij.util.EditSourceOnDoubleClickHandler;
+import com.intellij.util.EditSourceOnEnterKeyHandler;
 import com.intellij.util.concurrency.AppExecutorUtil;
 import com.intellij.util.messages.MessageBusConnection;
+import com.intellij.util.ui.tree.TreeUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -75,8 +83,6 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Rectangle;
 import java.awt.event.HierarchyEvent;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -170,7 +176,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private @Nullable String lastCurrentTabKey;
     /** Set when a refresh was skipped because the tool window was hidden; it is done once the tree is shown. */
     private boolean refreshPending;
-    private int hoveredRow = -1;
+    /** Whether the mouse is over the action icon of the hovered row (see {@link TreeHoverListener#getHoveredRow}). */
     private boolean hoverOverAction;
     /** The tabs at the last refresh, their files and paths (see {@link #affectsOpenTab}) and whether one is a preview. */
     private List<TabEntry> lastEntries = List.of();
@@ -203,20 +209,10 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
         });
         tree.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
-        renderer = new TabGroupsCellRenderer(project, new TabGroupsCellRenderer.HoverState() {
-            @Override
-            public int hoveredRow() {
-                return hoveredRow;
-            }
-
-            @Override
-            public boolean isOverAction() {
-                return hoverOverAction;
-            }
-        }, file -> colors.foreground().get(file));
+        renderer = new TabGroupsCellRenderer(project, () -> hoverOverAction, file -> colors.foreground().get(file));
         tree.setCellRenderer(renderer);
         tree.getEmptyText().setText(TabGroupsBundle.message("toolwindow.empty"));
-        TreeHoverListener.DEFAULT.addTo(tree); // hover background on rows, like the tabs of the tab bar
+        TreeHoverListener.DEFAULT.addTo(tree); // hovered row: hover background and the × of the row
         tree.addTreeExpansionListener(new ExpansionTracker());
         MouseHandler mouseHandler = new MouseHandler();
         tree.addMouseListener(mouseHandler);
@@ -227,7 +223,11 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                 showPopup(component, x, y);
             }
         });
-        tree.addKeyListener(new KeyHandler());
+        // Like the Project view: Enter and double click open a tab for good (see the Navigatable in uiDataSnapshot),
+        // Delete closes (see the DeleteProvider), typing searches.
+        EditSourceOnEnterKeyHandler.install(tree);
+        EditSourceOnDoubleClickHandler.install(tree, null);
+        TreeSpeedSearch.installOn(tree);
         setContent(ScrollPaneFactory.createScrollPane(tree, true));
         // While the tool window is hidden, refreshes are skipped (see refresh); catch up once it is shown again.
         addHierarchyListener(e -> {
@@ -565,6 +565,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         TabTreeNode node = selectedNode();
         if (node == null) return;
 
+        sink.set(PlatformDataKeys.DELETE_ELEMENT_PROVIDER, new CloseProvider(node));
         TabEntry entry = node.getEntry();
         if (entry == null) {
             sink.set(TabGroupsDataKeys.SELECTED_GROUP, node);
@@ -572,6 +573,9 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             return;
         }
         sink.set(TabGroupsDataKeys.SELECTED_TAB, entry);
+        Navigatable navigatable = new TabNavigatable(entry);
+        sink.set(CommonDataKeys.NAVIGATABLE, navigatable);
+        sink.set(CommonDataKeys.NAVIGATABLE_ARRAY, new Navigatable[]{navigatable});
         sink.set(TabGroupsDataKeys.SELECTED_TAB_SIBLINGS, selectedTabSiblings());
         if (!(entry.window() instanceof EditorWindow window) || !(entry.file() instanceof VirtualFile file)) return;
         sink.set(CommonDataKeys.PROJECT, project);
@@ -586,6 +590,54 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             OpenTabs.close(entry);
             scheduleRefresh(0);
         });
+    }
+
+    /** Opens a tab for good, for Enter and double click; the platform decides whether the editor gets the focus. */
+    private final class TabNavigatable implements Navigatable {
+        private final TabEntry entry;
+
+        TabNavigatable(@NotNull TabEntry entry) {
+            this.entry = entry;
+        }
+
+        @Override
+        public void navigate(boolean requestFocus) {
+            open(entry, requestFocus);
+        }
+
+        @Override
+        public boolean canNavigate() {
+            return true;
+        }
+
+        @Override
+        public boolean canNavigateToSource() {
+            return true;
+        }
+    }
+
+    /** "Delete" (from the keymap) closes the tab, or the closable tabs of a group. */
+    private final class CloseProvider implements DeleteProvider {
+        private final TabTreeNode node;
+
+        CloseProvider(@NotNull TabTreeNode node) {
+            this.node = node;
+        }
+
+        @Override
+        public @NotNull ActionUpdateThread getActionUpdateThread() {
+            return ActionUpdateThread.EDT;
+        }
+
+        @Override
+        public boolean canDeleteElement(@NotNull DataContext dataContext) {
+            return node.getEntry() != null || !GroupClosing.group(node).isEmpty();
+        }
+
+        @Override
+        public void deleteElement(@NotNull DataContext dataContext) {
+            if (node.getEntry() != null) close(node.getEntry()); else closeGroup(node);
+        }
     }
 
     /** The nodes from the root down to the selected node. */
@@ -608,11 +660,16 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
     // ---- interaction ----
 
-    /** Single click: show the tab and keep focus in the tree. Double click / Enter: open for good and focus the editor. */
-    private void open(@NotNull TabEntry entry, boolean permanently) {
-        if (permanently) OpenTabs.keepOpen(entry);
-        OpenTabs.select(entry, permanently);
-        if (permanently) scheduleRefresh(0);
+    /** Single click: show the tab and keep the focus in the tree. */
+    private void show(@NotNull TabEntry entry) {
+        OpenTabs.select(entry, false);
+    }
+
+    /** Double click / Enter: open the tab for good (a preview tab becomes a regular one), optionally focusing the editor. */
+    private void open(@NotNull TabEntry entry, boolean focusEditor) {
+        OpenTabs.keepOpen(entry);
+        OpenTabs.select(entry, focusEditor);
+        scheduleRefresh(0);
     }
 
     private void close(@NotNull TabEntry entry) {
@@ -683,8 +740,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
     /** The path of the row under the mouse if the mouse is over that row's visible action icon, else null. */
     private @Nullable TreePath actionIconPathAt(@NotNull MouseEvent e) {
-        int row = rowAtHeight(e.getY());
-        TreePath path = row >= 0 ? tree.getPathForRow(row) : null;
+        // The row at the mouse's height, regardless of the horizontal position.
+        TreePath path = TreeUtil.getPathForLocation(tree, e.getX(), e.getY());
         if (path == null || !isOverActionIcon(path, e.getX())) return null;
         TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return null;
@@ -705,13 +762,6 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         }
     }
 
-    /** The row at the given height, regardless of the horizontal position, or -1. */
-    private int rowAtHeight(int y) {
-        int row = tree.getClosestRowForLocation(0, y);
-        Rectangle bounds = row >= 0 ? tree.getRowBounds(row) : null;
-        return bounds != null && y >= bounds.y && y < bounds.y + bounds.height ? row : -1;
-    }
-
     /**
      * Whether x is over the action icon (× or pin) of the row. The icon sits at the right end of the renderer.
      * The IDE's tree UI ({@link DefaultTreeUI}) stretches renderers to the visible width of the tree, so the icon
@@ -728,9 +778,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         return x >= right - TabGroupsCellRenderer.actionAreaStart() && x < right - TabGroupsCellRenderer.actionAreaEnd();
     }
 
-    private void setHover(int row, boolean overAction) {
-        if (row == hoveredRow && overAction == hoverOverAction) return;
-        hoveredRow = row;
+    private void setHoverOverAction(boolean overAction) {
+        if (overAction == hoverOverAction) return;
         hoverOverAction = overAction;
         tree.repaint();
     }
@@ -762,52 +811,22 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             if (SwingUtilities.isMiddleMouseButton(e)) {
                 e.consume();
                 close(entry);
-            } else if (SwingUtilities.isLeftMouseButton(e)) {
-                if (e.getClickCount() == 1) {
-                    open(entry, false);
-                } else if (e.getClickCount() == 2) {
-                    e.consume();
-                    open(entry, true);
-                }
+            } else if (SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 1) {
+                show(entry); // double click: see EditSourceOnDoubleClickHandler
             }
         }
 
         @Override
         public void mouseMoved(MouseEvent e) {
-            // Hover is tracked per row across the full width of the tree, so the × stays visible while moving to it.
-            int row = rowAtHeight(e.getY());
-            TreePath path = row >= 0 ? tree.getPathForRow(row) : null;
-            if (path == null || TabGroupsCellRenderer.nodeOf(path.getLastPathComponent()) == null) {
-                setHover(-1, false);
-            } else {
-                setHover(row, isOverActionIcon(path, e.getX()));
-            }
+            // The hovered row itself is tracked by TreeHoverListener across the full width of the tree, so the ×
+            // stays visible while moving to it; only whether the mouse is over the × is tracked here.
+            TreePath path = TreeUtil.getPathForLocation(tree, e.getX(), e.getY());
+            setHoverOverAction(path != null && isOverActionIcon(path, e.getX()));
         }
 
         @Override
         public void mouseExited(MouseEvent e) {
-            setHover(-1, false);
-        }
-    }
-
-    private final class KeyHandler extends KeyAdapter {
-        @Override
-        public void keyPressed(KeyEvent e) {
-            TabTreeNode node = selectedNode();
-            if (node == null) return;
-            switch (e.getKeyCode()) {
-                case KeyEvent.VK_ENTER -> {
-                    if (node.getEntry() != null) {
-                        e.consume();
-                        open(node.getEntry(), true);
-                    }
-                }
-                case KeyEvent.VK_DELETE, KeyEvent.VK_BACK_SPACE -> {
-                    e.consume();
-                    if (node.getEntry() != null) close(node.getEntry()); else closeGroup(node);
-                }
-                default -> { }
-            }
+            setHoverOverAction(false);
         }
     }
 }

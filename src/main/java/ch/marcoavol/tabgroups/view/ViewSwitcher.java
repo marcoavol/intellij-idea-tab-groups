@@ -1,0 +1,67 @@
+package ch.marcoavol.tabgroups.view;
+
+import ch.marcoavol.tabgroups.toolwindow.TabGroupsToolWindowFactory;
+import com.intellij.ide.ui.UISettings;
+import com.intellij.openapi.project.Project;
+import com.intellij.openapi.project.ProjectManager;
+import com.intellij.openapi.wm.ToolWindow;
+import com.intellij.openapi.wm.ToolWindowAnchor;
+import com.intellij.openapi.wm.ToolWindowManager;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Switches between the standard editor tab bar and the Tab Groups tool window. The position of the view
+ * being left is always carried over to the new view (see {@link ViewPosition}).
+ * <p>
+ * The tab placement is an IDE-wide setting, so the switch applies to all open projects.
+ */
+public final class ViewSwitcher {
+
+    private ViewSwitcher() {
+    }
+
+    /** Hides the tab bar and shows the tool window where the tab bar was. */
+    public static void useTabGroups(@NotNull Project project) {
+        UISettings uiSettings = UISettings.getInstance();
+        ToolWindowAnchor anchor = ViewPosition.anchorForTabPlacement(uiSettings.getEditorTabPlacement());
+
+        for (Project openProject : ProjectManager.getInstance().getOpenProjects()) {
+            ToolWindow toolWindow = toolWindow(openProject);
+            if (toolWindow == null) continue;
+            toolWindow.setAnchor(anchor, null);
+            if (openProject == project) {
+                toolWindow.activate(null, false);
+            } else {
+                toolWindow.show(null);
+            }
+        }
+
+        uiSettings.setEditorTabPlacement(UISettings.TABS_NONE);
+        uiSettings.fireUISettingsChanged();
+    }
+
+    /** Hides the tool window and shows the tab bar where the tool window was. */
+    public static void useTabBar(@NotNull Project project) {
+        ToolWindow current = toolWindow(project);
+        ToolWindowAnchor anchor = current != null ? current.getAnchor() : ToolWindowAnchor.TOP;
+
+        for (Project openProject : ProjectManager.getInstance().getOpenProjects()) {
+            ToolWindow toolWindow = toolWindow(openProject);
+            if (toolWindow != null) toolWindow.hide(null);
+        }
+
+        UISettings uiSettings = UISettings.getInstance();
+        uiSettings.setEditorTabPlacement(ViewPosition.tabPlacementForAnchor(anchor));
+        uiSettings.fireUISettingsChanged();
+    }
+
+    public static boolean isTabBarHidden() {
+        return UISettings.getInstance().getEditorTabPlacement() == UISettings.TABS_NONE;
+    }
+
+    private static @Nullable ToolWindow toolWindow(@NotNull Project project) {
+        if (project.isDisposed()) return null;
+        return ToolWindowManager.getInstance(project).getToolWindow(TabGroupsToolWindowFactory.ID);
+    }
+}

@@ -15,16 +15,30 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <projectService serviceImplementation="ch.marcoavol.tabgroups.settings.TabGroupingSettings"/>
+        <toolWindow id="TabGroups" anchor="right" icon="AllIcons.Actions.GroupBy" doNotActivateOnStart="true"
+                    factoryClass="ch.marcoavol.tabgroups.toolwindow.TabGroupsToolWindowFactory"/>
     </extensions>
 
     <actions>
         <!-- Shown in the editor tabs' "⋮" menu (EditorTabsEntryPoint), above "Configure Editor Tabs…". -->
-        <group id="TabGroups.GroupBy" popup="true" icon="AllIcons.Actions.GroupBy">
+        <action id="TabGroups.UseTabGroups" class="ch.marcoavol.tabgroups.actions.UseTabGroupsAction"
+                icon="AllIcons.Actions.GroupBy">
             <add-to-group group-id="EditorTabsEntryPoint" anchor="before" relative-to-action="ConfigureEditorTabs"/>
+        </action>
+
+        <!-- Title action of the Tab Groups tool window. -->
+        <group id="TabGroups.GroupBy" popup="true" icon="AllIcons.Actions.GroupBy">
             <action id="TabGroups.GroupByModule"
                     class="ch.marcoavol.tabgroups.actions.GroupByModuleAction"/>
             <action id="TabGroups.GroupByPackage"
                     class="ch.marcoavol.tabgroups.actions.GroupByPackageAction"/>
+        </group>
+
+        <!-- "⋮" menu of the Tab Groups tool window. -->
+        <group id="TabGroups.ToolWindowMenu">
+            <action id="TabGroups.KeepOpen" class="ch.marcoavol.tabgroups.actions.KeepOpenAction"/>
+            <separator/>
+            <action id="TabGroups.UseTabBar" class="ch.marcoavol.tabgroups.actions.UseTabBarAction"/>
         </group>
     </actions>
 </idea-plugin>

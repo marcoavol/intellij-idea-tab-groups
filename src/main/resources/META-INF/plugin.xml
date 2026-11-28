@@ -19,11 +19,18 @@
                     factoryClass="ch.marcoavol.tabgroups.toolwindow.TabGroupsToolWindowFactory"/>
     </extensions>
 
+    <projectListeners>
+        <listener class="ch.marcoavol.tabgroups.view.SidebarRemovalListener"
+                  topic="com.intellij.openapi.wm.ex.ToolWindowManagerListener"/>
+    </projectListeners>
+
     <actions>
-        <!-- Shown in the editor tabs' "⋮" menu (EditorTabsEntryPoint), above "Configure Editor Tabs…". -->
-        <action id="TabGroups.UseTabGroups" class="ch.marcoavol.tabgroups.actions.UseTabGroupsAction">
-            <add-to-group group-id="EditorTabsEntryPoint" anchor="before" relative-to-action="ConfigureEditorTabs"/>
-        </action>
+        <!-- Shown at the bottom of the editor tabs' "⋮" menu (EditorTabsEntryPoint), in a section of its own. -->
+        <group id="TabGroups.EditorTabsMenu">
+            <separator/>
+            <action id="TabGroups.UseTabGroups" class="ch.marcoavol.tabgroups.actions.UseTabGroupsAction"/>
+            <add-to-group group-id="EditorTabsEntryPoint" anchor="last"/>
+        </group>
 
         <!-- Title action of the Tab Groups tool window. -->
         <group id="TabGroups.GroupBy" popup="true" icon="AllIcons.Actions.GroupBy">
@@ -36,6 +43,12 @@
         <!-- Context menu of group nodes in the Tab Groups tree; tabs use the platform's "EditorTabPopupMenu". -->
         <group id="TabGroups.GroupPopupMenu">
             <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"/>
+            <action id="TabGroups.CloseGroupsAbove" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Above"/>
+            <action id="TabGroups.CloseGroupsBelow" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Below"/>
+            <action id="TabGroups.CloseOtherGroups" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Others"/>
+            <action id="TabGroups.CloseAllGroups" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$All"/>
+            <action id="TabGroups.CloseUnmodifiedInGroup"
+                    class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Unmodified"/>
         </group>
 
         <!-- Replace "Close All to the Left/Right" in the tab context menu of the tree (see TabPopupGroup). -->

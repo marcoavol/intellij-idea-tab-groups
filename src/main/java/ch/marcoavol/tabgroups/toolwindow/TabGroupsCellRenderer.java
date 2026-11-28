@@ -3,15 +3,25 @@ package ch.marcoavol.tabgroups.toolwindow;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.icons.AllIcons;
+import com.intellij.ide.ui.UISettings;
+import com.intellij.openapi.editor.colors.CodeInsightColors;
+import com.intellij.openapi.editor.colors.ColorKey;
+import com.intellij.openapi.editor.colors.EditorColorsManager;
+import com.intellij.openapi.editor.colors.EditorColorsScheme;
+import com.intellij.openapi.editor.markup.TextAttributes;
+import com.intellij.openapi.fileEditor.impl.EditorTabColorProvider;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Iconable;
 import com.intellij.openapi.vcs.FileStatusManager;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.problems.WolfTheProblemSolver;
+import com.intellij.ui.BadgeIcon;
 import com.intellij.ui.ColorUtil;
 import com.intellij.ui.ColoredTreeCellRenderer;
 import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.components.panels.NonOpaquePanel;
 import com.intellij.ui.render.RenderingUtil;
+import com.intellij.ui.scale.JBUIScale;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.util.IconUtil;
 import com.intellij.util.ui.EmptyIcon;
@@ -30,6 +40,7 @@ import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
 
 /**
  * Renders group nodes with their file count and tabs with icon, VCS status color and italics for the preview tab.
@@ -103,10 +114,49 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         return panel;
     }
 
+    /**
+     * Like the tab bar with <i>Mark modified</i> on: a modified tab shows a dot in place of the ×, a modified pinned
+     * tab a dot on its pin (see the platform's {@code CloseTab}). On hover the × replaces the dot, so it can be closed.
+     */
     private Icon actionIcon(TabEntry entry, boolean hovered) {
-        if (entry.pinned()) return new ActionIcon(AllIcons.Actions.PinTab, hovered && hover.isOverAction());
+        boolean modified = UISettings.getInstance().getMarkModifiedTabsWithAsterisk() && OpenTabs.isModified(entry);
+        if (entry.pinned()) {
+            Icon pin = modified ? new BadgeIcon(AllIcons.Actions.PinTab, JBUI.CurrentTheme.IconBadge.INFORMATION)
+                                : AllIcons.Actions.PinTab;
+            return new ActionIcon(pin, hovered && hover.isOverAction());
+        }
         if (hovered) return new ActionIcon(AllIcons.Actions.Close, hover.isOverAction());
+        if (modified) return new ActionIcon(new ModifiedDotIcon(), false);
         return new ActionIcon(null, false);
+    }
+
+    /** The tab bar's dot for modified tabs: a 6 px circle in the badge colour, centred in a 16 px icon. */
+    private static final class ModifiedDotIcon implements Icon {
+        private static final float DIAMETER = 6f;
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(JBUI.CurrentTheme.IconBadge.INFORMATION);
+                float diameter = JBUIScale.scale(DIAMETER);
+                float inset = (getIconWidth() - diameter) / 2;
+                g2.fill(new Ellipse2D.Float(x + inset, y + inset, diameter, diameter));
+            } finally {
+                g2.dispose();
+            }
+        }
+
+        @Override
+        public int getIconWidth() {
+            return EmptyIcon.ICON_16.getIconWidth();
+        }
+
+        @Override
+        public int getIconHeight() {
+            return EmptyIcon.ICON_16.getIconHeight();
+        }
     }
 
     private Icon groupActionIcon(TabTreeNode group, boolean hovered) {
@@ -181,12 +231,36 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         renderer.append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
     }
 
+    /**
+     * The colours of the tab bar (see the platform's {@code EditorsSplitters.applyTabColor}): the VCS file status
+     * colour (e.g. blue for modified, green for added), overridden by an {@link EditorTabColorProvider}, a red wavy
+     * underline for files with errors, and italics for the preview tab.
+     */
+    private SimpleTextAttributes tabTextAttributes(VirtualFile file, boolean preview) {
+        EditorColorsScheme scheme = EditorColorsManager.getInstance().getSchemeForCurrentUITheme();
+        Color color = FileStatusManager.getInstance(project).getStatus(file).getColor();
+        for (EditorTabColorProvider provider : EditorTabColorProvider.EP_NAME.getExtensionList()) {
+            ColorKey key = provider.getEditorTabForegroundColor(project, file);
+            if (key != null) {
+                Color providerColor = scheme.getColor(key);
+                if (providerColor != null) color = providerColor;
+                break;
+            }
+        }
+        int style = preview ? SimpleTextAttributes.STYLE_ITALIC : SimpleTextAttributes.STYLE_PLAIN;
+        Color waveColor = null;
+        if (WolfTheProblemSolver.getInstance(project).isProblemFile(file)) {
+            TextAttributes errors = scheme.getAttributes(CodeInsightColors.ERRORS_ATTRIBUTES);
+            waveColor = errors != null ? errors.getEffectColor() : null;
+            if (waveColor != null) style |= SimpleTextAttributes.STYLE_WAVED;
+        }
+        return new SimpleTextAttributes(null, color, waveColor, style);
+    }
+
     private void renderFile(ColoredTreeCellRenderer renderer, TabEntry entry) {
         if (entry == null || !(entry.file() instanceof VirtualFile file) || !file.isValid()) return;
         renderer.setIcon(IconUtil.getIcon(file, Iconable.ICON_FLAG_READ_STATUS, project));
-        Color color = FileStatusManager.getInstance(project).getStatus(file).getColor();
-        int style = entry.preview() ? SimpleTextAttributes.STYLE_ITALIC : SimpleTextAttributes.STYLE_PLAIN;
-        renderer.append(entry.name(), new SimpleTextAttributes(style, color));
+        renderer.append(entry.name(), tabTextAttributes(file, entry.preview()));
         renderer.setToolTipText(file.getPresentableUrl());
     }
 }

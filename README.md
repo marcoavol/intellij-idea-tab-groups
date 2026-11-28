@@ -10,18 +10,25 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
 - Tool window **⋮** menu → **Use Tab Bar**: hides the tool window and shows the tab bar at the
   tool window's current position. The tab placement is IDE-wide, so the switch applies to all open projects.
   While the tab bar is used, the tool window is unavailable and has no sidebar button.
+  *Remove from Sidebar* in the same menu does the same as **Use Tab Bar**, so the tabs never disappear.
 - Tool window title → **Group By** → *Module* / *Package / Directory* (combinable, saved per project).
   Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
 - The tree follows the current editor. Single click shows a tab, double click or Enter opens it for good.
   With *Enable preview tab* on, the preview tab is shown in italics; double-clicking it or **Keep Tab Open**
   in the ⋮ menu turns it into a regular tab.
 - Closing and pinning work like in the tab bar: middle click, the **×** shown on hover or *Delete* closes a tab;
-  pinned tabs show a pin (click it to unpin) and come first in their group.
+  pinned tabs show a pin (click it to unpin) and come first in their group. With *Mark modified* on
+  (Settings → Editor → Editor Tabs), tabs with unsaved changes show the tab bar's blue dot.
+  Tab names are coloured like in the tab bar: VCS file status (e.g. blue for modified), colours from other plugins
+  and a red wavy underline for files with errors.
 - Right-clicking a tab opens the tab bar's own context menu for that tab without selecting it (Close, Close Others, Close All, Pin, Split, …),
   except that *Close All to the Left/Right* is replaced by **Close All Above/Below**, which follow the
   tree order and only close tabs of the same group.
 - Groups have an **×** on hover too; it, *Delete* and **Close Group** in their context menu close all
   unpinned tabs of the group. Pinned tabs always stay open.
+- The context menu of a group also offers the tab bar's other close options at group level:
+  **Close Groups Above/Below** (sibling groups on the same level), **Close Other Groups** and **Close All Groups**
+  (both only within the group's editor window, like *Close Other Tabs*) and **Close Unmodified Tabs in Group**.
 - With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
 
 ## Status

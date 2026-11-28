@@ -98,6 +98,12 @@ public final class OpenTabs {
         }
     }
 
+    /** Whether the tab has unsaved changes, as the tab bar's "Close Unmodified Tabs" decides it. */
+    public static boolean isModified(@NotNull TabEntry entry) {
+        EditorComposite composite = compositeOf(entry);
+        return composite != null && composite.isModified();
+    }
+
     public static void setPinned(@NotNull TabEntry entry, boolean pinned) {
         if (entry.window() instanceof EditorWindow window && entry.file() instanceof VirtualFile file
                 && !window.isDisposed() && window.isFileOpen(file)) {

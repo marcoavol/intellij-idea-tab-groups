@@ -22,6 +22,10 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
   tree order and only close tabs of the same group.
 - Groups have an **×** on hover too; it, *Delete* and **Close Group** in their context menu close all
   unpinned tabs of the group. Pinned tabs always stay open.
+- **Pin Group** in a module or package group's context menu keeps the group at the top of its level and skips it
+  when a parent group is closed. A pinned group shows a pin instead of the **×** (click it to unpin). It does not
+  pin its tabs, and it is unpinned once its last tab is closed. Pinned groups are stored in the project's local
+  workspace file only.
 - With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
 
 ## Status

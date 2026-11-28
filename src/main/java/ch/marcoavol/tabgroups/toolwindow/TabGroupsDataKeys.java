@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.openapi.actionSystem.DataKey;
 
 import java.util.List;
@@ -10,6 +11,9 @@ public final class TabGroupsDataKeys {
 
     /** Tabs below the selected group node; absent when a single tab (or nothing) is selected. */
     public static final DataKey<List<TabEntry>> SELECTED_GROUP_TABS = DataKey.create("TabGroups.selectedGroupTabs");
+
+    /** The selected group node; absent when a single tab (or nothing) is selected. */
+    public static final DataKey<TabTreeNode> SELECTED_GROUP = DataKey.create("TabGroups.selectedGroup");
 
     /** The selected tab; absent when a group (or nothing) is selected. */
     public static final DataKey<TabEntry> SELECTED_TAB = DataKey.create("TabGroups.selectedTab");

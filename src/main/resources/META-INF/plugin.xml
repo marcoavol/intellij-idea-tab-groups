@@ -36,6 +36,8 @@
         <!-- Context menu of group nodes in the Tab Groups tree; tabs use the platform's "EditorTabPopupMenu". -->
         <group id="TabGroups.GroupPopupMenu">
             <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"/>
+            <separator/>
+            <action id="TabGroups.PinGroup" class="ch.marcoavol.tabgroups.actions.PinGroupAction"/>
         </group>
 
         <!-- Replace "Close All to the Left/Right" in the tab context menu of the tree (see TabPopupGroup). -->

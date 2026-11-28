@@ -8,10 +8,15 @@ import com.intellij.openapi.components.StoragePathMacros;
 import com.intellij.openapi.project.Project;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
-/** Per-project persisted state: which grouping rules are currently enabled. */
+/**
+ * Per-project persisted state, kept locally in the workspace file: which grouping rules are enabled and which
+ * groups are pinned.
+ */
 @Service(Service.Level.PROJECT)
 @State(name = "TabGroupingSettings", storages = @Storage(StoragePathMacros.WORKSPACE_FILE))
 public final class TabGroupingSettings implements PersistentStateComponent<TabGroupingSettings.State> {
@@ -19,6 +24,8 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
     public static final class State {
         public boolean groupByModule = false;
         public boolean groupByPackage = false;
+        /** Pin keys of the pinned groups (see {@code TabTreeNode.getPinKey()}). */
+        public Set<String> pinnedGroups = new LinkedHashSet<>();
     }
 
     private final Project project;
@@ -45,9 +52,7 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
             case MODULE -> state.groupByModule = enabled;
             case PACKAGE -> state.groupByPackage = enabled;
         }
-        if (!project.isDisposed()) {
-            project.getMessageBus().syncPublisher(TabGroupingListener.TOPIC).groupingChanged();
-        }
+        fireChanged();
     }
 
     public @NotNull Set<GroupingRule> getEnabledRules() {
@@ -56,6 +61,30 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
             if (isEnabled(rule)) rules.add(rule);
         }
         return rules;
+    }
+
+    public boolean isGroupPinned(@NotNull String pinKey) {
+        return state.pinnedGroups.contains(pinKey);
+    }
+
+    public void setGroupPinned(@NotNull String pinKey, boolean pinned) {
+        boolean changed = pinned ? state.pinnedGroups.add(pinKey) : state.pinnedGroups.remove(pinKey);
+        if (changed) fireChanged();
+    }
+
+    /** Unpins the given groups, e.g. once they are empty. */
+    public void unpinGroups(@NotNull Set<String> pinKeys) {
+        if (state.pinnedGroups.removeAll(pinKeys)) fireChanged();
+    }
+
+    public @NotNull Set<String> getPinnedGroups() {
+        return Collections.unmodifiableSet(state.pinnedGroups);
+    }
+
+    private void fireChanged() {
+        if (!project.isDisposed()) {
+            project.getMessageBus().syncPublisher(TabGroupingListener.TOPIC).groupingChanged();
+        }
     }
 
     @Override

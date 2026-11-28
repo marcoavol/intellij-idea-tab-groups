@@ -46,7 +46,9 @@ import java.awt.geom.Ellipse2D;
 /**
  * Renders group nodes with their file count and tabs with icon, VCS status color and italics for the preview tab.
  * Tabs get an action icon on the right, like in the tab bar: a pin for pinned tabs (click to unpin) and a close
- * button on hover for the others; the button gets the usual rounded hover background. Groups get a close button on hover that closes their unpinned tabs. The space for it is always reserved so the row width does not change on hover.
+ * button on hover for the others; the button gets the usual rounded hover background. Groups get a close button on
+ * hover that closes their unpinned tabs, pinned groups a pin instead (click to unpin). The space for it is always
+ * reserved so the row width does not change on hover.
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
@@ -161,6 +163,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     }
 
     private Icon groupActionIcon(TabTreeNode group, boolean hovered) {
+        if (group.isPinned()) return new ActionIcon(AllIcons.Actions.PinTab, hovered && hover.isOverAction());
         if (hovered && hasClosableTabs(group)) return new ActionIcon(AllIcons.Actions.Close, hover.isOverAction());
         return new ActionIcon(null, false);
     }
@@ -217,9 +220,9 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         }
     }
 
-    /** Whether closing the group would close anything, i.e. it has an unpinned tab. */
+    /** Whether closing the group would close anything, i.e. it has an unpinned tab outside pinned subgroups. */
     static boolean hasClosableTabs(@NotNull TabTreeNode group) {
-        return group.getEntries().stream().anyMatch(entry -> !entry.pinned());
+        return !group.getClosableEntries().isEmpty();
     }
 
     static @Nullable TabTreeNode nodeOf(Object value) {

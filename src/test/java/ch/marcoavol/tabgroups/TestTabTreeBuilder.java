@@ -8,6 +8,7 @@ import junit.framework.TestCase;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class TestTabTreeBuilder extends TestCase {
@@ -116,6 +117,67 @@ public class TestTabTreeBuilder extends TestCase {
         assertNull(TabTreeBuilder.libraryOf(app));
         assertEquals("< 18 >", TabTreeBuilder.libraryOf(javaBase));
         assertNull(TabTreeBuilder.libraryOf(javaBase.getChildren().get(0))); // only module groups have one
+    }
+
+    public void testPinKeysNameModuleAndDirectoryButNotWindow() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("a", "w1", "Editor 1", "A.java", "app", "pkg", false, false),
+                new TabEntry("b", "w2", "Editor 2", "B.java", "app", "pkg", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.allOf(GroupingRule.class));
+        TabTreeNode window = root.getChildren().get(0);
+        assertNull(window.getPinKey());
+        TabTreeNode module = window.getChildren().get(0);
+        TabTreeNode directory = module.getChildren().get(0);
+        assertEquals("|m:app", module.getPinKey());
+        assertEquals("|m:app|d:pkg", directory.getPinKey());
+        assertEquals(Set.of("|m:app", "|m:app|d:pkg"), root.getPinKeys());
+    }
+
+    public void testPinnedGroupsComeFirstInEveryWindow() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("a", "w1", "Editor 1", "A.java", "alpha", "", false, false),
+                new TabEntry("z", "w1", "Editor 1", "Z.java", "zeta", "", false, false),
+                new TabEntry("y", "w2", "Editor 2", "Y.java", "zeta", "", false, false),
+                new TabEntry("b", "w2", "Editor 2", "B.java", "alpha", "", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE), Set.of("|m:zeta"));
+        for (TabTreeNode window : root.getChildren()) {
+            assertEquals("[zeta, alpha]", labels(window));
+            assertTrue(window.getChildren().get(0).isPinned());
+            assertFalse(window.getChildren().get(1).isPinned());
+        }
+    }
+
+    public void testPinnedGroupComesFirstButStillAfterGroupsBeforeTabs() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.PACKAGE), Set.of("|d:tools"));
+        assertEquals("[tools, com.example, com.example.ui, docs, build.gradle.kts]", labels(root));
+    }
+
+    public void testPinningAGroupDoesNotPinItsTabs() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE), Set.of("|m:lib"));
+        TabTreeNode lib = root.getChildren().get(0);
+        assertEquals("lib", lib.getLabel());
+        assertFalse(lib.getEntries().get(0).pinned());
+    }
+
+    public void testClosableEntriesSkipPinnedTabsAndPinnedSubgroups() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("1", null, null, "A.java", "app", "pkg.a", false, false),
+                new TabEntry("2", null, null, "P.java", "app", "pkg.a", false, true),
+                new TabEntry("3", null, null, "B.java", "app", "pkg.b", false, false),
+                new TabEntry("4", null, null, "C.java", "app", "", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.allOf(GroupingRule.class), Set.of("|m:app|d:pkg.b"));
+        TabTreeNode app = root.getChildren().get(0);
+        assertEquals("[pkg.b, pkg.a, C.java]", labels(app));
+        assertEquals(List.of("A.java", "C.java"), names(app.getClosableEntries()));
+
+        // Closing a pinned group directly closes its tabs.
+        TabTreeNode pinned = app.getChildren().get(0);
+        assertTrue(pinned.isPinned());
+        assertEquals(List.of("B.java"), names(pinned.getClosableEntries()));
+    }
+
+    private static List<String> names(List<TabEntry> entries) {
+        return entries.stream().map(TabEntry::name).toList();
     }
 
     private static String labels(TabTreeNode node) {

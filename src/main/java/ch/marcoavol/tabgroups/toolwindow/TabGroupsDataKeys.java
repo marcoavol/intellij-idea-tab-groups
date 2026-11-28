@@ -12,6 +12,9 @@ public final class TabGroupsDataKeys {
     /** Tabs below the selected group node; absent when a single tab (or nothing) is selected. */
     public static final DataKey<List<TabEntry>> SELECTED_GROUP_TABS = DataKey.create("TabGroups.selectedGroupTabs");
 
+    /** The selected group node; absent when a single tab (or nothing) is selected. */
+    public static final DataKey<TabTreeNode> SELECTED_GROUP = DataKey.create("TabGroups.selectedGroup");
+
     /** Tree path of the selected group node, from the root down to the group; absent when a tab is selected. */
     public static final DataKey<List<TabTreeNode>> SELECTED_GROUP_PATH = DataKey.create("TabGroups.selectedGroupPath");
 

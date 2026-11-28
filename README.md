@@ -35,6 +35,11 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
 - The context menu of a group also offers the tab bar's other close options at group level:
   **Close Groups Above/Below** (sibling groups on the same level), **Close Other Groups** and **Close All Groups**
   (both only within the group's editor window, like *Close Other Tabs*) and **Close Unmodified Tabs in Group**.
+  Like pinned tabs, pinned groups (see below) stay open with all of these.
+- **Pin Group** in a module or package group's context menu keeps the group at the top of its level and skips it
+  when a parent group or several groups are closed. A pinned group shows a pin instead of the **×** (click it to unpin). It does not
+  pin its tabs, and it is unpinned once its last tab is closed. Pinned groups are stored in the project's local
+  workspace file only.
 - With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
 
 ## Status

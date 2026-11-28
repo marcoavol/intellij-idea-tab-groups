@@ -49,6 +49,8 @@
             <action id="TabGroups.CloseAllGroups" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$All"/>
             <action id="TabGroups.CloseUnmodifiedInGroup"
                     class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Unmodified"/>
+            <separator/>
+            <action id="TabGroups.PinGroup" class="ch.marcoavol.tabgroups.actions.PinGroupAction"/>
         </group>
 
         <!-- Replace "Close All to the Left/Right" in the tab context menu of the tree (see TabPopupGroup). -->

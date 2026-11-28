@@ -2,6 +2,7 @@ package ch.marcoavol.tabgroups.tree;
 
 import ch.marcoavol.tabgroups.settings.GroupingRule;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -13,6 +14,7 @@ import java.util.Set;
  * Builds the grouped tree of open tabs: {@code Editor window → Module → Package/Directory → File}.
  * The window level exists only with split editors; module and directory levels only if their
  * {@link GroupingRule} is enabled (like "Group By" in the Changes view). Pinned tabs come first in their group.
+ * Groups of external libraries come after the project's modules, "&lt;no module&gt;" last.
  */
 public final class TabTreeBuilder {
 
@@ -22,7 +24,7 @@ public final class TabTreeBuilder {
     private static final Comparator<TabTreeNode> ORDER = Comparator
             .comparing((TabTreeNode node) -> node.getKind() == TabTreeNode.Kind.FILE)   // groups before files
             .thenComparing((TabTreeNode node) -> !isPinned(node))                       // pinned tabs first
-            .thenComparing((TabTreeNode node) -> node.getLabel().equals(NO_MODULE))      // "<no module>" last
+            .thenComparingInt(TabTreeBuilder::moduleRank)                               // libraries, then "<no module>"
             .thenComparing(TabTreeNode::getLabel, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(TabTreeNode::getLabel);
 
@@ -32,6 +34,23 @@ public final class TabTreeBuilder {
     }
 
     private TabTreeBuilder() {
+    }
+
+    /** 0 for project modules and other nodes, 1 for library groups, 2 for "&lt;no module&gt;". */
+    private static int moduleRank(TabTreeNode node) {
+        if (node.getKind() != TabTreeNode.Kind.MODULE) return 0;
+        if (node.getLabel().equals(NO_MODULE)) return 2;
+        return libraryOf(node) != null ? 1 : 0;
+    }
+
+    /**
+     * The library or SDK of a module group whose tabs come from an external library (e.g. {@code < 18 >} for the
+     * group {@code java.base}), or {@code null} for other nodes.
+     */
+    public static @Nullable String libraryOf(@NotNull TabTreeNode node) {
+        if (node.getKind() != TabTreeNode.Kind.MODULE) return null;
+        List<TabEntry> entries = node.getEntries();
+        return entries.isEmpty() ? null : entries.get(0).library();
     }
 
     public static @NotNull TabTreeNode build(@NotNull List<TabEntry> entries, @NotNull Set<GroupingRule> rules) {

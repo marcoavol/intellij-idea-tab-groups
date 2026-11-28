@@ -7,6 +7,9 @@ import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectUtil;
+import com.intellij.openapi.roots.JdkOrderEntry;
+import com.intellij.openapi.roots.LibraryOrSdkOrderEntry;
+import com.intellij.openapi.roots.OrderEntry;
 import com.intellij.openapi.roots.ProjectFileIndex;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -34,32 +37,68 @@ public final class OpenTabs {
                 EditorComposite composite = window.getComposite(file);
                 if (composite == null || !file.isValid()) continue;
                 Module module = fileIndex.getModuleForFile(file);
+                String moduleName = module != null ? module.getName() : null;
+                String library = null;
+                LibraryOrSdkOrderEntry libraryEntry = module == null ? libraryEntryOf(fileIndex, file) : null;
+                if (libraryEntry != null) {
+                    library = libraryEntry.getPresentableName();
+                    moduleName = libraryGroupLabel(fileIndex, file, libraryEntry);
+                }
                 entries.add(new TabEntry(
                         file,
                         window,
                         windowLabel,
                         file.getPresentableName(),
-                        module != null ? module.getName() : null,
+                        moduleName,
                         directoryLabel(project, fileIndex, file),
                         composite.isPreview(),
-                        composite.isPinned()));
+                        composite.isPinned(),
+                        library));
             }
         }
         return entries;
     }
 
+    /** The library or SDK (as listed under "External Libraries") that contains the file, if any. */
+    private static @Nullable LibraryOrSdkOrderEntry libraryEntryOf(@NotNull ProjectFileIndex fileIndex,
+                                                                   @NotNull VirtualFile file) {
+        if (!fileIndex.isInLibrary(file)) return null;
+        for (OrderEntry entry : fileIndex.getOrderEntriesForFile(file)) {
+            if (entry instanceof LibraryOrSdkOrderEntry libraryEntry) return libraryEntry;
+        }
+        return null;
+    }
+
     /**
-     * Language-agnostic package / directory label: below a source root it is the dotted path from that root
-     * (like a package), otherwise the path relative to the content root or the project directory.
+     * Name of the module group for a library file. A JDK from Java 9 on is split into Java modules, which the Project
+     * view shows as library roots below the JDK (e.g. {@code < 18 > › java.base}); the group is named after that
+     * Java module. Libraries and older JDKs (one archive per root) use the name the Project view shows for them.
+     */
+    private static @NotNull String libraryGroupLabel(@NotNull ProjectFileIndex fileIndex, @NotNull VirtualFile file,
+                                                     @NotNull LibraryOrSdkOrderEntry libraryEntry) {
+        if (libraryEntry instanceof JdkOrderEntry) {
+            VirtualFile root = fileIndex.getSourceRootForFile(file);
+            if (root == null) root = fileIndex.getClassRootForFile(file);
+            // A Java module is a directory inside src.zip or the jrt file system, not the root of an archive.
+            if (root != null && root.getParent() != null && !root.getName().isEmpty()) return root.getName();
+        }
+        return libraryEntry.getPresentableName();
+    }
+
+    /**
+     * Language-agnostic package / directory label: below a source root (or, for library classes without sources,
+     * a class root) it is the dotted path from that root (like a package), otherwise the path relative to the
+     * content root or the project directory.
      */
     static @NotNull String directoryLabel(@NotNull Project project, @NotNull ProjectFileIndex fileIndex,
                                           @NotNull VirtualFile file) {
         VirtualFile dir = file.getParent();
         if (dir == null) return "";
 
-        VirtualFile sourceRoot = fileIndex.getSourceRootForFile(file);
-        if (sourceRoot != null) {
-            String path = VfsUtilCore.getRelativePath(dir, sourceRoot, '.');
+        VirtualFile classRoot = fileIndex.isInLibraryClasses(file) ? fileIndex.getClassRootForFile(file) : null;
+        for (VirtualFile root : new VirtualFile[]{fileIndex.getSourceRootForFile(file), classRoot}) {
+            if (root == null) continue;
+            String path = VfsUtilCore.getRelativePath(dir, root, '.');
             if (path != null) return path;
         }
         for (VirtualFile root : new VirtualFile[]{fileIndex.getContentRootForFile(file), ProjectUtil.guessProjectDir(project)}) {

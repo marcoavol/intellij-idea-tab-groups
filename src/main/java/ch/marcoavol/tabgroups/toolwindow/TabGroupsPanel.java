@@ -18,6 +18,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.DataSink;
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.EditorFactory;
 import com.intellij.openapi.editor.event.DocumentEvent;
@@ -37,13 +38,16 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
 import com.intellij.openapi.vfs.newvfs.BulkFileListener;
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent;
+import com.intellij.presentation.FilePresentationService;
 import com.intellij.problems.ProblemListener;
+import com.intellij.ui.FileColorManager;
 import com.intellij.ui.PopupHandler;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.hover.TreeHoverListener;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
 import com.intellij.util.Alarm;
+import com.intellij.util.concurrency.AppExecutorUtil;
 import com.intellij.util.messages.MessageBusConnection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -57,6 +61,7 @@ import javax.swing.tree.DefaultTreeSelectionModel;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Rectangle;
 import java.awt.event.KeyAdapter;
@@ -64,8 +69,10 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -115,6 +122,24 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
             super.processMouseEvent(e);
         }
+
+        /**
+         * Rows get the IDE's file colours (e.g. "Non-Project Files" for external libraries) when they are enabled for
+         * the Project view. Like the Project view's tree, the tree is then transparent so that the colours show.
+         */
+        @Override
+        public boolean isFileColorsEnabled() {
+            if (project == null || project.isDisposed()) return false;
+            FileColorManager manager = FileColorManager.getInstance(project);
+            boolean enabled = manager.isEnabled() && manager.isEnabledForProjectView();
+            if (isOpaque() == enabled) setOpaque(!enabled);
+            return enabled;
+        }
+
+        @Override
+        public @Nullable Color getFileColorFor(Object object) {
+            return object instanceof TabTreeNode node ? fileColorOf(node) : null;
+        }
     };
     private final Alarm refreshAlarm = new Alarm(this);
     /** Keys of group nodes the user collapsed; everything else is shown expanded. */
@@ -128,6 +153,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private @Nullable String lastCurrentTabKey;
     private int hoveredRow = -1;
     private boolean hoverOverAction;
+    /** File colours of the open files (see {@link #updateFileColors}); files without a colour are missing. */
+    private Map<VirtualFile, Color> fileColors = Map.of();
 
     TabGroupsPanel(@NotNull Project project) {
         super(true, true);
@@ -269,6 +296,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         if (project.isDisposed()) return;
         List<TabEntry> entries = ReadAction.compute(() -> OpenTabs.collect(project));
         TabTreeNode root = TabTreeBuilder.build(entries, TabGroupingSettings.getInstance(project).getEnabledRules());
+        updateFileColors(entries);
 
         TreePath selected = tree.getSelectionPath();
         String selectedKey = selected != null ? groupKey(selected) : null;
@@ -281,6 +309,46 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         } finally {
             updating = false;
         }
+    }
+
+    /**
+     * Computes the file colours in the background, as the Project view does, since matching the scopes of the
+     * File Colors settings may take a while; the tree is repainted when they change.
+     */
+    private void updateFileColors(List<TabEntry> entries) {
+        List<VirtualFile> files = entries.stream()
+                .map(TabEntry::file)
+                .filter(VirtualFile.class::isInstance)
+                .map(VirtualFile.class::cast)
+                .distinct()
+                .toList();
+        ReadAction.nonBlocking(() -> {
+                    Map<VirtualFile, Color> colors = new HashMap<>();
+                    for (VirtualFile file : files) {
+                        Color color = FilePresentationService.getFileBackgroundColor(project, file);
+                        if (color != null) colors.put(file, color);
+                    }
+                    return colors;
+                })
+                .coalesceBy(this, "fileColors")
+                .expireWith(this)
+                .finishOnUiThread(ModalityState.any(), colors -> {
+                    if (colors.equals(fileColors)) return;
+                    fileColors = colors;
+                    tree.repaint();
+                })
+                .submit(AppExecutorUtil.getAppExecutorService());
+    }
+
+    /** The colour of a tab, or of a group whose tabs all have the same colour (like a library in the Project view). */
+    private @Nullable Color fileColorOf(@NotNull TabTreeNode node) {
+        Color common = null;
+        for (TabEntry entry : node.getEntries()) {
+            Color color = entry.file() instanceof VirtualFile file ? fileColors.get(file) : null;
+            if (color == null || (common != null && !common.equals(color))) return null;
+            common = color;
+        }
+        return common;
     }
 
     private static DefaultMutableTreeNode toSwing(TabTreeNode node) {

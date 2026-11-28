@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.icons.AllIcons;
 import com.intellij.ide.ui.UISettings;
@@ -83,7 +84,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
             if (node == null) return;
             switch (node.getKind()) {
                 case WINDOW -> renderGroup(this, node, AllIcons.Actions.SplitVertically);
-                case MODULE -> renderGroup(this, node, AllIcons.Nodes.Module);
+                case MODULE -> renderModuleGroup(this, node);
                 case DIRECTORY -> renderGroup(this, node, AllIcons.Nodes.Folder);
                 case FILE -> renderFile(this, node.getEntry());
                 case ROOT -> { }
@@ -226,8 +227,26 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     }
 
     private static void renderGroup(ColoredTreeCellRenderer renderer, TabTreeNode node, Icon icon) {
+        renderGroup(renderer, node, icon, null);
+    }
+
+    /**
+     * A module of the project, or an external library: like in the Project view's "External Libraries", a JDK's Java
+     * module (e.g. {@code java.base}) gets the JDK's name as a grey hint ({@code < 18 >}).
+     */
+    private static void renderModuleGroup(ColoredTreeCellRenderer renderer, TabTreeNode node) {
+        String library = TabTreeBuilder.libraryOf(node);
+        if (library == null) {
+            renderGroup(renderer, node, AllIcons.Nodes.Module);
+        } else {
+            renderGroup(renderer, node, AllIcons.Nodes.PpLibFolder, library.equals(node.getLabel()) ? null : library);
+        }
+    }
+
+    private static void renderGroup(ColoredTreeCellRenderer renderer, TabTreeNode node, Icon icon, @Nullable String hint) {
         renderer.setIcon(icon);
         renderer.append(node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
+        if (hint != null) renderer.append(" " + hint, SimpleTextAttributes.GRAYED_ATTRIBUTES);
         renderer.append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
     }
 

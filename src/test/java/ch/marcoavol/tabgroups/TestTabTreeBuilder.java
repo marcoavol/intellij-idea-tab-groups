@@ -94,6 +94,30 @@ public class TestTabTreeBuilder extends TestCase {
         assertEquals(List.of("Alpha.java", "build.gradle.kts", "Main.kt", "Zeta.java"), names);
     }
 
+    public void testLibraryGroupsComeAfterModulesAndBeforeNoModule() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("1", null, null, "String.java", "java.base", "java.lang", false, false, "< 18 >"),
+                new TabEntry("2", null, null, "Logger.class", "Maven: org.slf4j:slf4j-api:2.0.9", "org.slf4j",
+                        false, false, "Maven: org.slf4j:slf4j-api:2.0.9"),
+                new TabEntry("3", null, null, "notes.md", null, "docs", false, false),
+                new TabEntry("4", null, null, "Main.java", "zz-app", "", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE));
+        assertEquals("[zz-app, java.base, Maven: org.slf4j:slf4j-api:2.0.9, " + TabTreeBuilder.NO_MODULE + "]",
+                labels(root));
+    }
+
+    public void testLibraryOfModuleGroup() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("1", null, null, "String.java", "java.base", "java.lang", false, false, "< 18 >"),
+                new TabEntry("2", null, null, "Main.java", "app", "", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.allOf(GroupingRule.class));
+        TabTreeNode app = root.getChildren().get(0);
+        TabTreeNode javaBase = root.getChildren().get(1);
+        assertNull(TabTreeBuilder.libraryOf(app));
+        assertEquals("< 18 >", TabTreeBuilder.libraryOf(javaBase));
+        assertNull(TabTreeBuilder.libraryOf(javaBase.getChildren().get(0))); // only module groups have one
+    }
+
     private static String labels(TabTreeNode node) {
         return node.getChildren().stream().map(TabTreeNode::getLabel).collect(Collectors.joining(", ", "[", "]"));
     }

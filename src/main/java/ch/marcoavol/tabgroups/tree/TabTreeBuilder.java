@@ -4,6 +4,7 @@ import ch.marcoavol.tabgroups.settings.GroupingRule;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,6 +20,10 @@ import java.util.Set;
  * "Scratches and Consoles" (see {@link TabEntry#area()}); what the Project view does not show goes to
  * "&lt;no module&gt;". On every level, the project's groups and tabs come first, then those of these areas, and those of
  * no module last.
+ *
+ * <p>Packages and directories are nested ({@code com › example}), unless {@link GroupingRule#FLATTEN} is on; levels
+ * without tabs of their own are then compacted into their only subgroup ({@code com.example}), like
+ * <i>Compact Middle Packages</i> in the Project view. Pinned groups are never compacted away.
  */
 public final class TabTreeBuilder {
 
@@ -72,6 +77,7 @@ public final class TabTreeBuilder {
                                              @NotNull Set<String> pinnedGroups) {
         boolean byModule = rules.contains(GroupingRule.MODULE);
         boolean byDirectory = rules.contains(GroupingRule.PACKAGE);
+        boolean flatten = rules.contains(GroupingRule.FLATTEN);
 
         TabTreeNode root = TabTreeNode.root();
         Map<String, TabTreeNode> groups = new LinkedHashMap<>();
@@ -93,15 +99,62 @@ public final class TabTreeBuilder {
             }
             if (byDirectory && !entry.directory().isEmpty()) {
                 if (area != null && !byModule) pinKey = pinKey + "|a:" + area;
-                pinKey = pinKey + "|d:" + entry.directory();
-                parent = groupFor(groups, window + pinKey, parent, TabTreeNode.Kind.DIRECTORY, entry.directory(), pinKey,
-                        pinnedGroups);
+                // A group's key holds its whole path (not one level per group), so a group keeps its pin and
+                // collapsed state when "Flatten View" is switched or when it is compacted.
+                String directory = entry.directory();
+                List<String> levels = flatten ? List.of(directory) : levels(directory, entry.directorySeparator());
+                StringBuilder path = new StringBuilder();
+                for (String level : levels) {
+                    if (!path.isEmpty()) path.append(entry.directorySeparator());
+                    path.append(level);
+                    String levelKey = pinKey + "|d:" + path;
+                    parent = groupFor(groups, window + levelKey, parent, TabTreeNode.Kind.DIRECTORY, level, levelKey,
+                            pinnedGroups);
+                }
             }
             parent.mutableChildren().add(TabTreeNode.file(entry));
         }
 
+        if (!flatten) compact(root);
         sort(root);
         return root;
+    }
+
+    /** The levels of a package or directory path, e.g. {@code [com, example]}; a leading separator stays on the first. */
+    static List<String> levels(String directory, char separator) {
+        List<String> levels = new ArrayList<>();
+        int start = 0;
+        for (int i = 1; i <= directory.length(); i++) {
+            if (i == directory.length() || directory.charAt(i) == separator) {
+                if (i > start) levels.add(directory.substring(start, i));
+                start = i + 1;
+            }
+        }
+        if (levels.isEmpty()) levels.add(directory);
+        return levels;
+    }
+
+    /**
+     * Merges each directory group that has no tabs of its own and exactly one subgroup into that subgroup, keeping
+     * the subgroup's key and pin; a pinned group stays as it is.
+     */
+    private static void compact(TabTreeNode node) {
+        List<TabTreeNode> children = node.mutableChildren();
+        for (int i = 0; i < children.size(); i++) {
+            TabTreeNode child = children.get(i);
+            while (child.getKind() == TabTreeNode.Kind.DIRECTORY && !child.isPinned()
+                    && child.getChildren().size() == 1
+                    && child.getChildren().get(0).getKind() == TabTreeNode.Kind.DIRECTORY) {
+                TabTreeNode only = child.getChildren().get(0);
+                char separator = only.getEntries().get(0).directorySeparator();
+                TabTreeNode merged = TabTreeNode.group(TabTreeNode.Kind.DIRECTORY,
+                        child.getLabel() + separator + only.getLabel(), only.getPinKey(), only.isPinned());
+                merged.mutableChildren().addAll(only.getChildren());
+                child = merged;
+            }
+            children.set(i, child);
+            compact(child);
+        }
     }
 
     private static TabTreeNode groupFor(Map<String, TabTreeNode> groups, String key, TabTreeNode parent,

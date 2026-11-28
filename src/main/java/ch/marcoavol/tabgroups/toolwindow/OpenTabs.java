@@ -17,6 +17,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,17 +44,19 @@ public final class OpenTabs {
                         : scratchRoot != null ? TabTreeBuilder.SCRATCHES_AND_CONSOLES
                         : isInLibrary(fileIndex, file) ? TabTreeBuilder.EXTERNAL_LIBRARIES
                         : null;
+                Directory directory = scratchRoot != null ? scratchDirectoryLabel(project, scratchRoot, file)
+                                                          : directoryLabel(project, fileIndex, file);
                 entries.add(new TabEntry(
                         file,
                         window,
                         windowLabel,
                         file.getPresentableName(),
                         module != null ? module.getName() : null,
-                        scratchRoot != null ? scratchDirectoryLabel(project, scratchRoot, file)
-                                            : directoryLabel(project, fileIndex, file),
+                        directory.path(),
                         composite.isPreview(),
                         composite.isPinned(),
-                        area));
+                        area,
+                        directory.separator()));
             }
         }
         return entries;
@@ -70,8 +73,8 @@ public final class OpenTabs {
      * "Scratches" or "Extensions") followed by the folders below it, each under the name the root gives it (e.g. the
      * plugin name "Database Tools and SQL" for the folder {@code com.intellij.database}).
      */
-    static @NotNull String scratchDirectoryLabel(@NotNull Project project, @NotNull RootType rootType,
-                                                 @NotNull VirtualFile file) {
+    static @NotNull Directory scratchDirectoryLabel(@NotNull Project project, @NotNull RootType rootType,
+                                                    @NotNull VirtualFile file) {
         List<String> names = new ArrayList<>();
         VirtualFile root = ScratchFileService.getInstance().getVirtualFile(rootType);
         VirtualFile dir = file.getParent();
@@ -82,7 +85,11 @@ public final class OpenTabs {
             }
         }
         if (!rootType.isHidden()) names.add(0, rootType.getDisplayName());
-        return String.join("/", names);
+        return new Directory(String.join("/", names), '/');
+    }
+
+    /** A package or directory label and the separator of its levels ({@code '.'} for packages). */
+    record Directory(@NotNull String path, char separator) {
     }
 
     /**
@@ -90,23 +97,23 @@ public final class OpenTabs {
      * a class root) it is the dotted path from that root (like a package), otherwise the path relative to the
      * content root or the project directory.
      */
-    static @NotNull String directoryLabel(@NotNull Project project, @NotNull ProjectFileIndex fileIndex,
-                                          @NotNull VirtualFile file) {
+    static @NotNull Directory directoryLabel(@NotNull Project project, @NotNull ProjectFileIndex fileIndex,
+                                             @NotNull VirtualFile file) {
         VirtualFile dir = file.getParent();
-        if (dir == null) return "";
+        if (dir == null) return new Directory("", '/');
 
         VirtualFile classRoot = fileIndex.isInLibraryClasses(file) ? fileIndex.getClassRootForFile(file) : null;
         for (VirtualFile root : new VirtualFile[]{fileIndex.getSourceRootForFile(file), classRoot}) {
             if (root == null) continue;
             String path = VfsUtilCore.getRelativePath(dir, root, '.');
-            if (path != null) return path;
+            if (path != null) return new Directory(path, '.');
         }
         for (VirtualFile root : new VirtualFile[]{fileIndex.getContentRootForFile(file), ProjectUtil.guessProjectDir(project)}) {
             if (root == null) continue;
             String path = VfsUtilCore.getRelativePath(dir, root, '/');
-            if (path != null) return path;
+            if (path != null) return new Directory(path, '/');
         }
-        return dir.getPresentableUrl();
+        return new Directory(dir.getPresentableUrl(), File.separatorChar);
     }
 
     /** The file currently shown in a preview tab, if any. */

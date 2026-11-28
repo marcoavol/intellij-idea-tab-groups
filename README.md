@@ -13,6 +13,8 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
   *Remove from Sidebar* in the same menu does the same as **Use Tab Bar**, so the tabs never disappear.
 - Tool window title → **Group By** → *Module* / *Package / Directory* (combinable, saved per project).
   Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
+  Packages and directories are nested like in the TODO view (*package1 › package11*); levels without tabs of their
+  own are compacted (*com.example*). **Flatten View** in the same menu shows them as one flat level instead.
   Files outside the modules are grouped like in the Project view: **External Libraries** (libraries and the JDK)
   and **Scratches and Consoles** (with the folders shown there, e.g. *Extensions/Database Tools and SQL/data*).
   Only files the Project view does not show go to *&lt;no module&gt;*. On every level, also when grouping by

@@ -28,6 +28,7 @@ import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
 import com.intellij.openapi.fileEditor.FileEditorManagerListener;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
+import com.intellij.openapi.fileEditor.impl.EditorTabPresentationUtil;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ModuleRootEvent;
@@ -38,9 +39,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
 import com.intellij.openapi.vfs.newvfs.BulkFileListener;
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent;
-import com.intellij.presentation.FilePresentationService;
 import com.intellij.problems.ProblemListener;
-import com.intellij.ui.FileColorManager;
 import com.intellij.ui.PopupHandler;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.hover.TreeHoverListener;
@@ -124,16 +123,14 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         }
 
         /**
-         * Rows get the IDE's file colours (e.g. "Non-Project Files" for external libraries) when they are enabled for
-         * the Project view. Like the Project view's tree, the tree is then transparent so that the colours show.
+         * Rows get the background colours of the editor tabs (see {@link #updateFileColors}). Like the Project view's
+         * tree, the tree is transparent so that the colours show. Whether a file has a colour is decided by the
+         * colour providers, as for the tab bar.
          */
         @Override
         public boolean isFileColorsEnabled() {
-            if (project == null || project.isDisposed()) return false;
-            FileColorManager manager = FileColorManager.getInstance(project);
-            boolean enabled = manager.isEnabled() && manager.isEnabledForProjectView();
-            if (isOpaque() == enabled) setOpaque(!enabled);
-            return enabled;
+            if (isOpaque()) setOpaque(false);
+            return true;
         }
 
         @Override
@@ -312,8 +309,11 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     }
 
     /**
-     * Computes the file colours in the background, as the Project view does, since matching the scopes of the
-     * File Colors settings may take a while; the tree is repainted when they change.
+     * Computes the background colours of the open files from the same source as the editor tabs: the
+     * {@code EditorTabColorProvider}s, which include the File Colors settings with <i>Use in Editor Tabs</i>
+     * (e.g. green for "Tests", yellow for "Non-Project Files", in the current theme's shades). They are computed in
+     * the background, as the Project view does, since matching the scopes may take a while; the tree is repainted
+     * when they change.
      */
     private void updateFileColors(List<TabEntry> entries) {
         List<VirtualFile> files = entries.stream()
@@ -325,7 +325,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         ReadAction.nonBlocking(() -> {
                     Map<VirtualFile, Color> colors = new HashMap<>();
                     for (VirtualFile file : files) {
-                        Color color = FilePresentationService.getFileBackgroundColor(project, file);
+                        if (!file.isValid()) continue;
+                        Color color = EditorTabPresentationUtil.getEditorTabBackgroundColor(project, file);
                         if (color != null) colors.put(file, color);
                     }
                     return colors;
@@ -340,7 +341,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                 .submit(AppExecutorUtil.getAppExecutorService());
     }
 
-    /** The colour of a tab, or of a group whose tabs all have the same colour (like a library in the Project view). */
+    /** The colour of a tab, or of a group whose tabs all have the same colour (e.g. a library or a test package). */
     private @Nullable Color fileColorOf(@NotNull TabTreeNode node) {
         Color common = null;
         for (TabEntry entry : node.getEntries()) {

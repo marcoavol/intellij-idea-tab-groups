@@ -22,6 +22,9 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
   tree order and only close tabs of the same group.
 - Groups have an **×** on hover too; it, *Delete* and **Close Group** in their context menu close all
   unpinned tabs of the group. Pinned tabs always stay open.
+- The context menu of a group also offers the tab bar's other close options at group level: **Close Other Groups**
+  and **Close All Groups** (both only within the group's editor window, like *Close Other Tabs*),
+  **Close Unmodified Tabs in Group** and **Close Groups Above/Below** (sibling groups on the same level).
 - With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
 
 ## Status

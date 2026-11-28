@@ -352,6 +352,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         TabEntry entry = node.getEntry();
         if (entry == null) {
             sink.set(TabGroupsDataKeys.SELECTED_GROUP_TABS, node.getEntries());
+            sink.set(TabGroupsDataKeys.SELECTED_GROUP_PATH, selectedGroupPath());
             return;
         }
         sink.set(TabGroupsDataKeys.SELECTED_TAB, entry);
@@ -369,6 +370,18 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             OpenTabs.close(entry);
             scheduleRefresh(0);
         });
+    }
+
+    /** The nodes from the root down to the selected node. */
+    private @NotNull List<TabTreeNode> selectedGroupPath() {
+        TreePath path = targetPath();
+        if (path == null) return List.of();
+        List<TabTreeNode> nodes = new java.util.ArrayList<>();
+        for (Object component : path.getPath()) {
+            TabTreeNode node = TabGroupsCellRenderer.nodeOf(component);
+            if (node != null) nodes.add(node);
+        }
+        return nodes;
     }
 
     /** The tabs (not subgroups) of the selected tab's parent node, in tree order. */

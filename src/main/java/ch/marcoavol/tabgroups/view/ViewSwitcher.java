@@ -26,6 +26,10 @@ public final class ViewSwitcher {
         UISettings uiSettings = UISettings.getInstance();
         ToolWindowAnchor anchor = ViewPosition.anchorForTabPlacement(uiSettings.getEditorTabPlacement());
 
+        // Hide the tab bar first, so the tool window is never shown while the tab bar is still visible.
+        uiSettings.setEditorTabPlacement(UISettings.TABS_NONE);
+        uiSettings.fireUISettingsChanged();
+
         for (Project openProject : ProjectManager.getInstance().getOpenProjects()) {
             ToolWindow toolWindow = toolWindow(openProject);
             if (toolWindow == null) continue;
@@ -36,9 +40,6 @@ public final class ViewSwitcher {
                 toolWindow.show(null);
             }
         }
-
-        uiSettings.setEditorTabPlacement(UISettings.TABS_NONE);
-        uiSettings.fireUISettingsChanged();
     }
 
     /** Hides the tool window and shows the tab bar where the tool window was. */

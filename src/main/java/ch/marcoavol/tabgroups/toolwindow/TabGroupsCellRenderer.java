@@ -7,9 +7,11 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Iconable;
 import com.intellij.openapi.vcs.FileStatusManager;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.ui.ColorUtil;
 import com.intellij.ui.ColoredTreeCellRenderer;
 import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.components.panels.NonOpaquePanel;
+import com.intellij.ui.render.RenderingUtil;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.util.IconUtil;
 import com.intellij.util.ui.EmptyIcon;
@@ -95,6 +97,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return textComponent;
         panel.add(textComponent, BorderLayout.CENTER);
         boolean hovered = row == hover.hoveredRow();
+        action.setForeground(RenderingUtil.getForeground(tree, selected));
         action.setIcon(node.getEntry() != null ? actionIcon(node.getEntry(), hovered) : groupActionIcon(node, hovered));
         panel.setToolTipText(text.getToolTipText());
         return panel;
@@ -112,12 +115,13 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     }
 
     /**
-     * The × or pin with a small padding, and the rounded hover background of toolbar and tab buttons while the mouse
+     * The × or pin with a small padding, and a rounded hover background (like toolbar and tab buttons) while the mouse
      * is over it. Always the same size, so the row width does not change on hover.
      */
     private static final class ActionIcon implements Icon {
         private static final int PADDING = 2;
         private static final int ARC = 4;
+        private static final double HOVER_ALPHA = 0.18;
 
         private final @Nullable Icon icon;
         private final boolean hovered;
@@ -138,7 +142,9 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
                 Graphics2D g2 = (Graphics2D) g.create();
                 try {
                     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g2.setColor(JBUI.CurrentTheme.ActionButton.hoverBackground());
+                    // A translucent overlay of the row's text colour, so the button stands out on the hovered
+                    // row background (which uses the same colour as a toolbar button) and on the selection.
+                    g2.setColor(ColorUtil.withAlpha(c.getForeground(), HOVER_ALPHA));
                     int arc = JBUI.scale(ARC);
                     g2.fillRoundRect(x, y, getIconWidth(), getIconHeight(), arc, arc);
                 } finally {

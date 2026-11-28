@@ -19,6 +19,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.DataSink;
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.EditorFactory;
 import com.intellij.openapi.editor.event.DocumentEvent;
@@ -28,6 +29,7 @@ import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
 import com.intellij.openapi.fileEditor.FileEditorManagerListener;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
+import com.intellij.openapi.fileEditor.impl.EditorTabPresentationUtil;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ModuleRootEvent;
@@ -45,6 +47,7 @@ import com.intellij.ui.hover.TreeHoverListener;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
 import com.intellij.util.Alarm;
+import com.intellij.util.concurrency.AppExecutorUtil;
 import com.intellij.util.messages.MessageBusConnection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -58,6 +61,7 @@ import javax.swing.tree.DefaultTreeSelectionModel;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Rectangle;
 import java.awt.event.KeyAdapter;
@@ -65,8 +69,10 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -117,6 +123,22 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
             super.processMouseEvent(e);
         }
+
+        /**
+         * Rows get the background colours of the editor tabs (see {@link #updateFileColors}). Like the Project view's
+         * tree, the tree is transparent so that the colours show. Whether a file has a colour is decided by the
+         * colour providers, as for the tab bar.
+         */
+        @Override
+        public boolean isFileColorsEnabled() {
+            if (isOpaque()) setOpaque(false);
+            return true;
+        }
+
+        @Override
+        public @Nullable Color getFileColorFor(Object object) {
+            return object instanceof TabTreeNode node ? fileColorOf(node) : null;
+        }
     };
     private final Alarm refreshAlarm = new Alarm(this);
     /** Keys of group nodes the user collapsed; everything else is shown expanded. */
@@ -137,6 +159,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private Set<String> lastPinKeys = Set.of();
     private int hoveredRow = -1;
     private boolean hoverOverAction;
+    /** File colours of the open files (see {@link #updateFileColors}); files without a colour are missing. */
+    private Map<VirtualFile, Color> fileColors = Map.of();
 
     TabGroupsPanel(@NotNull Project project) {
         super(true, true);
@@ -280,6 +304,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         TabGroupingSettings settings = TabGroupingSettings.getInstance(project);
         Set<GroupingRule> rules = settings.getEnabledRules();
         TabTreeNode root = TabTreeBuilder.build(entries, rules, settings.getPinnedGroups());
+        updateFileColors(entries);
         Set<String> pinKeys = root.getPinKeys();
         if (rules.equals(lastRules)) {
             Set<String> emptied = new HashSet<>(lastPinKeys);
@@ -301,6 +326,50 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         } finally {
             updating = false;
         }
+    }
+
+    /**
+     * Computes the background colours of the open files from the same source as the editor tabs: the
+     * {@code EditorTabColorProvider}s, which include the File Colors settings with <i>Use in Editor Tabs</i>
+     * (e.g. green for "Tests", yellow for "Non-Project Files", in the current theme's shades). They are computed in
+     * the background, as the Project view does, since matching the scopes may take a while; the tree is repainted
+     * when they change.
+     */
+    private void updateFileColors(List<TabEntry> entries) {
+        List<VirtualFile> files = entries.stream()
+                .map(TabEntry::file)
+                .filter(VirtualFile.class::isInstance)
+                .map(VirtualFile.class::cast)
+                .distinct()
+                .toList();
+        ReadAction.nonBlocking(() -> {
+                    Map<VirtualFile, Color> colors = new HashMap<>();
+                    for (VirtualFile file : files) {
+                        if (!file.isValid()) continue;
+                        Color color = EditorTabPresentationUtil.getEditorTabBackgroundColor(project, file);
+                        if (color != null) colors.put(file, color);
+                    }
+                    return colors;
+                })
+                .coalesceBy(this, "fileColors")
+                .expireWith(this)
+                .finishOnUiThread(ModalityState.any(), colors -> {
+                    if (colors.equals(fileColors)) return;
+                    fileColors = colors;
+                    tree.repaint();
+                })
+                .submit(AppExecutorUtil.getAppExecutorService());
+    }
+
+    /** The colour of a tab, or of a group whose tabs all have the same colour (e.g. a library or a test package). */
+    private @Nullable Color fileColorOf(@NotNull TabTreeNode node) {
+        Color common = null;
+        for (TabEntry entry : node.getEntries()) {
+            Color color = entry.file() instanceof VirtualFile file ? fileColors.get(file) : null;
+            if (color == null || (common != null && !common.equals(color))) return null;
+            common = color;
+        }
+        return common;
     }
 
     private static DefaultMutableTreeNode toSwing(TabTreeNode node) {

@@ -15,6 +15,9 @@ import org.jetbrains.annotations.Nullable;
  * @param directory   package / directory label relative to its root, or empty if the file sits directly in the root
  * @param preview     whether the tab is currently the preview tab
  * @param pinned      whether the tab is pinned
+ * @param area        for files outside the modules, the top-level node of the Project view that shows them
+ *                    ({@link TabTreeBuilder#EXTERNAL_LIBRARIES} or {@link TabTreeBuilder#SCRATCHES_AND_CONSOLES});
+ *                    {@code null} for module files and for files the Project view does not show
  */
 public record TabEntry(@NotNull Object file,
                        @Nullable Object window,
@@ -23,5 +26,12 @@ public record TabEntry(@NotNull Object file,
                        @Nullable String module,
                        @NotNull String directory,
                        boolean preview,
-                       boolean pinned) {
+                       boolean pinned,
+                       @Nullable String area) {
+
+    /** A tab of a module file or of a file the Project view does not show. */
+    public TabEntry(@NotNull Object file, @Nullable Object window, @Nullable String windowLabel, @NotNull String name,
+                    @Nullable String module, @NotNull String directory, boolean preview, boolean pinned) {
+        this(file, window, windowLabel, name, module, directory, preview, pinned, null);
+    }
 }

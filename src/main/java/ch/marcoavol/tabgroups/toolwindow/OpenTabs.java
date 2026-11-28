@@ -1,12 +1,16 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
+import com.intellij.ide.scratch.RootType;
+import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectUtil;
+import com.intellij.openapi.roots.LibraryOrSdkOrderEntry;
 import com.intellij.openapi.roots.ProjectFileIndex;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -34,32 +38,67 @@ public final class OpenTabs {
                 EditorComposite composite = window.getComposite(file);
                 if (composite == null || !file.isValid()) continue;
                 Module module = fileIndex.getModuleForFile(file);
+                RootType scratchRoot = module == null ? ScratchFileService.findRootType(file) : null;
+                String area = module != null ? null
+                        : scratchRoot != null ? TabTreeBuilder.SCRATCHES_AND_CONSOLES
+                        : isInLibrary(fileIndex, file) ? TabTreeBuilder.EXTERNAL_LIBRARIES
+                        : null;
                 entries.add(new TabEntry(
                         file,
                         window,
                         windowLabel,
                         file.getPresentableName(),
                         module != null ? module.getName() : null,
-                        directoryLabel(project, fileIndex, file),
+                        scratchRoot != null ? scratchDirectoryLabel(project, scratchRoot, file)
+                                            : directoryLabel(project, fileIndex, file),
                         composite.isPreview(),
-                        composite.isPinned()));
+                        composite.isPinned(),
+                        area));
             }
         }
         return entries;
     }
 
+    /** Whether the file belongs to a library or SDK, i.e. is listed under "External Libraries" in the Project view. */
+    private static boolean isInLibrary(@NotNull ProjectFileIndex fileIndex, @NotNull VirtualFile file) {
+        if (!fileIndex.isInLibrary(file)) return false;
+        return fileIndex.getOrderEntriesForFile(file).stream().anyMatch(LibraryOrSdkOrderEntry.class::isInstance);
+    }
+
     /**
-     * Language-agnostic package / directory label: below a source root it is the dotted path from that root
-     * (like a package), otherwise the path relative to the content root or the project directory.
+     * Directory label of a scratch file, as the Project view's "Scratches and Consoles" shows it: the root (e.g.
+     * "Scratches" or "Extensions") followed by the folders below it, each under the name the root gives it (e.g. the
+     * plugin name "Database Tools and SQL" for the folder {@code com.intellij.database}).
+     */
+    static @NotNull String scratchDirectoryLabel(@NotNull Project project, @NotNull RootType rootType,
+                                                 @NotNull VirtualFile file) {
+        List<String> names = new ArrayList<>();
+        VirtualFile root = ScratchFileService.getInstance().getVirtualFile(rootType);
+        VirtualFile dir = file.getParent();
+        if (root != null && dir != null && VfsUtilCore.isAncestor(root, dir, false)) {
+            for (; !dir.equals(root); dir = dir.getParent()) {
+                String name = rootType.substituteName(project, dir);
+                names.add(0, name != null && !name.isEmpty() ? name : dir.getName());
+            }
+        }
+        if (!rootType.isHidden()) names.add(0, rootType.getDisplayName());
+        return String.join("/", names);
+    }
+
+    /**
+     * Language-agnostic package / directory label: below a source root (or, for library classes without sources,
+     * a class root) it is the dotted path from that root (like a package), otherwise the path relative to the
+     * content root or the project directory.
      */
     static @NotNull String directoryLabel(@NotNull Project project, @NotNull ProjectFileIndex fileIndex,
                                           @NotNull VirtualFile file) {
         VirtualFile dir = file.getParent();
         if (dir == null) return "";
 
-        VirtualFile sourceRoot = fileIndex.getSourceRootForFile(file);
-        if (sourceRoot != null) {
-            String path = VfsUtilCore.getRelativePath(dir, sourceRoot, '.');
+        VirtualFile classRoot = fileIndex.isInLibraryClasses(file) ? fileIndex.getClassRootForFile(file) : null;
+        for (VirtualFile root : new VirtualFile[]{fileIndex.getSourceRootForFile(file), classRoot}) {
+            if (root == null) continue;
+            String path = VfsUtilCore.getRelativePath(dir, root, '.');
             if (path != null) return path;
         }
         for (VirtualFile root : new VirtualFile[]{fileIndex.getContentRootForFile(file), ProjectUtil.guessProjectDir(project)}) {

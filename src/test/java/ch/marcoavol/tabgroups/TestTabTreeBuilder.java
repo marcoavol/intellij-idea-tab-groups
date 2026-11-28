@@ -36,7 +36,7 @@ public class TestTabTreeBuilder extends TestCase {
 
     public void testGroupByDirectoryKeepsRootFilesUngrouped() {
         TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.PACKAGE));
-        assertEquals("[com.example, com.example.ui, docs, tools, build.gradle.kts]", labels(root));
+        assertEquals("[com.example, com.example.ui, tools, docs, build.gradle.kts]", labels(root)); // no module last
         assertEquals(TabTreeNode.Kind.DIRECTORY, root.getChildren().get(0).getKind());
         assertEquals("[Alpha.java, Zeta.java]", labels(root.getChildren().get(1)));
     }
@@ -93,6 +93,49 @@ public class TestTabTreeBuilder extends TestCase {
         TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE));
         List<String> names = root.getChildren().get(0).getEntries().stream().map(TabEntry::name).toList();
         assertEquals(List.of("Alpha.java", "build.gradle.kts", "Main.kt", "Zeta.java"), names);
+    }
+
+    private static final String LIBS = TabTreeBuilder.EXTERNAL_LIBRARIES;
+    private static final String SCRATCHES = TabTreeBuilder.SCRATCHES_AND_CONSOLES;
+
+    private static final List<TabEntry> WITH_AREAS = List.of(
+            new TabEntry("1", null, null, "String.java", null, "java.lang", false, false, LIBS),
+            new TabEntry("2", null, null, "Logger.class", null, "org.slf4j", false, false, LIBS),
+            new TabEntry("3", null, null, "module-info.java", null, "", false, false, LIBS),
+            new TabEntry("4", null, null, "CSV.groovy", null, "Extensions/data", false, false, SCRATCHES),
+            new TabEntry("5", null, null, "notes.md", null, "/tmp", false, false),
+            new TabEntry("6", null, null, "Main.java", "app", "a.lang", false, false),
+            new TabEntry("7", null, null, "build.gradle.kts", "app", "", false, false));
+
+    public void testAreasAreModuleGroupsAfterModulesAndBeforeNoModule() {
+        TabTreeNode root = TabTreeBuilder.build(WITH_AREAS, EnumSet.of(GroupingRule.MODULE));
+        assertEquals("[app, " + LIBS + ", " + SCRATCHES + ", " + TabTreeBuilder.NO_MODULE + "]", labels(root));
+        assertNull(TabTreeBuilder.areaOf(root.getChildren().get(0)));
+        assertEquals(LIBS, TabTreeBuilder.areaOf(root.getChildren().get(1)));
+        assertEquals(SCRATCHES, TabTreeBuilder.areaOf(root.getChildren().get(2)));
+        assertNull(TabTreeBuilder.areaOf(root.getChildren().get(3)));
+        assertEquals(3, root.getChildren().get(1).getFileCount());
+    }
+
+    public void testAreaDirectoriesComeAfterProjectOnesAndNoModuleLastWhenGroupingByDirectoryOnly() {
+        TabTreeNode root = TabTreeBuilder.build(WITH_AREAS, EnumSet.of(GroupingRule.PACKAGE));
+        assertEquals("[a.lang, Extensions/data, java.lang, org.slf4j, /tmp, build.gradle.kts, module-info.java]",
+                labels(root));
+    }
+
+    public void testAreaPackageDoesNotMergeWithProjectPackageOfSameName() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("1", null, null, "String.java", null, "java.lang", false, false, LIBS),
+                new TabEntry("2", null, null, "Mine.java", "app", "java.lang", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.PACKAGE));
+        assertEquals("[java.lang, java.lang]", labels(root));
+        assertEquals("[Mine.java]", labels(root.getChildren().get(0)));
+        assertEquals("[String.java]", labels(root.getChildren().get(1)));
+    }
+
+    public void testAreaGroupsCanBePinned() {
+        TabTreeNode root = TabTreeBuilder.build(WITH_AREAS, EnumSet.of(GroupingRule.MODULE), Set.of("|a:" + SCRATCHES));
+        assertEquals("[" + SCRATCHES + ", app, " + LIBS + ", " + TabTreeBuilder.NO_MODULE + "]", labels(root));
     }
 
     public void testPinKeysNameModuleAndDirectoryButNotWindow() {

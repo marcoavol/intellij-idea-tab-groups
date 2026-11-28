@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.icons.AllIcons;
 import com.intellij.ide.ui.UISettings;
@@ -85,7 +86,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
             if (node == null) return;
             switch (node.getKind()) {
                 case WINDOW -> renderGroup(this, node, AllIcons.Actions.SplitVertically);
-                case MODULE -> renderGroup(this, node, AllIcons.Nodes.Module);
+                case MODULE -> renderModuleGroup(this, node);
                 case DIRECTORY -> renderGroup(this, node, AllIcons.Nodes.Folder);
                 case FILE -> renderFile(this, node.getEntry());
                 case ROOT -> { }
@@ -232,6 +233,15 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         renderer.setIcon(icon);
         renderer.append(node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
         renderer.append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
+    }
+
+    /** A module of the project, or an area such as "External Libraries" with its icon in the Project view. */
+    private static void renderModuleGroup(ColoredTreeCellRenderer renderer, TabTreeNode node) {
+        String area = TabTreeBuilder.areaOf(node);
+        Icon icon = TabTreeBuilder.EXTERNAL_LIBRARIES.equals(area) ? AllIcons.Nodes.PpLibFolder
+                : TabTreeBuilder.SCRATCHES_AND_CONSOLES.equals(area) ? AllIcons.Scope.Scratches
+                : AllIcons.Nodes.Module;
+        renderGroup(renderer, node, icon);
     }
 
     /**

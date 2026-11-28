@@ -4,20 +4,29 @@ Groups open editor tabs by **module** and **package/directory**, like the *Group
 options in the TODO and Commit/Changes tool windows. Language-agnostic.
 
 ## Usage
-- Editor tabs' **⋮** menu → **Tab-Gruppen verwenden**: hides the tab bar (*Tab placement: None*) and shows
-  the **Tab-Gruppen** tool window at the same position (a tab bar at the top maps to the right, since tool
+- Editor tabs' **⋮** menu → **Use Tab Groups**: hides the tab bar (*Tab placement: None*) and shows
+  the **Tab Groups** tool window at the same position (a tab bar at the top maps to the right, since tool
   windows cannot dock at the top).
-- Tool window **⋮** menu → **Tab-Leiste verwenden**: hides the tool window and shows the tab bar at the
+- Tool window **⋮** menu → **Use Tab Bar**: hides the tool window and shows the tab bar at the
   tool window's current position. The tab placement is IDE-wide, so the switch applies to all open projects.
-- Tool window title → **Gruppieren nach** → *Modul* / *Package / Verzeichnis* (combinable, saved per project).
+  While the tab bar is used, the tool window is unavailable and has no sidebar button.
+- Tool window title → **Group By** → *Module* / *Package / Directory* (combinable, saved per project).
   Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
 - The tree follows the current editor. Single click shows a tab, double click or Enter opens it for good.
-  With *Enable preview tab* on, the preview tab is shown in italics; double-clicking it or **Geöffnet lassen**
+  With *Enable preview tab* on, the preview tab is shown in italics; double-clicking it or **Keep Tab Open**
   in the ⋮ menu turns it into a regular tab.
+- Closing and pinning work like in the tab bar: middle click, the **×** shown on hover or *Delete* closes a tab;
+  pinned tabs show a pin (click it to unpin) and come first in their group.
+- Right-clicking a tab opens the tab bar's own context menu for that tab without selecting it (Close, Close Others, Close All, Pin, Split, …),
+  except that *Close All to the Left/Right* is replaced by **Close All Above/Below**, which follow the
+  tree order and only close tabs of the same group.
+- Groups have an **×** on hover too; it, *Delete* and **Close Group** in their context menu close all
+  unpinned tabs of the group. Pinned tabs always stay open.
+- With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
 
 ## Status
-Tool window with grouping, current-file tracking, simple preview handling and switching between tab bar and
-tool window. Not yet: closing/pinning tabs from the tree, context menu, split editors.
+Tool window with grouping, current-file tracking, simple preview handling, closing/pinning, the tab context menu,
+split editors and switching between tab bar and tool window.
 
 ## Privacy
 The installed plugin uses only the IntelliJ Platform and bundles no libraries. It has no network access and no

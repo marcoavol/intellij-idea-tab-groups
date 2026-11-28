@@ -21,8 +21,7 @@
 
     <actions>
         <!-- Shown in the editor tabs' "⋮" menu (EditorTabsEntryPoint), above "Configure Editor Tabs…". -->
-        <action id="TabGroups.UseTabGroups" class="ch.marcoavol.tabgroups.actions.UseTabGroupsAction"
-                icon="AllIcons.Actions.GroupBy">
+        <action id="TabGroups.UseTabGroups" class="ch.marcoavol.tabgroups.actions.UseTabGroupsAction">
             <add-to-group group-id="EditorTabsEntryPoint" anchor="before" relative-to-action="ConfigureEditorTabs"/>
         </action>
 
@@ -33,6 +32,15 @@
             <action id="TabGroups.GroupByPackage"
                     class="ch.marcoavol.tabgroups.actions.GroupByPackageAction"/>
         </group>
+
+        <!-- Context menu of group nodes in the Tab Groups tree; tabs use the platform's "EditorTabPopupMenu". -->
+        <group id="TabGroups.GroupPopupMenu">
+            <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"/>
+        </group>
+
+        <!-- Replace "Close All to the Left/Right" in the tab context menu of the tree (see TabPopupGroup). -->
+        <action id="TabGroups.CloseAbove" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Above"/>
+        <action id="TabGroups.CloseBelow" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Below"/>
 
         <!-- "⋮" menu of the Tab Groups tool window. -->
         <group id="TabGroups.ToolWindowMenu">

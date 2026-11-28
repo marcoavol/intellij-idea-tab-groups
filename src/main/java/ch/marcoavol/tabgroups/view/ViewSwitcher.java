@@ -14,7 +14,8 @@ import org.jetbrains.annotations.Nullable;
  * Switches between the standard editor tab bar and the Tab Groups tool window. The position of the view
  * being left is always carried over to the new view (see {@link ViewPosition}).
  * <p>
- * The tab placement is an IDE-wide setting, so the switch applies to all open projects.
+ * The tab placement is an IDE-wide setting, so the switch applies to all open projects. The tool window is only
+ * available while the tab bar is hidden, so it has no sidebar button of its own.
  */
 public final class ViewSwitcher {
 
@@ -26,9 +27,14 @@ public final class ViewSwitcher {
         UISettings uiSettings = UISettings.getInstance();
         ToolWindowAnchor anchor = ViewPosition.anchorForTabPlacement(uiSettings.getEditorTabPlacement());
 
+        // Hide the tab bar first, so the tool window is never shown while the tab bar is still visible.
+        uiSettings.setEditorTabPlacement(UISettings.TABS_NONE);
+        uiSettings.fireUISettingsChanged();
+
         for (Project openProject : ProjectManager.getInstance().getOpenProjects()) {
             ToolWindow toolWindow = toolWindow(openProject);
             if (toolWindow == null) continue;
+            toolWindow.setAvailable(true);
             toolWindow.setAnchor(anchor, null);
             if (openProject == project) {
                 toolWindow.activate(null, false);
@@ -36,9 +42,6 @@ public final class ViewSwitcher {
                 toolWindow.show(null);
             }
         }
-
-        uiSettings.setEditorTabPlacement(UISettings.TABS_NONE);
-        uiSettings.fireUISettingsChanged();
     }
 
     /** Hides the tool window and shows the tab bar where the tool window was. */
@@ -48,7 +51,9 @@ public final class ViewSwitcher {
 
         for (Project openProject : ProjectManager.getInstance().getOpenProjects()) {
             ToolWindow toolWindow = toolWindow(openProject);
-            if (toolWindow != null) toolWindow.hide(null);
+            if (toolWindow == null) continue;
+            toolWindow.hide(null);
+            toolWindow.setAvailable(false); // no sidebar button while the tab bar is used
         }
 
         UISettings uiSettings = UISettings.getInstance();

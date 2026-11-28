@@ -10,15 +10,15 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class TabTreeBuilderTest extends TestCase {
+public class TestTabTreeBuilder extends TestCase {
 
     private static final List<TabEntry> TABS = List.of(
-            new TabEntry("1", "Zeta.java", "app", "com.example.ui", false),
-            new TabEntry("2", "Alpha.java", "app", "com.example.ui", true),
-            new TabEntry("3", "Main.kt", "app", "com.example", false),
-            new TabEntry("4", "build.gradle.kts", "app", "", false),
-            new TabEntry("5", "Util.py", "lib", "tools", false),
-            new TabEntry("6", "notes.md", null, "docs", false));
+            new TabEntry("1", null, null, "Zeta.java", "app", "com.example.ui", false, false),
+            new TabEntry("2", null, null, "Alpha.java", "app", "com.example.ui", true, false),
+            new TabEntry("3", null, null, "Main.kt", "app", "com.example", false, false),
+            new TabEntry("4", null, null, "build.gradle.kts", "app", "", false, false),
+            new TabEntry("5", null, null, "Util.py", "lib", "tools", false, false),
+            new TabEntry("6", null, null, "notes.md", null, "docs", false, false));
 
     public void testNoRulesGivesFlatSortedList() {
         TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.noneOf(GroupingRule.class));
@@ -54,8 +54,8 @@ public class TabTreeBuilderTest extends TestCase {
 
     public void testSameDirectoryInDifferentModulesIsSeparate() {
         List<TabEntry> tabs = List.of(
-                new TabEntry("a", "A.java", "m1", "pkg", false),
-                new TabEntry("b", "B.java", "m2", "pkg", false));
+                new TabEntry("a", null, null, "A.java", "m1", "pkg", false, false),
+                new TabEntry("b", null, null, "B.java", "m2", "pkg", false, false));
         TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.allOf(GroupingRule.class));
         assertEquals("[A.java]", labels(root.getChildren().get(0).getChildren().get(0)));
         assertEquals("[B.java]", labels(root.getChildren().get(1).getChildren().get(0)));
@@ -66,6 +66,32 @@ public class TabTreeBuilderTest extends TestCase {
         TabEntry alpha = root.getChildren().get(0).getEntry();
         assertNotNull(alpha);
         assertTrue(alpha.preview());
+    }
+
+    public void testPinnedTabsComeFirst() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("a", null, null, "A.java", "m", "", false, false),
+                new TabEntry("z", null, null, "Z.java", "m", "", false, true));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.noneOf(GroupingRule.class));
+        assertEquals("[Z.java, A.java]", labels(root));
+    }
+
+    public void testSplitEditorsGetOneGroupPerWindowInGivenOrder() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("b", "w2", "Editor 2", "B.java", "m", "pkg", false, false),
+                new TabEntry("a", "w1", "Editor 1", "A.java", "m", "pkg", false, false),
+                new TabEntry("a", "w2", "Editor 2", "A.java", "m", "pkg", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE));
+        assertEquals("[Editor 2, Editor 1]", labels(root));
+        assertEquals(TabTreeNode.Kind.WINDOW, root.getChildren().get(0).getKind());
+        assertEquals("[A.java, B.java]", labels(root.getChildren().get(0).getChildren().get(0)));
+        assertEquals(1, root.getChildren().get(1).getFileCount());
+    }
+
+    public void testGroupEntriesAreInTreeOrder() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE));
+        List<String> names = root.getChildren().get(0).getEntries().stream().map(TabEntry::name).toList();
+        assertEquals(List.of("Alpha.java", "build.gradle.kts", "Main.kt", "Zeta.java"), names);
     }
 
     private static String labels(TabTreeNode node) {

@@ -10,7 +10,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class TabTreeBuilderTest extends TestCase {
+public class TestTabTreeBuilder extends TestCase {
 
     private static final List<TabEntry> TABS = List.of(
             new TabEntry("1", null, null, "Zeta.java", "app", "com.example.ui", false, false),

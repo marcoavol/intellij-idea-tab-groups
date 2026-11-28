@@ -6,7 +6,7 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 
 import java.util.EnumSet;
 
-public class TabGroupingSettingsTest extends BasePlatformTestCase {
+public class TestTabGroupingSettings extends BasePlatformTestCase {
 
     public void testRulesAreDisabledByDefault() {
         TabGroupingSettings settings = TabGroupingSettings.getInstance(getProject());

@@ -7,7 +7,7 @@ import junit.framework.TestCase;
 
 import javax.swing.SwingConstants;
 
-public class ViewPositionTest extends TestCase {
+public class TestViewPosition extends TestCase {
 
     public void testTabPlacementToAnchor() {
         assertEquals(ToolWindowAnchor.LEFT, ViewPosition.anchorForTabPlacement(SwingConstants.LEFT));

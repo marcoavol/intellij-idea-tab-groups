@@ -1,5 +1,6 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.settings.GroupingRule;
 import ch.marcoavol.tabgroups.settings.TabGroupingListener;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
 import ch.marcoavol.tabgroups.tree.TabEntry;
@@ -74,7 +75,8 @@ import java.util.Set;
  * <ul>
  *   <li>single click shows a tab, double click / Enter opens it for good (preview tabs become regular ones);</li>
  *   <li>middle click, the × on hover or Delete closes a tab; the pin icon unpins it;</li>
- *   <li>the × on hover or Delete closes all unpinned tabs of a group;</li>
+ *   <li>the × on hover or Delete closes all unpinned tabs of a group, except those of pinned subgroups;</li>
+ *   <li>a pinned group shows a pin instead of the ×, which unpins it; a group is unpinned once its last tab closes;</li>
  *   <li>the context menu of a tab is the editor tab bar's own menu, so it offers the same actions.</li>
  * </ul>
  */
@@ -126,6 +128,13 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private @Nullable TreePath popupPath;
     /** Tree key of the current editor tab at the last refresh; the selection follows it only when it changes. */
     private @Nullable String lastCurrentTabKey;
+    /**
+     * Grouping rules and pin keys of all groups at the last refresh. A pinned group that was there and is gone with
+     * the same rules has lost its last tab and is unpinned. Groups that never appeared (e.g. while tabs are still
+     * being restored at startup) or vanished because the grouping changed keep their pin.
+     */
+    private @Nullable Set<GroupingRule> lastRules;
+    private Set<String> lastPinKeys = Set.of();
     private int hoveredRow = -1;
     private boolean hoverOverAction;
 
@@ -268,7 +277,18 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private void refresh() {
         if (project.isDisposed()) return;
         List<TabEntry> entries = ReadAction.compute(() -> OpenTabs.collect(project));
-        TabTreeNode root = TabTreeBuilder.build(entries, TabGroupingSettings.getInstance(project).getEnabledRules());
+        TabGroupingSettings settings = TabGroupingSettings.getInstance(project);
+        Set<GroupingRule> rules = settings.getEnabledRules();
+        TabTreeNode root = TabTreeBuilder.build(entries, rules, settings.getPinnedGroups());
+        Set<String> pinKeys = root.getPinKeys();
+        if (rules.equals(lastRules)) {
+            Set<String> emptied = new HashSet<>(lastPinKeys);
+            emptied.removeAll(pinKeys);
+            emptied.retainAll(settings.getPinnedGroups());
+            if (!emptied.isEmpty()) settings.unpinGroups(emptied); // nothing to rebuild: these groups are not shown
+        }
+        lastRules = rules;
+        lastPinKeys = pinKeys;
 
         TreePath selected = tree.getSelectionPath();
         String selectedKey = selected != null ? groupKey(selected) : null;
@@ -377,6 +397,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
         TabEntry entry = node.getEntry();
         if (entry == null) {
+            sink.set(TabGroupsDataKeys.SELECTED_GROUP, node);
             sink.set(TabGroupsDataKeys.SELECTED_GROUP_TABS, node.getEntries());
             sink.set(TabGroupsDataKeys.SELECTED_GROUP_PATH, selectedGroupPath());
             return;
@@ -437,9 +458,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     }
 
     private void closeGroup(@NotNull TabTreeNode group) {
-        for (TabEntry entry : group.getEntries()) {
-            if (!entry.pinned()) OpenTabs.close(entry);
-        }
+        for (TabEntry entry : group.getClosableEntries()) OpenTabs.close(entry);
         scheduleRefresh(0);
     }
 
@@ -514,17 +533,21 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         if (path == null || !isOverActionIcon(path, e.getX())) return null;
         TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return null;
-        return node.getEntry() != null || TabGroupsCellRenderer.hasClosableTabs(node) ? path : null;
+        return node.getEntry() != null || node.isPinned() || TabGroupsCellRenderer.hasClosableTabs(node) ? path : null;
     }
 
-    /** Runs the action icon of a row: unpin a pinned tab, close any other tab, close the unpinned tabs of a group. */
+    /** Runs the action icon of a row: unpins a pinned tab or group, closes any other tab or the closable tabs of a group. */
     private void runActionIcon(@NotNull TreePath path) {
         TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
         if (node == null) return;
         TabEntry entry = node.getEntry();
-        if (entry == null) closeGroup(node);
-        else if (entry.pinned()) unpin(entry);
-        else close(entry);
+        if (entry != null) {
+            if (entry.pinned()) unpin(entry); else close(entry);
+        } else if (node.isPinned() && node.getPinKey() != null) {
+            TabGroupingSettings.getInstance(project).setGroupPinned(node.getPinKey(), false);
+        } else {
+            closeGroup(node);
+        }
     }
 
     /** The row at the given height, regardless of the horizontal position, or -1. */

@@ -60,9 +60,41 @@ public class TestGroupClosing extends TestCase {
         assertEquals(List.of(), GroupClosing.others(List.of(root, window)));
     }
 
+    // The same tabs with the directory "c" and the module "lib" pinned as groups.
+    private static final TabTreeNode PINNED_ROOT = TabTreeBuilder.build(
+            List.of(A1, A2, B1, C1, C2, ROOT_FILE, LIB), EnumSet.allOf(GroupingRule.class),
+            Set.of("|m:app|d:c", "|m:lib"));
+
+    public void testOthersAndAllSkipPinnedGroups() {
+        assertEquals(Set.of(A1, ROOT_FILE), Set.copyOf(GroupClosing.others(pathIn(PINNED_ROOT, "app", "b"))));
+        assertEquals(Set.of(A1, B1, ROOT_FILE), Set.copyOf(GroupClosing.all(pathIn(PINNED_ROOT, "app", "b"))));
+        // "All" skips the selected group too when it is pinned, like "Close All Tabs" keeps pinned tabs.
+        assertEquals(Set.of(A1, B1, ROOT_FILE), Set.copyOf(GroupClosing.all(pathIn(PINNED_ROOT, "app", "c"))));
+    }
+
+    public void testGroupsAboveAndBelowSkipPinnedGroups() {
+        // The pinned "c" comes first among the directories of "app".
+        assertEquals(List.of(), GroupClosing.siblingGroups(pathIn(PINNED_ROOT, "app", "a"), true));
+        assertEquals(List.of(B1), GroupClosing.siblingGroups(pathIn(PINNED_ROOT, "app", "a"), false));
+        assertEquals(List.of(A1), GroupClosing.siblingGroups(pathIn(PINNED_ROOT, "app", "b"), true));
+        // The pinned "lib" comes before "app"; below it, "app" closes without its pinned subgroup "c".
+        assertEquals(Set.of(A1, B1, ROOT_FILE), Set.copyOf(GroupClosing.siblingGroups(pathIn(PINNED_ROOT, "lib"), false)));
+        assertEquals(List.of(), GroupClosing.siblingGroups(pathIn(PINNED_ROOT, "app"), true));
+    }
+
+    public void testUnmodifiedActsOnAPinnedGroupItselfButSkipsPinnedSubgroups() {
+        assertEquals(List.of(C1), GroupClosing.unmodified(pathIn(PINNED_ROOT, "app", "c"), tab -> false));
+        assertEquals(Set.of(A1, B1, ROOT_FILE),
+                Set.copyOf(GroupClosing.unmodified(pathIn(PINNED_ROOT, "app"), tab -> false)));
+    }
+
     private static List<TabTreeNode> path(String... labels) {
-        List<TabTreeNode> path = new java.util.ArrayList<>(List.of(ROOT));
-        TabTreeNode node = ROOT;
+        return pathIn(ROOT, labels);
+    }
+
+    private static List<TabTreeNode> pathIn(TabTreeNode root, String... labels) {
+        List<TabTreeNode> path = new java.util.ArrayList<>(List.of(root));
+        TabTreeNode node = root;
         for (String label : labels) {
             node = node.getChildren().stream().filter(child -> child.getLabel().equals(label)).findFirst().orElseThrow();
             path.add(node);

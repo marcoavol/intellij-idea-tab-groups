@@ -1,4 +1,5 @@
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.models.ProductRelease
 
 plugins {
     id("java")
@@ -36,7 +37,13 @@ intellijPlatform {
 
     pluginVerification {
         ides {
-            recommended()
+            // Oldest supported version: the IDE the plugin is compiled against (platformVersion), already downloaded.
+            current()
+            // Newest supported version: the latest IntelliJ IDEA release, looked up at build time. Not recommended(),
+            // which also takes EAPs and RCs and downloads more IDEs than a GitHub runner has disk space for.
+            latest {
+                channels = listOf(ProductRelease.Channel.RELEASE)
+            }
         }
     }
 }

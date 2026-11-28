@@ -1,5 +1,6 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.tree.Area;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
@@ -42,7 +43,9 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Renders group nodes with their file count and tabs with icon, VCS status color and italics for the preview tab.
@@ -77,31 +80,56 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         boolean isOverAction();
     }
 
+    /**
+     * The tab name colours, computed in the background by the panel (see {@code TabGroupsPanel.updateFileColors});
+     * {@code null} while a file's colour is not known yet.
+     */
+    interface TextColors {
+        @Nullable Color foregroundOf(@NotNull VirtualFile file);
+    }
+
+    /** What the renderer shows for a group; computed once per tree instead of on every repaint. */
+    private record GroupInfo(boolean closable, @NotNull Icon icon) {
+    }
+
     private final Project project;
     private final HoverState hover;
+    private final TextColors textColors;
+    /** Cleared by {@link #treeRebuilt()}; the nodes are immutable, so their info stays valid until then. */
+    private final Map<TabTreeNode, GroupInfo> groupInfos = new IdentityHashMap<>();
     private final ColoredTreeCellRenderer text = new ColoredTreeCellRenderer() {
         @Override
         public void customizeCellRenderer(@NotNull JTree tree, Object value, boolean selected, boolean expanded,
                                           boolean leaf, int row, boolean hasFocus) {
             TabTreeNode node = nodeOf(value);
             if (node == null) return;
-            switch (node.getKind()) {
-                case WINDOW -> renderGroup(this, node, AllIcons.Actions.SplitVertically);
-                case MODULE -> renderModuleGroup(this, node);
-                case DIRECTORY -> renderGroup(this, node, directoryIcon(node));
-                case FILE -> renderFile(this, node.getEntry());
-                case ROOT -> { }
+            if (node.getKind() == TabTreeNode.Kind.FILE) {
+                renderFile(this, node.getEntry());
+            } else if (node.getKind() != TabTreeNode.Kind.ROOT) {
+                setIcon(groupInfo(node).icon());
+                append(node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
+                append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
             }
         }
     };
     private final JLabel action = new JLabel();
     private final NonOpaquePanel panel = new NonOpaquePanel(new BorderLayout());
 
-    TabGroupsCellRenderer(@NotNull Project project, @NotNull HoverState hover) {
+    TabGroupsCellRenderer(@NotNull Project project, @NotNull HoverState hover, @NotNull TextColors textColors) {
         this.project = project;
         this.hover = hover;
+        this.textColors = textColors;
         action.setBorder(JBUI.Borders.empty(0, ACTION_LEFT_GAP, 0, ACTION_RIGHT_GAP));
         panel.add(action, BorderLayout.EAST);
+    }
+
+    /** Forgets what was computed for the nodes of the previous tree. */
+    void treeRebuilt() {
+        groupInfos.clear();
+    }
+
+    private GroupInfo groupInfo(TabTreeNode group) {
+        return groupInfos.computeIfAbsent(group, node -> new GroupInfo(hasClosableTabs(node), groupIcon(node)));
     }
 
     @Override
@@ -165,7 +193,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
 
     private Icon groupActionIcon(TabTreeNode group, boolean hovered) {
         if (group.isPinned()) return new ActionIcon(AllIcons.Actions.PinTab, hovered && hover.isOverAction());
-        if (hovered && hasClosableTabs(group)) return new ActionIcon(AllIcons.Actions.Close, hover.isOverAction());
+        if (hovered && groupInfo(group).closable()) return new ActionIcon(AllIcons.Actions.Close, hover.isOverAction());
         return new ActionIcon(null, false);
     }
 
@@ -230,10 +258,12 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         return value instanceof DefaultMutableTreeNode treeNode && treeNode.getUserObject() instanceof TabTreeNode node ? node : null;
     }
 
-    private static void renderGroup(ColoredTreeCellRenderer renderer, TabTreeNode node, Icon icon) {
-        renderer.setIcon(icon);
-        renderer.append(node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
-        renderer.append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
+    private static Icon groupIcon(TabTreeNode node) {
+        return switch (node.getKind()) {
+            case WINDOW -> AllIcons.Actions.SplitVertically;
+            case MODULE -> moduleIcon(node);
+            default -> directoryIcon(node);
+        };
     }
 
     /**
@@ -248,30 +278,23 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     }
 
     /** A module of the project, or an area such as "External Libraries" with its icon in the Project view. */
-    private static void renderModuleGroup(ColoredTreeCellRenderer renderer, TabTreeNode node) {
-        String area = TabTreeBuilder.areaOf(node);
-        Icon icon = TabTreeBuilder.EXTERNAL_LIBRARIES.equals(area) ? AllIcons.Nodes.PpLibFolder
-                : TabTreeBuilder.SCRATCHES_AND_CONSOLES.equals(area) ? AllIcons.Scope.Scratches
-                : AllIcons.Nodes.Module;
-        renderGroup(renderer, node, icon);
+    private static Icon moduleIcon(TabTreeNode node) {
+        Area area = TabTreeBuilder.areaOf(node);
+        if (area == null) return AllIcons.Nodes.Module;
+        return switch (area) {
+            case EXTERNAL_LIBRARIES -> AllIcons.Nodes.PpLibFolder;
+            case SCRATCHES_AND_CONSOLES -> AllIcons.Scope.Scratches;
+        };
     }
 
     /**
-     * The colours of the tab bar (see the platform's {@code EditorsSplitters.applyTabColor}): the VCS file status
-     * colour (e.g. blue for modified, green for added), overridden by an {@link EditorTabColorProvider}, a red wavy
-     * underline for files with errors, and italics for the preview tab.
+     * The colours of the tab bar (see the platform's {@code EditorsSplitters.applyTabColor}): the name colour (see
+     * {@link #foregroundColor}), a red wavy underline for files with errors, and italics for the preview tab.
      */
     private SimpleTextAttributes tabTextAttributes(VirtualFile file, boolean preview) {
         EditorColorsScheme scheme = EditorColorsManager.getInstance().getSchemeForCurrentUITheme();
-        Color color = FileStatusManager.getInstance(project).getStatus(file).getColor();
-        for (EditorTabColorProvider provider : EditorTabColorProvider.EP_NAME.getExtensionList()) {
-            ColorKey key = provider.getEditorTabForegroundColor(project, file);
-            if (key != null) {
-                Color providerColor = scheme.getColor(key);
-                if (providerColor != null) color = providerColor;
-                break;
-            }
-        }
+        Color color = textColors.foregroundOf(file);
+        if (color == null) color = FileStatusManager.getInstance(project).getStatus(file).getColor(); // not computed yet
         int style = preview ? SimpleTextAttributes.STYLE_ITALIC : SimpleTextAttributes.STYLE_PLAIN;
         Color waveColor = null;
         if (WolfTheProblemSolver.getInstance(project).isProblemFile(file)) {
@@ -280,6 +303,25 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
             if (waveColor != null) style |= SimpleTextAttributes.STYLE_WAVED;
         }
         return new SimpleTextAttributes(null, color, waveColor, style);
+    }
+
+    /**
+     * The name colour of a tab as in the tab bar: the VCS file status colour (e.g. blue for modified, green for
+     * added), overridden by an {@link EditorTabColorProvider}. The providers may be slow (e.g. matching scopes), so
+     * the panel calls this in the background.
+     */
+    static @Nullable Color foregroundColor(@NotNull Project project, @NotNull VirtualFile file) {
+        Color color = FileStatusManager.getInstance(project).getStatus(file).getColor();
+        EditorColorsScheme scheme = EditorColorsManager.getInstance().getSchemeForCurrentUITheme();
+        for (EditorTabColorProvider provider : EditorTabColorProvider.EP_NAME.getExtensionList()) {
+            ColorKey key = provider.getEditorTabForegroundColor(project, file);
+            if (key != null) {
+                Color providerColor = scheme.getColor(key);
+                if (providerColor != null) color = providerColor;
+                break;
+            }
+        }
+        return color;
     }
 
     private void renderFile(ColoredTreeCellRenderer renderer, TabEntry entry) {

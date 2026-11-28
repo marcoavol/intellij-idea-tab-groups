@@ -2,6 +2,7 @@ package ch.marcoavol.tabgroups.actions;
 
 import ch.marcoavol.tabgroups.toolwindow.OpenTabs;
 import ch.marcoavol.tabgroups.toolwindow.TabGroupsDataKeys;
+import ch.marcoavol.tabgroups.tree.GroupClosing;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
@@ -58,9 +59,6 @@ public abstract class CloseSiblingsAction extends AnAction implements DumbAware 
         TabEntry tab = e.getData(TabGroupsDataKeys.SELECTED_TAB);
         List<TabEntry> siblings = e.getData(TabGroupsDataKeys.SELECTED_TAB_SIBLINGS);
         if (tab == null || siblings == null) return null;
-        int index = siblings.indexOf(tab);
-        if (index < 0) return null;
-        List<TabEntry> range = above ? siblings.subList(0, index) : siblings.subList(index + 1, siblings.size());
-        return range.stream().filter(sibling -> !sibling.pinned()).toList();
+        return GroupClosing.siblingTabs(siblings, tab, above);
     }
 }

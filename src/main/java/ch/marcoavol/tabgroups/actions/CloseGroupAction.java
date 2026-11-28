@@ -2,7 +2,7 @@ package ch.marcoavol.tabgroups.actions;
 
 import ch.marcoavol.tabgroups.toolwindow.OpenTabs;
 import ch.marcoavol.tabgroups.toolwindow.TabGroupsDataKeys;
-import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.GroupClosing;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
@@ -25,13 +25,13 @@ public final class CloseGroupAction extends AnAction implements DumbAware {
     public void update(@NotNull AnActionEvent e) {
         TabTreeNode group = e.getData(TabGroupsDataKeys.SELECTED_GROUP);
         e.getPresentation().setVisible(group != null);
-        e.getPresentation().setEnabled(group != null && !group.getClosableEntries().isEmpty());
+        e.getPresentation().setEnabled(group != null && !GroupClosing.group(group).isEmpty());
     }
 
     @Override
     public void actionPerformed(@NotNull AnActionEvent e) {
         TabTreeNode group = e.getData(TabGroupsDataKeys.SELECTED_GROUP);
         if (group == null) return;
-        for (TabEntry tab : group.getClosableEntries()) OpenTabs.close(tab);
+        GroupClosing.group(group).forEach(OpenTabs::close);
     }
 }

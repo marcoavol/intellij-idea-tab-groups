@@ -1,7 +1,8 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.TabGroupsBundle;
+import ch.marcoavol.tabgroups.tree.Area;
 import ch.marcoavol.tabgroups.tree.TabEntry;
-import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import com.intellij.ide.scratch.RootType;
 import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
@@ -34,15 +35,15 @@ public final class OpenTabs {
         List<TabEntry> entries = new ArrayList<>();
         for (int i = 0; i < windows.length; i++) {
             EditorWindow window = windows[i];
-            String windowLabel = windows.length > 1 ? "Editor " + (i + 1) : null;
+            String windowLabel = windows.length > 1 ? TabGroupsBundle.message("toolwindow.editorWindow", i + 1) : null;
             for (VirtualFile file : window.getFileList()) {
                 EditorComposite composite = window.getComposite(file);
                 if (composite == null || !file.isValid()) continue;
                 Module module = fileIndex.getModuleForFile(file);
                 RootType scratchRoot = module == null ? ScratchFileService.findRootType(file) : null;
-                String area = module != null ? null
-                        : scratchRoot != null ? TabTreeBuilder.SCRATCHES_AND_CONSOLES
-                        : isInLibrary(fileIndex, file) ? TabTreeBuilder.EXTERNAL_LIBRARIES
+                Area area = module != null ? null
+                        : scratchRoot != null ? Area.SCRATCHES_AND_CONSOLES
+                        : isInLibrary(fileIndex, file) ? Area.EXTERNAL_LIBRARIES
                         : null;
                 Directory directory = scratchRoot != null ? scratchDirectoryLabel(project, scratchRoot, file)
                                                           : directoryLabel(project, fileIndex, file);
@@ -116,10 +117,13 @@ public final class OpenTabs {
         return new Directory(dir.getPresentableUrl(), File.separatorChar);
     }
 
-    /** The file currently shown in a preview tab, if any. */
-    public static @Nullable TabEntry findPreview(@NotNull Project project) {
-        for (TabEntry entry : collect(project)) {
-            if (entry.preview()) return entry;
+    /** The preview tab of any editor window, if there is one. Cheaper than {@link #collect}: no module lookups. */
+    public static @Nullable EditorComposite findPreview(@NotNull Project project) {
+        for (EditorWindow window : FileEditorManagerEx.getInstanceEx(project).getWindows()) {
+            for (VirtualFile file : window.getFileList()) {
+                EditorComposite composite = window.getComposite(file);
+                if (composite != null && composite.isPreview()) return composite;
+            }
         }
         return null;
     }

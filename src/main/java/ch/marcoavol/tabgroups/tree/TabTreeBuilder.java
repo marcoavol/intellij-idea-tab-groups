@@ -29,10 +29,6 @@ public final class TabTreeBuilder {
 
     /** Label of the group for files that belong to no module. */
     public static final String NO_MODULE = "<no module>";
-    /** Area (and module group) of files from external libraries and SDKs, as in the Project view. */
-    public static final String EXTERNAL_LIBRARIES = "External Libraries";
-    /** Area (and module group) of scratch files, consoles and IDE extensions, as in the Project view. */
-    public static final String SCRATCHES_AND_CONSOLES = "Scratches and Consoles";
 
     private static final Comparator<TabTreeNode> ORDER = Comparator
             .comparing((TabTreeNode node) -> node.getKind() == TabTreeNode.Kind.FILE)   // groups before files
@@ -59,11 +55,11 @@ public final class TabTreeBuilder {
     }
 
     /** The area (e.g. "External Libraries") that all tabs of a group or the tab belong to, or {@code null}. */
-    public static @Nullable String areaOf(@NotNull TabTreeNode node) {
+    public static @Nullable Area areaOf(@NotNull TabTreeNode node) {
         List<TabEntry> entries = node.getEntries();
         if (entries.isEmpty()) return null;
-        String area = entries.get(0).area();
-        return area != null && entries.stream().allMatch(entry -> area.equals(entry.area())) ? area : null;
+        Area area = entries.get(0).area();
+        return area != null && entries.stream().allMatch(entry -> area == entry.area()) ? area : null;
     }
 
     public static @NotNull TabTreeNode build(@NotNull List<TabEntry> entries, @NotNull Set<GroupingRule> rules) {
@@ -91,14 +87,14 @@ public final class TabTreeBuilder {
                 parent = groupFor(groups, window, parent, TabTreeNode.Kind.WINDOW, entry.windowLabel(), null, pinnedGroups);
             }
             // Areas get their own keys, so their groups never merge with a module or package of the project.
-            String area = entry.area();
+            Area area = entry.area();
             if (byModule) {
-                String module = area != null ? area : entry.module() != null ? entry.module() : NO_MODULE;
-                pinKey = pinKey + (area != null ? "|a:" : "|m:") + module;
+                String module = area != null ? area.label() : entry.module() != null ? entry.module() : NO_MODULE;
+                pinKey = area != null ? areaKey(pinKey, area) : moduleKey(pinKey, module);
                 parent = groupFor(groups, window + pinKey, parent, TabTreeNode.Kind.MODULE, module, pinKey, pinnedGroups);
             }
             if (byDirectory && !entry.directory().isEmpty()) {
-                if (area != null && !byModule) pinKey = pinKey + "|a:" + area;
+                if (area != null && !byModule) pinKey = areaKey(pinKey, area);
                 // A group's key holds its whole path (not one level per group), so a group keeps its pin and
                 // collapsed state when "Flatten View" is switched or when it is compacted.
                 String directory = entry.directory();
@@ -107,7 +103,7 @@ public final class TabTreeBuilder {
                 for (String level : levels) {
                     if (!path.isEmpty()) path.append(entry.directorySeparator());
                     path.append(level);
-                    String levelKey = pinKey + "|d:" + path;
+                    String levelKey = directoryKey(pinKey, path.toString());
                     parent = groupFor(groups, window + levelKey, parent, TabTreeNode.Kind.DIRECTORY, level, levelKey,
                             pinnedGroups);
                 }
@@ -118,6 +114,21 @@ public final class TabTreeBuilder {
         if (!flatten) compact(root);
         sort(root);
         return root;
+    }
+
+    // Pin keys (see TabTreeNode#getPinKey) are stored in the workspace file, so their format must not change:
+    // "|m:<module>" or "|a:<area>", followed by "|d:<directory path>" for directory groups.
+
+    private static String moduleKey(String parentKey, String module) {
+        return parentKey + "|m:" + module;
+    }
+
+    private static String areaKey(String parentKey, Area area) {
+        return parentKey + "|a:" + area.label();
+    }
+
+    private static String directoryKey(String parentKey, String path) {
+        return parentKey + "|d:" + path;
     }
 
     /** The levels of a package or directory path, e.g. {@code [com, example]}; a leading separator stays on the first. */

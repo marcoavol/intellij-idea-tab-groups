@@ -7,6 +7,7 @@ import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import junit.framework.TestCase;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -24,6 +25,23 @@ public class TestGroupClosing extends TestCase {
 
     private static final TabTreeNode ROOT = TabTreeBuilder.build(
             List.of(A1, A2, B1, C1, C2, ROOT_FILE, LIB), EnumSet.allOf(GroupingRule.class));
+
+    public void testGroupClosesItsUnpinnedTabs() {
+        assertEquals(Set.of(A1, B1, C1, ROOT_FILE), Set.copyOf(GroupClosing.group(last(path("app")))));
+        assertEquals(List.of(A1), GroupClosing.group(last(path("app", "a"))));
+    }
+
+    public void testSiblingTabsAboveAndBelowSkipPinnedTabs() {
+        TabEntry pinned = tab("P", "app", "", true);
+        TabEntry first = tab("F", "app", "", false);
+        TabEntry middle = tab("M", "app", "", false);
+        TabEntry end = tab("Z", "app", "", false);
+        List<TabEntry> siblings = List.of(pinned, first, middle, end);
+        assertEquals(List.of(first), GroupClosing.siblingTabs(siblings, middle, true));
+        assertEquals(List.of(end), GroupClosing.siblingTabs(siblings, middle, false));
+        assertEquals(List.of(), GroupClosing.siblingTabs(siblings, first, true));
+        assertNull(GroupClosing.siblingTabs(siblings, A1, true));
+    }
 
     public void testOthersClosesUnpinnedTabsOutsideTheGroup() {
         assertEquals(Set.of(A1, C1, ROOT_FILE, LIB), Set.copyOf(GroupClosing.others(path("app", "b"))));
@@ -93,13 +111,17 @@ public class TestGroupClosing extends TestCase {
     }
 
     private static List<TabTreeNode> pathIn(TabTreeNode root, String... labels) {
-        List<TabTreeNode> path = new java.util.ArrayList<>(List.of(root));
+        List<TabTreeNode> path = new ArrayList<>(List.of(root));
         TabTreeNode node = root;
         for (String label : labels) {
             node = node.getChildren().stream().filter(child -> child.getLabel().equals(label)).findFirst().orElseThrow();
             path.add(node);
         }
         return path;
+    }
+
+    private static TabTreeNode last(List<TabTreeNode> path) {
+        return path.get(path.size() - 1);
     }
 
     private static TabEntry tab(String name, String module, String directory, boolean pinned) {

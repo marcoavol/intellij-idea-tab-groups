@@ -21,7 +21,12 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
         public boolean groupByPackage = false;
     }
 
+    private final Project project;
     private State state = new State();
+
+    public TabGroupingSettings(@NotNull Project project) {
+        this.project = project;
+    }
 
     public static TabGroupingSettings getInstance(@NotNull Project project) {
         return project.getService(TabGroupingSettings.class);
@@ -35,11 +40,14 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
     }
 
     public void setEnabled(@NotNull GroupingRule rule, boolean enabled) {
+        if (isEnabled(rule) == enabled) return;
         switch (rule) {
             case MODULE -> state.groupByModule = enabled;
             case PACKAGE -> state.groupByPackage = enabled;
         }
-        // TODO: notify listeners so the editor tabs get regrouped.
+        if (!project.isDisposed()) {
+            project.getMessageBus().syncPublisher(TabGroupingListener.TOPIC).groupingChanged();
+        }
     }
 
     public @NotNull Set<GroupingRule> getEnabledRules() {

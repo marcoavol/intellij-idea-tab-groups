@@ -263,6 +263,52 @@ public class TestTabTreeBuilder extends TestCase {
         assertEquals("[example]", labels(com));
     }
 
+    public void testNoTabsGiveAnEmptyRoot() {
+        TabTreeNode root = TabTreeBuilder.build(List.of(), EnumSet.allOf(GroupingRule.class));
+        assertEquals(TabTreeNode.Kind.ROOT, root.getKind());
+        assertTrue(root.getChildren().isEmpty());
+        assertEquals(0, root.getFileCount());
+    }
+
+    public void testFlattenViewAloneDoesNotGroup() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.FLATTEN));
+        assertEquals(labels(TabTreeBuilder.build(TABS, EnumSet.noneOf(GroupingRule.class))), labels(root));
+    }
+
+    public void testFilesWithoutModuleCanBePinnedAsAGroup() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE),
+                Set.of("|m:" + TabTreeBuilder.NO_MODULE));
+        assertEquals("[" + TabTreeBuilder.NO_MODULE + ", app, lib]", labels(root));
+        assertTrue(root.getChildren().get(0).isPinned());
+    }
+
+    public void testPinKeyOfAGroupThatIsNotOpenChangesNothing() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE), Set.of("|m:gone"));
+        assertEquals("[app, lib, " + TabTreeBuilder.NO_MODULE + "]", labels(root));
+        assertTrue(root.getChildren().stream().noneMatch(TabTreeNode::isPinned));
+    }
+
+    public void testWindowGroupsAreNotPinnable() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("a", "w1", "Editor 1", "A.java", "m", "pkg", false, false),
+                new TabEntry("b", "w2", "Editor 2", "B.java", "m", "pkg", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.noneOf(GroupingRule.class));
+        assertEquals("[Editor 1, Editor 2]", labels(root));
+        assertNull(root.getChildren().get(0).getPinKey());
+        assertEquals("[A.java]", labels(root.getChildren().get(0)));
+    }
+
+    public void testSameNameInTwoDirectoriesStaysTwoTabs() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("1", null, null, "index.ts", "web", "src/a", false, false, null, '/'),
+                new TabEntry("2", null, null, "index.ts", "web", "src/b", false, false, null, '/'));
+        TabTreeNode flat = TabTreeBuilder.build(tabs, EnumSet.noneOf(GroupingRule.class));
+        assertEquals(2, flat.getFileCount());
+        TabTreeNode grouped = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.PACKAGE));
+        assertEquals("[src]", labels(grouped));
+        assertEquals("[a, b]", labels(grouped.getChildren().get(0)));
+    }
+
     private static String labels(TabTreeNode node) {
         return node.getChildren().stream().map(TabTreeNode::getLabel).collect(Collectors.joining(", ", "[", "]"));
     }

@@ -36,6 +36,7 @@ import com.intellij.openapi.vfs.newvfs.BulkFileListener;
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent;
 import com.intellij.ui.PopupHandler;
 import com.intellij.ui.ScrollPaneFactory;
+import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
 import com.intellij.util.Alarm;
 import com.intellij.util.messages.MessageBusConnection;
@@ -80,11 +81,30 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
     private final Project project;
     private final DefaultTreeModel model = new DefaultTreeModel(new DefaultMutableTreeNode());
-    private final Tree tree = new Tree(model);
+    private final Tree tree = new Tree(model) {
+        /**
+         * Clicks on the action icon (× or pin) are handled here and not passed on, so the tree neither selects
+         * nor expands/collapses the row. The action runs on release, which also works if the mouse moved a bit.
+         */
+        @Override
+        protected void processMouseEvent(MouseEvent e) {
+            if (SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger() && actionIconPathAt(e) != null) {
+                if (e.getID() == MouseEvent.MOUSE_RELEASED) runActionIcon(actionIconPathAt(e));
+                if (e.getID() == MouseEvent.MOUSE_PRESSED || e.getID() == MouseEvent.MOUSE_RELEASED
+                        || e.getID() == MouseEvent.MOUSE_CLICKED) {
+                    e.consume();
+                    return;
+                }
+            }
+            super.processMouseEvent(e);
+        }
+    };
     private final Alarm refreshAlarm = new Alarm(this);
     /** Keys of group nodes the user collapsed; everything else is shown expanded. */
     private final Set<String> collapsedGroups = new HashSet<>();
     private boolean updating;
+    /** Tree key of the current editor tab at the last refresh; the selection follows it only when it changes. */
+    private @Nullable String lastCurrentTabKey;
     private int hoveredRow = -1;
     private boolean hoverOverAction;
 
@@ -193,12 +213,14 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         List<TabEntry> entries = ReadAction.compute(() -> OpenTabs.collect(project));
         TabTreeNode root = TabTreeBuilder.build(entries, TabGroupingSettings.getInstance(project).getEnabledRules());
 
+        TreePath selected = tree.getSelectionPath();
+        String selectedKey = selected != null ? groupKey(selected) : null;
         updating = true;
         try {
             DefaultMutableTreeNode swingRoot = toSwing(root);
             model.setRoot(swingRoot);
             restoreExpansion(swingRoot);
-            selectCurrentTab();
+            restoreSelection(swingRoot, selectedKey);
         } finally {
             updating = false;
         }
@@ -227,7 +249,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         return false;
     }
 
-    /** Stable identity of a group across rebuilds: the labels of the path from the root. */
+    /** Stable identity of a node (group or tab) across rebuilds: the kinds and labels of the path from the root. */
     private static String groupKey(TreePath path) {
         StringBuilder key = new StringBuilder();
         for (Object element : path.getPath()) {
@@ -237,20 +259,36 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         return key.toString();
     }
 
-    private void selectCurrentTab() {
-        DefaultMutableTreeNode root = (DefaultMutableTreeNode) model.getRoot();
+    /**
+     * Follows the current editor tab when it changed since the last refresh; otherwise keeps what the user
+     * selected in the tree (e.g. a group whose context menu is open), so a refresh does not steal the selection.
+     */
+    private void restoreSelection(DefaultMutableTreeNode root, @Nullable String previouslySelectedKey) {
+        TreePath current = null;
+        TreePath previous = null;
         Enumeration<TreeNode> nodes = root.preorderEnumeration();
         while (nodes.hasMoreElements()) {
             DefaultMutableTreeNode node = (DefaultMutableTreeNode) nodes.nextElement();
+            if (node == root) continue;
+            TreePath path = new TreePath(node.getPath());
             TabEntry entry = entryOf(node);
-            if (entry != null && OpenTabs.isCurrent(project, entry)) {
-                TreePath path = new TreePath(node.getPath());
-                tree.setSelectionPath(path);
-                tree.scrollPathToVisible(path);
-                return;
+            if (current == null && entry != null && OpenTabs.isCurrent(project, entry)) current = path;
+            if (previous == null && previouslySelectedKey != null && previouslySelectedKey.equals(groupKey(path))) {
+                previous = path;
             }
         }
-        tree.clearSelection();
+
+        String currentKey = current != null ? groupKey(current) : null;
+        boolean currentChanged = !java.util.Objects.equals(currentKey, lastCurrentTabKey);
+        lastCurrentTabKey = currentKey;
+
+        TreePath toSelect = currentChanged || previous == null ? current : previous;
+        if (toSelect == null) {
+            tree.clearSelection();
+            return;
+        }
+        tree.setSelectionPath(toSelect);
+        if (toSelect == current && currentChanged) tree.scrollPathToVisible(toSelect);
     }
 
     // ---- selection and data for actions ----
@@ -386,6 +424,26 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         return bounds != null && bounds.contains(x, y) ? path : null;
     }
 
+    /** The path of the row under the mouse if the mouse is over that row's visible action icon, else null. */
+    private @Nullable TreePath actionIconPathAt(@NotNull MouseEvent e) {
+        int row = rowAtHeight(e.getY());
+        TreePath path = row >= 0 ? tree.getPathForRow(row) : null;
+        if (path == null || !isOverActionIcon(path, e.getX())) return null;
+        TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
+        if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return null;
+        return node.getEntry() != null || TabGroupsCellRenderer.hasClosableTabs(node) ? path : null;
+    }
+
+    /** Runs the action icon of a row: unpin a pinned tab, close any other tab, close the unpinned tabs of a group. */
+    private void runActionIcon(@NotNull TreePath path) {
+        TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
+        if (node == null) return;
+        TabEntry entry = node.getEntry();
+        if (entry == null) closeGroup(node);
+        else if (entry.pinned()) unpin(entry);
+        else close(entry);
+    }
+
     /** The row at the given height, regardless of the horizontal position, or -1. */
     private int rowAtHeight(int y) {
         int row = tree.getClosestRowForLocation(0, y);
@@ -393,10 +451,20 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         return bounds != null && y >= bounds.y && y < bounds.y + bounds.height ? row : -1;
     }
 
+    /**
+     * Whether x is over the action icon (× or pin) of the row. The icon sits at the right end of the renderer.
+     * The IDE's tree UI ({@link DefaultTreeUI}) stretches renderers to the visible width of the tree, so the icon
+     * is at the right edge of the tool window; other tree UIs paint the renderer at its preferred width.
+     */
     private boolean isOverActionIcon(@NotNull TreePath path, int x) {
         Rectangle bounds = tree.getPathBounds(path);
-        return bounds != null && x >= bounds.x + bounds.width - TabGroupsCellRenderer.ACTION_AREA_WIDTH
-                && x < bounds.x + bounds.width;
+        if (bounds == null) return false;
+        int right = bounds.x + bounds.width;
+        if (tree.getUI() instanceof DefaultTreeUI) {
+            Rectangle visible = tree.getVisibleRect();
+            right = Math.max(right, visible.x + visible.width);
+        }
+        return x >= right - TabGroupsCellRenderer.ACTION_AREA_WIDTH && x < right;
     }
 
     private void setHover(int row, boolean overAction) {
@@ -427,26 +495,14 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         public void mouseClicked(MouseEvent e) {
             TreePath path = rowPathAt(e.getX(), e.getY());
             if (path == null) return;
-            TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
-            if (node == null) return;
-            TabEntry entry = node.getEntry();
-            if (entry == null) {
-                if (SwingUtilities.isLeftMouseButton(e) && isOverActionIcon(path, e.getX())
-                        && TabGroupsCellRenderer.hasClosableTabs(node)) {
-                    e.consume();
-                    closeGroup(node);
-                }
-                return;
-            }
+            TabEntry entry = entryOf(path.getLastPathComponent());
+            if (entry == null) return;
 
             if (SwingUtilities.isMiddleMouseButton(e)) {
                 e.consume();
                 close(entry);
             } else if (SwingUtilities.isLeftMouseButton(e)) {
-                if (isOverActionIcon(path, e.getX())) {
-                    e.consume();
-                    if (entry.pinned()) unpin(entry); else close(entry);
-                } else if (e.getClickCount() == 1) {
+                if (e.getClickCount() == 1) {
                     open(entry, false);
                 } else if (e.getClickCount() == 2) {
                     e.consume();

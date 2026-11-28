@@ -67,4 +67,6 @@ Platform 2025.3 SDK and, if missing, a JDK 21 on the first build.
 ./gradlew verifyPlugin  # IntelliJ Plugin Verifier
 ```
 
+GitHub Actions runs `test`, `buildPlugin` and `verifyPlugin` on every pull request (`.github/workflows/build.yml`).
+
 Built with the [IntelliJ Platform Gradle Plugin 2.x](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html).

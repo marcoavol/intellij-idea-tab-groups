@@ -11,8 +11,8 @@ import org.jetbrains.annotations.Nullable;
  * @param window      the editor window (split) that shows the tab (an {@code EditorWindow} in the IDE)
  * @param windowLabel label of the editor window, or {@code null} when there is only one window (no window level)
  * @param name        the label shown in the tree
- * @param module      module name, or {@code null} if the file belongs to no module. For library files it is the
- *                    name of the library or, for a JDK, of the Java module (e.g. {@code java.base})
+ * @param module      module name, or {@code null} if the file belongs to no module (always {@code null} for files
+ *                    from external libraries, which are grouped under "External Libraries")
  * @param directory   package / directory label relative to its root, or empty if the file sits directly in the root
  * @param preview     whether the tab is currently the preview tab
  * @param pinned      whether the tab is pinned

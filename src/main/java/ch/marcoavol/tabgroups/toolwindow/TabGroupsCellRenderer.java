@@ -230,27 +230,14 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     }
 
     private static void renderGroup(ColoredTreeCellRenderer renderer, TabTreeNode node, Icon icon) {
-        renderGroup(renderer, node, icon, null);
-    }
-
-    /**
-     * A module of the project, or an external library: like in the Project view's "External Libraries", a JDK's Java
-     * module (e.g. {@code java.base}) gets the JDK's name as a grey hint ({@code < 18 >}).
-     */
-    private static void renderModuleGroup(ColoredTreeCellRenderer renderer, TabTreeNode node) {
-        String library = TabTreeBuilder.libraryOf(node);
-        if (library == null) {
-            renderGroup(renderer, node, AllIcons.Nodes.Module);
-        } else {
-            renderGroup(renderer, node, AllIcons.Nodes.PpLibFolder, library.equals(node.getLabel()) ? null : library);
-        }
-    }
-
-    private static void renderGroup(ColoredTreeCellRenderer renderer, TabTreeNode node, Icon icon, @Nullable String hint) {
         renderer.setIcon(icon);
         renderer.append(node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
-        if (hint != null) renderer.append(" " + hint, SimpleTextAttributes.GRAYED_ATTRIBUTES);
         renderer.append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
+    }
+
+    /** A module of the project, or "External Libraries" with the library icon of the Project view. */
+    private static void renderModuleGroup(ColoredTreeCellRenderer renderer, TabTreeNode node) {
+        renderGroup(renderer, node, TabTreeBuilder.isExternal(node) ? AllIcons.Nodes.PpLibFolder : AllIcons.Nodes.Module);
     }
 
     /**

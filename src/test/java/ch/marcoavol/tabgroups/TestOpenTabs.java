@@ -147,9 +147,12 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         assertNotNull(document);
         try {
             WriteCommandAction.runWriteCommandAction(getProject(), () -> document.insertString(0, "changed "));
+            // The text editor updates its "modified" flag in a later EDT event, not right on the change.
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
             assertTrue(OpenTabs.isModified(entry(file)));
         } finally {
             FileDocumentManager.getInstance().saveAllDocuments();
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
         }
         assertFalse(OpenTabs.isModified(entry(file)));
     }

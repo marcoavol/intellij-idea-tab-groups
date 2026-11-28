@@ -17,8 +17,8 @@ import com.intellij.openapi.util.Iconable;
 import com.intellij.openapi.vcs.FileStatusManager;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.problems.WolfTheProblemSolver;
-import com.intellij.ui.BadgeIcon;
 import com.intellij.ui.ColoredTreeCellRenderer;
+import com.intellij.ui.IconManager;
 import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.components.panels.NonOpaquePanel;
 import com.intellij.ui.hover.TreeHoverListener;
@@ -147,8 +147,9 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     private Icon actionIcon(TabEntry entry, boolean hovered) {
         boolean modified = UISettings.getInstance().getMarkModifiedTabsWithAsterisk() && OpenTabs.isModified(entry);
         if (entry.pinned()) {
-            return modified ? new BadgeIcon(AllIcons.Actions.PinTab, JBUI.CurrentTheme.IconBadge.INFORMATION)
-                            : AllIcons.Actions.PinTab;
+            return modified
+                    ? IconManager.getInstance().withIconBadge(AllIcons.Actions.PinTab, JBUI.CurrentTheme.IconBadge.INFORMATION)
+                    : AllIcons.Actions.PinTab;
         }
         if (hovered) return closeIcon();
         if (modified) return modifiedIcon();

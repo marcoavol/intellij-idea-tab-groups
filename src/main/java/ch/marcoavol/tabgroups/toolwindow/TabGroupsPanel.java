@@ -45,6 +45,7 @@ import com.intellij.openapi.roots.ModuleRootEvent;
 import com.intellij.openapi.roots.ModuleRootListener;
 import com.intellij.openapi.ui.SimpleToolWindowPanel;
 import com.intellij.openapi.vcs.FileStatusListener;
+import com.intellij.openapi.vcs.FileStatusManager;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
 import com.intellij.openapi.vfs.newvfs.BulkFileListener;
@@ -268,7 +269,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
         });
         // The VCS status decides the name colour, which is computed in the background with the other colours.
-        connection.subscribe(FileStatusListener.TOPIC, new FileStatusListener() {
+        FileStatusManager.getInstance(project).addFileStatusListener(new FileStatusListener() {
             @Override
             public void fileStatusesChanged() {
                 updateFileColors(lastEntries);
@@ -278,7 +279,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             public void fileStatusChanged(@NotNull VirtualFile virtualFile) {
                 if (openFiles.contains(virtualFile)) updateFileColors(lastEntries);
             }
-        });
+        }, this);
         // Files with errors get a red wavy underline, like in the tab bar.
         connection.subscribe(ProblemListener.TOPIC, new ProblemListener() {
             @Override

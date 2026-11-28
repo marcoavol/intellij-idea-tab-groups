@@ -1,9 +1,9 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.tree.TabEntry;
-import com.intellij.openapi.fileEditor.FileEditorComposite;
-import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
+import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectUtil;
@@ -16,25 +16,34 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Reads the open editor tabs of a project and works with their preview state. Call on the EDT. */
+/** Reads the open editor tabs of a project and acts on single tabs (select, close, pin, keep open). Call on the EDT. */
 public final class OpenTabs {
 
     private OpenTabs() {
     }
 
+    /** All tabs of all editor windows (splits); with more than one window, each tab carries its window's label. */
     public static @NotNull List<TabEntry> collect(@NotNull Project project) {
-        FileEditorManager editorManager = FileEditorManager.getInstance(project);
         ProjectFileIndex fileIndex = ProjectFileIndex.getInstance(project);
+        EditorWindow[] windows = FileEditorManagerEx.getInstanceEx(project).getWindows();
         List<TabEntry> entries = new ArrayList<>();
-        for (VirtualFile file : editorManager.getOpenFiles()) {
-            if (!file.isValid()) continue;
-            Module module = fileIndex.getModuleForFile(file);
-            entries.add(new TabEntry(
-                    file,
-                    file.getPresentableName(),
-                    module != null ? module.getName() : null,
-                    directoryLabel(project, fileIndex, file),
-                    isPreview(project, file)));
+        for (int i = 0; i < windows.length; i++) {
+            EditorWindow window = windows[i];
+            String windowLabel = windows.length > 1 ? "Editor " + (i + 1) : null;
+            for (VirtualFile file : window.getFileList()) {
+                EditorComposite composite = window.getComposite(file);
+                if (composite == null || !file.isValid()) continue;
+                Module module = fileIndex.getModuleForFile(file);
+                entries.add(new TabEntry(
+                        file,
+                        window,
+                        windowLabel,
+                        file.getPresentableName(),
+                        module != null ? module.getName() : null,
+                        directoryLabel(project, fileIndex, file),
+                        composite.isPreview(),
+                        composite.isPinned()));
+            }
         }
         return entries;
     }
@@ -61,29 +70,51 @@ public final class OpenTabs {
         return dir.getPresentableUrl();
     }
 
-    public static boolean isPreview(@NotNull Project project, @NotNull VirtualFile file) {
-        FileEditorComposite composite = FileEditorManager.getInstance(project).getComposite(file);
-        return composite != null && composite.isPreview();
-    }
-
-    /** The file currently shown in the preview tab, if any. */
-    public static @Nullable VirtualFile findPreviewFile(@NotNull Project project) {
-        for (VirtualFile file : FileEditorManager.getInstance(project).getOpenFiles()) {
-            if (isPreview(project, file)) return file;
+    /** The file currently shown in a preview tab, if any. */
+    public static @Nullable TabEntry findPreview(@NotNull Project project) {
+        for (TabEntry entry : collect(project)) {
+            if (entry.preview()) return entry;
         }
         return null;
     }
 
-    /** Turns the preview tab of {@code file} into a regular tab, as editing or double-clicking it would. */
-    public static void keepOpen(@NotNull Project project, @NotNull VirtualFile file) {
-        FileEditorComposite composite = FileEditorManager.getInstance(project).getComposite(file);
-        if (composite instanceof EditorComposite editorComposite && editorComposite.isPreview()) {
-            editorComposite.setPreview(false);
+    /** Turns the preview tab into a regular tab, as editing or double-clicking it would. */
+    public static void keepOpen(@NotNull TabEntry entry) {
+        EditorComposite composite = compositeOf(entry);
+        if (composite != null && composite.isPreview()) composite.setPreview(false);
+    }
+
+    /** Shows the tab in its editor window, optionally moving the focus to the editor. */
+    public static void select(@NotNull TabEntry entry, boolean focusEditor) {
+        if (!(entry.window() instanceof EditorWindow window) || !(entry.file() instanceof VirtualFile file)) return;
+        if (window.isDisposed() || !window.isFileOpen(file)) return;
+        window.setAsCurrentWindow(false);
+        window.setSelectedComposite(file, focusEditor);
+    }
+
+    public static void close(@NotNull TabEntry entry) {
+        if (entry.window() instanceof EditorWindow window && entry.file() instanceof VirtualFile file && !window.isDisposed()) {
+            window.closeFile(file);
         }
     }
 
-    public static @Nullable VirtualFile currentFile(@NotNull Project project) {
-        VirtualFile[] selected = FileEditorManager.getInstance(project).getSelectedFiles();
-        return selected.length > 0 ? selected[0] : null;
+    public static void setPinned(@NotNull TabEntry entry, boolean pinned) {
+        if (entry.window() instanceof EditorWindow window && entry.file() instanceof VirtualFile file
+                && !window.isDisposed() && window.isFileOpen(file)) {
+            window.setFilePinned(file, pinned);
+        }
+    }
+
+    public static @Nullable EditorComposite compositeOf(@NotNull TabEntry entry) {
+        if (entry.window() instanceof EditorWindow window && entry.file() instanceof VirtualFile file && !window.isDisposed()) {
+            return window.getComposite(file);
+        }
+        return null;
+    }
+
+    /** The current editor window and its selected file. */
+    public static boolean isCurrent(@NotNull Project project, @NotNull TabEntry entry) {
+        EditorWindow current = FileEditorManagerEx.getInstanceEx(project).getCurrentWindow();
+        return current != null && current == entry.window() && entry.file().equals(current.getSelectedFile());
     }
 }

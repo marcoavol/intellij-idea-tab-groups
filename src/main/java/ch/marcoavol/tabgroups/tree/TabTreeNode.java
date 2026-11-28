@@ -7,10 +7,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Node of the grouped tab tree: the root, a module or directory group, or a single tab. */
+/** Node of the grouped tab tree: the root, an editor window (split), a module or directory group, or a single tab. */
 public final class TabTreeNode {
 
-    public enum Kind { ROOT, MODULE, DIRECTORY, FILE }
+    public enum Kind { ROOT, WINDOW, MODULE, DIRECTORY, FILE }
 
     private final Kind kind;
     private final String label;
@@ -54,6 +54,18 @@ public final class TabTreeNode {
 
     List<TabTreeNode> mutableChildren() {
         return children;
+    }
+
+    /** All tabs below this node (or the tab itself), in tree order. */
+    public @NotNull List<TabEntry> getEntries() {
+        List<TabEntry> result = new ArrayList<>();
+        collectEntries(this, result);
+        return result;
+    }
+
+    private static void collectEntries(TabTreeNode node, List<TabEntry> result) {
+        if (node.entry != null) result.add(node.entry);
+        for (TabTreeNode child : node.children) collectEntries(child, result);
     }
 
     /** Number of tabs below this node. */

@@ -10,6 +10,7 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
 - Tool window **⋮** menu → **Use Tab Bar**: hides the tool window and shows the tab bar at the
   tool window's current position. The tab placement is IDE-wide, so the switch applies to all open projects.
   While the tab bar is used, the tool window is unavailable and has no sidebar button.
+  *Remove from Sidebar* in the same menu does the same as **Use Tab Bar**, so the tabs never disappear.
 - Tool window title → **Group By** → *Module* / *Package / Directory* (combinable, saved per project).
   Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
 - The tree follows the current editor. Single click shows a tab, double click or Enter opens it for good.

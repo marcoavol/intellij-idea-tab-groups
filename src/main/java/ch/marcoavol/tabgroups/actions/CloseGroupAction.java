@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-/** "Gruppe schliessen": closes all tabs of the selected module / directory / window group, except pinned ones. */
+/** "Close Group": closes all tabs of the selected module / directory / window group, except pinned ones. */
 public final class CloseGroupAction extends AnAction implements DumbAware {
 
     @Override

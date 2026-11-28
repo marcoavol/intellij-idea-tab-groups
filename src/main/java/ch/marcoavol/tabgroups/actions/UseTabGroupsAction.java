@@ -7,7 +7,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.project.DumbAware;
 import org.jetbrains.annotations.NotNull;
 
-/** "Tab-Gruppen verwenden" in the editor tabs' ⋮ menu: hides the tab bar and shows the tool window in its place. */
+/** "Use Tab Groups" in the editor tabs' ⋮ menu: hides the tab bar and shows the tool window in its place. */
 public final class UseTabGroupsAction extends AnAction implements DumbAware {
 
     @Override

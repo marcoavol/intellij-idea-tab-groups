@@ -106,7 +106,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                 return hoverOverAction;
             }
         }));
-        tree.getEmptyText().setText("Keine offenen Dateien");
+        tree.getEmptyText().setText("No open files");
         tree.addTreeExpansionListener(new ExpansionTracker());
         MouseHandler mouseHandler = new MouseHandler();
         tree.addMouseListener(mouseHandler);
@@ -386,9 +386,17 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         return bounds != null && bounds.contains(x, y) ? path : null;
     }
 
+    /** The row at the given height, regardless of the horizontal position, or -1. */
+    private int rowAtHeight(int y) {
+        int row = tree.getClosestRowForLocation(0, y);
+        Rectangle bounds = row >= 0 ? tree.getRowBounds(row) : null;
+        return bounds != null && y >= bounds.y && y < bounds.y + bounds.height ? row : -1;
+    }
+
     private boolean isOverActionIcon(@NotNull TreePath path, int x) {
         Rectangle bounds = tree.getPathBounds(path);
-        return bounds != null && x >= bounds.x + bounds.width - TabGroupsCellRenderer.ACTION_AREA_WIDTH;
+        return bounds != null && x >= bounds.x + bounds.width - TabGroupsCellRenderer.ACTION_AREA_WIDTH
+                && x < bounds.x + bounds.width;
     }
 
     private void setHover(int row, boolean overAction) {
@@ -449,11 +457,13 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
         @Override
         public void mouseMoved(MouseEvent e) {
-            TreePath path = rowPathAt(e.getX(), e.getY());
+            // Hover is tracked per row across the full width of the tree, so the × stays visible while moving to it.
+            int row = rowAtHeight(e.getY());
+            TreePath path = row >= 0 ? tree.getPathForRow(row) : null;
             if (path == null || TabGroupsCellRenderer.nodeOf(path.getLastPathComponent()) == null) {
                 setHover(-1, false);
             } else {
-                setHover(tree.getRowForPath(path), isOverActionIcon(path, e.getX()));
+                setHover(row, isOverActionIcon(path, e.getX()));
             }
         }
 

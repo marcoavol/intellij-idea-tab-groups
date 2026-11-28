@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * "Alle darüber / darunter schliessen": closes the unpinned tabs above or below the selected tab in the tree,
+ * "Close All Above / Below": closes the unpinned tabs above or below the selected tab in the tree,
  * only among the tabs of the same group (not in subgroups). Replaces the tab bar's "Close All to the Left/Right".
  */
 public abstract class CloseSiblingsAction extends AnAction implements DumbAware {

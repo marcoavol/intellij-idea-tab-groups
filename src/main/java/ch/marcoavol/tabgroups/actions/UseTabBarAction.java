@@ -7,7 +7,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.project.DumbAware;
 import org.jetbrains.annotations.NotNull;
 
-/** "Tab-Leiste verwenden" in the tool window's ⋮ menu: hides the tool window and shows the tab bar in its place. */
+/** "Use Tab Bar" in the tool window's ⋮ menu: hides the tool window and shows the tab bar in its place. */
 public final class UseTabBarAction extends AnAction implements DumbAware {
 
     @Override

@@ -9,6 +9,7 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
   windows cannot dock at the top).
 - Tool window **⋮** menu → **Use Tab Bar**: hides the tool window and shows the tab bar at the
   tool window's current position. The tab placement is IDE-wide, so the switch applies to all open projects.
+  While the tab bar is used, the tool window is unavailable and has no sidebar button.
 - Tool window title → **Group By** → *Module* / *Package / Directory* (combinable, saved per project).
   Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
 - The tree follows the current editor. Single click shows a tab, double click or Enter opens it for good.
@@ -16,7 +17,7 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
   in the ⋮ menu turns it into a regular tab.
 - Closing and pinning work like in the tab bar: middle click, the **×** shown on hover or *Delete* closes a tab;
   pinned tabs show a pin (click it to unpin) and come first in their group.
-- Right-clicking a tab opens the tab bar's own context menu (Close, Close Others, Close All, Pin, Split, …),
+- Right-clicking a tab opens the tab bar's own context menu for that tab without selecting it (Close, Close Others, Close All, Pin, Split, …),
   except that *Close All to the Left/Right* is replaced by **Close All Above/Below**, which follow the
   tree order and only close tabs of the same group.
 - Groups have an **×** on hover too; it, *Delete* and **Close Group** in their context menu close all

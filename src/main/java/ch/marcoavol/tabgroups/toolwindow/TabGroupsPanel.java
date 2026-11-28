@@ -5,6 +5,7 @@ import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
+import com.intellij.ide.DataManager;
 import com.intellij.ide.actions.CloseAction;
 import com.intellij.ide.ui.UISettingsListener;
 import com.intellij.openapi.Disposable;
@@ -14,6 +15,7 @@ import com.intellij.openapi.actionSystem.ActionPlaces;
 import com.intellij.openapi.actionSystem.ActionPopupMenu;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
+import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.DataSink;
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
 import com.intellij.openapi.application.ReadAction;
@@ -49,6 +51,7 @@ import javax.swing.event.TreeExpansionEvent;
 import javax.swing.event.TreeExpansionListener;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
+import javax.swing.tree.DefaultTreeSelectionModel;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
@@ -97,6 +100,17 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                     return;
                 }
             }
+            // Like in the tab bar, a right or middle click must not select the row: the context menu acts on the
+            // clicked node (see showPopup) and a middle click closes it.
+            if (e.getID() == MouseEvent.MOUSE_PRESSED && !SwingUtilities.isLeftMouseButton(e)) {
+                keepSelection = true;
+                try {
+                    super.processMouseEvent(e);
+                } finally {
+                    keepSelection = false;
+                }
+                return;
+            }
             super.processMouseEvent(e);
         }
     };
@@ -104,6 +118,10 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     /** Keys of group nodes the user collapsed; everything else is shown expanded. */
     private final Set<String> collapsedGroups = new HashSet<>();
     private boolean updating;
+    /** Set while a right or middle mouse press is processed, so that it does not change the selection. */
+    private boolean keepSelection;
+    /** The node a context menu is being created for; it is the target of the menu's actions instead of the selection. */
+    private @Nullable TreePath popupPath;
     /** Tree key of the current editor tab at the last refresh; the selection follows it only when it changes. */
     private @Nullable String lastCurrentTabKey;
     private int hoveredRow = -1;
@@ -115,6 +133,17 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
         tree.setRootVisible(false);
         tree.setShowsRootHandles(true);
+        tree.setSelectionModel(new DefaultTreeSelectionModel() {
+            @Override
+            public void setSelectionPaths(TreePath[] paths) {
+                if (!keepSelection) super.setSelectionPaths(paths);
+            }
+
+            @Override
+            public void addSelectionPaths(TreePath[] paths) {
+                if (!keepSelection) super.addSelectionPaths(paths);
+            }
+        });
         tree.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
         tree.setCellRenderer(new TabGroupsCellRenderer(project, new TabGroupsCellRenderer.HoverState() {
             @Override
@@ -300,8 +329,13 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         return tabNode != null ? tabNode.getEntry() : null;
     }
 
+    /** The node actions apply to: the one a context menu is opened for, otherwise the selected one. */
+    private @Nullable TreePath targetPath() {
+        return popupPath != null ? popupPath : tree.getSelectionPath();
+    }
+
     private @Nullable TabTreeNode selectedNode() {
-        TreePath path = tree.getSelectionPath();
+        TreePath path = targetPath();
         return path != null ? TabGroupsCellRenderer.nodeOf(path.getLastPathComponent()) : null;
     }
 
@@ -339,7 +373,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
     /** The tabs (not subgroups) of the selected tab's parent node, in tree order. */
     private @NotNull List<TabEntry> selectedTabSiblings() {
-        TreePath path = tree.getSelectionPath();
+        TreePath path = targetPath();
         TreePath parent = path != null ? path.getParentPath() : null;
         TabTreeNode parentNode = parent != null ? TabGroupsCellRenderer.nodeOf(parent.getLastPathComponent()) : null;
         if (parentNode == null) return List.of();
@@ -376,13 +410,13 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     }
 
     /**
-     * Shows the editor tab bar's own context menu for a tab (see {@link TabPopupGroup}), after selecting that tab
-     * in its window like a right-click in the tab bar does. Group nodes get "Close Group".
+     * Shows the editor tab bar's own context menu for a tab (see {@link TabPopupGroup}); group nodes get
+     * "Close Group". Like in the tab bar, neither the selection nor the current tab changes: the menu's data context
+     * is taken for the clicked node.
      */
     private void showPopup(Component component, int x, int y) {
         TreePath path = rowPathAt(x, y);
         if (path == null) return;
-        tree.setSelectionPath(path);
         TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
         if (node == null) return;
 
@@ -390,7 +424,6 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         AnAction group;
         String place;
         if (node.getEntry() != null) {
-            OpenTabs.select(node.getEntry(), false);
             group = TabPopupGroup.forTabBarMenu();
             place = ActionPlaces.EDITOR_TAB_POPUP;
         } else {
@@ -399,8 +432,17 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         }
         if (!(group instanceof ActionGroup actionGroup)) return;
 
+        // The data context is a snapshot of uiDataSnapshot, taken while popupPath points to the clicked node.
+        DataContext dataContext;
+        popupPath = path;
+        try {
+            dataContext = DataManager.getInstance().getDataContext(tree);
+        } finally {
+            popupPath = null;
+        }
         ActionPopupMenu popupMenu = actionManager.createActionPopupMenu(place, actionGroup);
         popupMenu.setTargetComponent(tree);
+        popupMenu.setDataContext(() -> dataContext);
         popupMenu.getComponent().show(component, x, y);
         // Pin, split, move etc. send no event the tree listens to; refresh once the menu has done its work.
         popupMenu.getComponent().addPopupMenuListener(new javax.swing.event.PopupMenuListener() {

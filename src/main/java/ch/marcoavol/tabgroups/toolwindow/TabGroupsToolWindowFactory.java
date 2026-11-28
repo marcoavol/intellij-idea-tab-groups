@@ -4,16 +4,13 @@ import ch.marcoavol.tabgroups.view.ViewSwitcher;
 import com.intellij.openapi.actionSystem.ActionGroup;
 import com.intellij.openapi.actionSystem.ActionManager;
 import com.intellij.openapi.actionSystem.AnAction;
-import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.wm.ToolWindow;
 import com.intellij.openapi.wm.ToolWindowFactory;
 import com.intellij.openapi.wm.ToolWindowManager;
-import com.intellij.openapi.wm.ex.ToolWindowManagerListener;
 import com.intellij.ui.content.Content;
 import com.intellij.ui.content.ContentFactory;
-import com.intellij.util.messages.MessageBusConnection;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -24,37 +21,27 @@ public final class TabGroupsToolWindowFactory implements ToolWindowFactory, Dumb
     public static final String ID = "TabGroups";
 
     /**
+     * Switching happens only through the ⋮ menus, so the tool window has no sidebar button of its own: it is only
+     * available while the tab bar is hidden (see {@link ViewSwitcher}). An unavailable tool window has no button and
+     * is not restored on project open.
+     */
+    @Override
+    public boolean shouldBeAvailable(@NotNull Project project) {
+        return ViewSwitcher.isTabBarHidden();
+    }
+
+    /**
      * On project open, the IDE restores the tool window's visibility per project, while the tab placement is an
-     * IDE-wide setting that reflects the last switch, so the tab placement wins: the tool window is shown exactly
-     * when the tab bar is hidden.
-     * <p>
-     * {@code init} runs while the restored state is being applied: {@link ToolWindow#isVisible()} already returns
-     * the restored value, but the tool window is only shown after {@code init}, in a separate task that runs after
-     * anything queued here. A restored visible tool window is therefore hidden once it has actually been shown.
+     * IDE-wide setting that reflects the last switch, so the tab placement wins: if the tab bar is hidden, the tool
+     * window is shown even if it was hidden in this project. ({@link ToolWindow#isVisible()} returns the restored
+     * value here; a restored visible tool window is shown by the IDE after {@code init}.)
      */
     @Override
     public void init(@NotNull ToolWindow toolWindow) {
-        Project project = toolWindow.getProject();
-        boolean restoredVisible = toolWindow.isVisible();
-        boolean tabBarHidden = ViewSwitcher.isTabBarHidden();
-
-        if (restoredVisible && !tabBarHidden) {
-            MessageBusConnection connection = project.getMessageBus().connect(toolWindow.getDisposable());
-            connection.subscribe(ToolWindowManagerListener.TOPIC, new ToolWindowManagerListener() {
-                @Override
-                public void toolWindowShown(@NotNull ToolWindow shown) {
-                    if (!ID.equals(shown.getId())) return;
-                    connection.disconnect();
-                    ApplicationManager.getApplication().invokeLater(() -> {
-                        if (!shown.isDisposed() && !ViewSwitcher.isTabBarHidden()) shown.hide(null);
-                    });
-                }
-            });
-        } else if (!restoredVisible && tabBarHidden) {
-            ToolWindowManager.getInstance(project).invokeLater(() -> {
-                if (!toolWindow.isDisposed() && ViewSwitcher.isTabBarHidden()) toolWindow.show(null);
-            });
-        }
+        if (!ViewSwitcher.isTabBarHidden() || toolWindow.isVisible()) return;
+        ToolWindowManager.getInstance(toolWindow.getProject()).invokeLater(() -> {
+            if (!toolWindow.isDisposed() && ViewSwitcher.isTabBarHidden()) toolWindow.show(null);
+        });
     }
 
     @Override

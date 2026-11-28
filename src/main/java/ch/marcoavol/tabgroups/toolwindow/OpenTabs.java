@@ -49,7 +49,7 @@ public final class OpenTabs {
                         windowLabel,
                         file.getPresentableName(),
                         module != null ? module.getName() : null,
-                        scratchRoot != null ? scratchDirectoryLabel(scratchRoot, file)
+                        scratchRoot != null ? scratchDirectoryLabel(project, scratchRoot, file)
                                             : directoryLabel(project, fileIndex, file),
                         composite.isPreview(),
                         composite.isPinned(),
@@ -67,16 +67,22 @@ public final class OpenTabs {
 
     /**
      * Directory label of a scratch file, as the Project view's "Scratches and Consoles" shows it: the root (e.g.
-     * "Scratches" or "Extensions") followed by the folders below it, e.g. {@code Extensions/Database Tools and SQL/data}.
+     * "Scratches" or "Extensions") followed by the folders below it, each under the name the root gives it (e.g. the
+     * plugin name "Database Tools and SQL" for the folder {@code com.intellij.database}).
      */
-    static @NotNull String scratchDirectoryLabel(@NotNull RootType rootType, @NotNull VirtualFile file) {
-        String rootName = rootType.isHidden() ? null : rootType.getDisplayName();
+    static @NotNull String scratchDirectoryLabel(@NotNull Project project, @NotNull RootType rootType,
+                                                 @NotNull VirtualFile file) {
+        List<String> names = new ArrayList<>();
         VirtualFile root = ScratchFileService.getInstance().getVirtualFile(rootType);
         VirtualFile dir = file.getParent();
-        String path = root != null && dir != null ? VfsUtilCore.getRelativePath(dir, root, '/') : null;
-        if (path == null) return rootName != null ? rootName : "";
-        if (rootName == null) return path;
-        return path.isEmpty() ? rootName : rootName + "/" + path;
+        if (root != null && dir != null && VfsUtilCore.isAncestor(root, dir, false)) {
+            for (; !dir.equals(root); dir = dir.getParent()) {
+                String name = rootType.substituteName(project, dir);
+                names.add(0, name != null && !name.isEmpty() ? name : dir.getName());
+            }
+        }
+        if (!rootType.isHidden()) names.add(0, rootType.getDisplayName());
+        return String.join("/", names);
     }
 
     /**

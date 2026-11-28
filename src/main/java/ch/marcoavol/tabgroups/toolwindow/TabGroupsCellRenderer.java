@@ -235,9 +235,13 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         renderer.append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
     }
 
-    /** A module of the project, or "External Libraries" with the library icon of the Project view. */
+    /** A module of the project, or an area such as "External Libraries" with its icon in the Project view. */
     private static void renderModuleGroup(ColoredTreeCellRenderer renderer, TabTreeNode node) {
-        renderGroup(renderer, node, TabTreeBuilder.isExternal(node) ? AllIcons.Nodes.PpLibFolder : AllIcons.Nodes.Module);
+        String area = TabTreeBuilder.areaOf(node);
+        Icon icon = TabTreeBuilder.EXTERNAL_LIBRARIES.equals(area) ? AllIcons.Nodes.PpLibFolder
+                : TabTreeBuilder.SCRATCHES_AND_CONSOLES.equals(area) ? AllIcons.Scope.Scratches
+                : AllIcons.Nodes.Module;
+        renderGroup(renderer, node, icon);
     }
 
     /**

@@ -2,6 +2,7 @@ package ch.marcoavol.tabgroups.tree;
 
 import ch.marcoavol.tabgroups.settings.GroupingRule;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -14,36 +15,50 @@ import java.util.Set;
  * The window level exists only with split editors; module and directory levels only if their
  * {@link GroupingRule} is enabled (like "Group By" in the Changes view). Pinned groups come first among the groups
  * and pinned tabs first among the tabs of their parent.
- * Tabs from external libraries and SDKs form one module group, "External Libraries", as in the Project view. On every
- * level, groups and tabs from external libraries come last, after "&lt;no module&gt;".
+ * Files outside the modules are grouped like the top-level nodes of the Project view: "External Libraries" and
+ * "Scratches and Consoles" (see {@link TabEntry#area()}); what the Project view does not show goes to
+ * "&lt;no module&gt;". On every level, the project's groups and tabs come first, then those of these areas, and those of
+ * no module last.
  */
 public final class TabTreeBuilder {
 
     /** Label of the group for files that belong to no module. */
     public static final String NO_MODULE = "<no module>";
-    /** Label of the module group for files from external libraries and SDKs, as in the Project view. */
+    /** Area (and module group) of files from external libraries and SDKs, as in the Project view. */
     public static final String EXTERNAL_LIBRARIES = "External Libraries";
+    /** Area (and module group) of scratch files, consoles and IDE extensions, as in the Project view. */
+    public static final String SCRATCHES_AND_CONSOLES = "Scratches and Consoles";
 
     private static final Comparator<TabTreeNode> ORDER = Comparator
             .comparing((TabTreeNode node) -> node.getKind() == TabTreeNode.Kind.FILE)   // groups before files
             .thenComparing((TabTreeNode node) -> !node.isPinnedTabOrGroup())            // pinned groups / tabs first
-            .thenComparingInt(TabTreeBuilder::rank)                                     // "<no module>", then external
+            .thenComparingInt(TabTreeBuilder::rank)                                     // areas, then no module
             .thenComparing(TabTreeNode::getLabel, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(TabTreeNode::getLabel);
 
     private TabTreeBuilder() {
     }
 
-    /** 0 for project groups and tabs, 1 for "&lt;no module&gt;", 2 for external groups and tabs. */
+    /**
+     * 0 for groups and tabs of the project's modules (or mixed groups), 1 for those of an area such as
+     * "External Libraries", 2 for groups of no module. Tabs of no module keep their alphabetical place, so that a
+     * list without groups stays sorted by name.
+     */
     private static int rank(TabTreeNode node) {
-        if (isExternal(node)) return 2;
-        return node.getKind() == TabTreeNode.Kind.MODULE && node.getLabel().equals(NO_MODULE) ? 1 : 0;
+        if (areaOf(node) != null) return 1;
+        if (node.getKind() == TabTreeNode.Kind.FILE) return 0;
+        List<TabEntry> entries = node.getEntries();
+        boolean noModule = !entries.isEmpty()
+                && entries.stream().allMatch(entry -> entry.area() == null && entry.module() == null);
+        return noModule ? 2 : 0;
     }
 
-    /** Whether a group or tab holds only tabs from external libraries or SDKs. */
-    public static boolean isExternal(@NotNull TabTreeNode node) {
+    /** The area (e.g. "External Libraries") that all tabs of a group or the tab belong to, or {@code null}. */
+    public static @Nullable String areaOf(@NotNull TabTreeNode node) {
         List<TabEntry> entries = node.getEntries();
-        return !entries.isEmpty() && entries.stream().allMatch(entry -> entry.library() != null);
+        if (entries.isEmpty()) return null;
+        String area = entries.get(0).area();
+        return area != null && entries.stream().allMatch(entry -> area.equals(entry.area())) ? area : null;
     }
 
     public static @NotNull TabTreeNode build(@NotNull List<TabEntry> entries, @NotNull Set<GroupingRule> rules) {
@@ -69,15 +84,16 @@ public final class TabTreeBuilder {
                 window = "w:" + entry.windowLabel();
                 parent = groupFor(groups, window, parent, TabTreeNode.Kind.WINDOW, entry.windowLabel(), null, pinnedGroups);
             }
-            // External groups get their own keys, so they never merge with a module or package of the project.
-            boolean external = entry.library() != null;
+            // Areas get their own keys, so their groups never merge with a module or package of the project.
+            String area = entry.area();
             if (byModule) {
-                String module = external ? EXTERNAL_LIBRARIES : entry.module() != null ? entry.module() : NO_MODULE;
-                pinKey = pinKey + (external ? "|l:" : "|m:") + module;
+                String module = area != null ? area : entry.module() != null ? entry.module() : NO_MODULE;
+                pinKey = pinKey + (area != null ? "|a:" : "|m:") + module;
                 parent = groupFor(groups, window + pinKey, parent, TabTreeNode.Kind.MODULE, module, pinKey, pinnedGroups);
             }
             if (byDirectory && !entry.directory().isEmpty()) {
-                pinKey = pinKey + (external ? "|x:" : "|d:") + entry.directory();
+                if (area != null && !byModule) pinKey = pinKey + "|a:" + area;
+                pinKey = pinKey + "|d:" + entry.directory();
                 parent = groupFor(groups, window + pinKey, parent, TabTreeNode.Kind.DIRECTORY, entry.directory(), pinKey,
                         pinnedGroups);
             }

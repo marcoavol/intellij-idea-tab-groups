@@ -1,6 +1,9 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
+import com.intellij.ide.scratch.RootType;
+import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
@@ -8,7 +11,6 @@ import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectUtil;
 import com.intellij.openapi.roots.LibraryOrSdkOrderEntry;
-import com.intellij.openapi.roots.OrderEntry;
 import com.intellij.openapi.roots.ProjectFileIndex;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -36,30 +38,45 @@ public final class OpenTabs {
                 EditorComposite composite = window.getComposite(file);
                 if (composite == null || !file.isValid()) continue;
                 Module module = fileIndex.getModuleForFile(file);
-                LibraryOrSdkOrderEntry libraryEntry = module == null ? libraryEntryOf(fileIndex, file) : null;
+                RootType scratchRoot = module == null ? ScratchFileService.findRootType(file) : null;
+                String area = module != null ? null
+                        : scratchRoot != null ? TabTreeBuilder.SCRATCHES_AND_CONSOLES
+                        : isInLibrary(fileIndex, file) ? TabTreeBuilder.EXTERNAL_LIBRARIES
+                        : null;
                 entries.add(new TabEntry(
                         file,
                         window,
                         windowLabel,
                         file.getPresentableName(),
                         module != null ? module.getName() : null,
-                        directoryLabel(project, fileIndex, file),
+                        scratchRoot != null ? scratchDirectoryLabel(scratchRoot, file)
+                                            : directoryLabel(project, fileIndex, file),
                         composite.isPreview(),
                         composite.isPinned(),
-                        libraryEntry != null ? libraryEntry.getPresentableName() : null));
+                        area));
             }
         }
         return entries;
     }
 
-    /** The library or SDK (as listed under "External Libraries") that contains the file, if any. */
-    private static @Nullable LibraryOrSdkOrderEntry libraryEntryOf(@NotNull ProjectFileIndex fileIndex,
-                                                                   @NotNull VirtualFile file) {
-        if (!fileIndex.isInLibrary(file)) return null;
-        for (OrderEntry entry : fileIndex.getOrderEntriesForFile(file)) {
-            if (entry instanceof LibraryOrSdkOrderEntry libraryEntry) return libraryEntry;
-        }
-        return null;
+    /** Whether the file belongs to a library or SDK, i.e. is listed under "External Libraries" in the Project view. */
+    private static boolean isInLibrary(@NotNull ProjectFileIndex fileIndex, @NotNull VirtualFile file) {
+        if (!fileIndex.isInLibrary(file)) return false;
+        return fileIndex.getOrderEntriesForFile(file).stream().anyMatch(LibraryOrSdkOrderEntry.class::isInstance);
+    }
+
+    /**
+     * Directory label of a scratch file, as the Project view's "Scratches and Consoles" shows it: the root (e.g.
+     * "Scratches" or "Extensions") followed by the folders below it, e.g. {@code Extensions/Database Tools and SQL/data}.
+     */
+    static @NotNull String scratchDirectoryLabel(@NotNull RootType rootType, @NotNull VirtualFile file) {
+        String rootName = rootType.isHidden() ? null : rootType.getDisplayName();
+        VirtualFile root = ScratchFileService.getInstance().getVirtualFile(rootType);
+        VirtualFile dir = file.getParent();
+        String path = root != null && dir != null ? VfsUtilCore.getRelativePath(dir, root, '/') : null;
+        if (path == null) return rootName != null ? rootName : "";
+        if (rootName == null) return path;
+        return path.isEmpty() ? rootName : rootName + "/" + path;
     }
 
     /**

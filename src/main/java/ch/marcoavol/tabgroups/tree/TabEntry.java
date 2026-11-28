@@ -11,13 +11,13 @@ import org.jetbrains.annotations.Nullable;
  * @param window      the editor window (split) that shows the tab (an {@code EditorWindow} in the IDE)
  * @param windowLabel label of the editor window, or {@code null} when there is only one window (no window level)
  * @param name        the label shown in the tree
- * @param module      module name, or {@code null} if the file belongs to no module (always {@code null} for files
- *                    from external libraries, which are grouped under "External Libraries")
+ * @param module      module name, or {@code null} if the file belongs to no module
  * @param directory   package / directory label relative to its root, or empty if the file sits directly in the root
  * @param preview     whether the tab is currently the preview tab
  * @param pinned      whether the tab is pinned
- * @param library     for files from an external library or SDK the name the Project view shows for it
- *                    (e.g. {@code < 18 >} or {@code Maven: org.slf4j:slf4j-api:2.0.9}), {@code null} otherwise
+ * @param area        for files outside the modules, the top-level node of the Project view that shows them
+ *                    ({@link TabTreeBuilder#EXTERNAL_LIBRARIES} or {@link TabTreeBuilder#SCRATCHES_AND_CONSOLES});
+ *                    {@code null} for module files and for files the Project view does not show
  */
 public record TabEntry(@NotNull Object file,
                        @Nullable Object window,
@@ -27,9 +27,9 @@ public record TabEntry(@NotNull Object file,
                        @NotNull String directory,
                        boolean preview,
                        boolean pinned,
-                       @Nullable String library) {
+                       @Nullable String area) {
 
-    /** A tab of a project file (not from an external library). */
+    /** A tab of a module file or of a file the Project view does not show. */
     public TabEntry(@NotNull Object file, @Nullable Object window, @Nullable String windowLabel, @NotNull String name,
                     @Nullable String module, @NotNull String directory, boolean preview, boolean pinned) {
         this(file, window, windowLabel, name, module, directory, preview, pinned, null);

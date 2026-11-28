@@ -13,8 +13,10 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
   *Remove from Sidebar* in the same menu does the same as **Use Tab Bar**, so the tabs never disappear.
 - Tool window title → **Group By** → *Module* / *Package / Directory* (combinable, saved per project).
   Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
-  Files from external libraries and the JDK are grouped under **External Libraries**, as in the Project view.
-  External groups and tabs always come last, also when grouping by package / directory only.
+  Files outside the modules are grouped like in the Project view: **External Libraries** (libraries and the JDK)
+  and **Scratches and Consoles** (with the folders shown there, e.g. *Extensions/Database Tools and SQL/data*).
+  Only files the Project view does not show go to *&lt;no module&gt;*. On every level, also when grouping by
+  package / directory only, the project's groups come first, then these areas, and *&lt;no module&gt;* last.
 - Rows get the same background colours as the editor tabs, from the same source: the File Colors settings
   (Settings → Appearance & Behavior → File Colors, with *Use in Editor Tabs* on), e.g. green for *Tests* and
   yellow for *Non-Project Files* in the shades of the current theme, plus colours from other plugins.

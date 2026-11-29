@@ -21,6 +21,7 @@ import com.intellij.openapi.roots.ProjectFileIndex;
 import com.intellij.openapi.util.io.FileUtilRt;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.ui.tabs.TabInfo;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -194,6 +195,17 @@ public final class OpenTabs {
     public static @Nullable EditorComposite compositeOf(@NotNull TabEntry entry) {
         if (entry.window() instanceof EditorWindow window && entry.file() instanceof VirtualFile file && !window.isDisposed()) {
             return window.getComposite(file);
+        }
+        return null;
+    }
+
+    /**
+     * The tab of the entry in its editor window's tab bar. The tab bar keeps its tabs while it is hidden (tab
+     * placement <i>None</i>), and the IDE still updates them.
+     */
+    public static @Nullable TabInfo tabInfoOf(@NotNull TabEntry entry) {
+        if (entry.window() instanceof EditorWindow window && entry.file() instanceof VirtualFile file && !window.isDisposed()) {
+            return window.getTabbedPane().getTabs().findInfo(file);
         }
         return null;
     }

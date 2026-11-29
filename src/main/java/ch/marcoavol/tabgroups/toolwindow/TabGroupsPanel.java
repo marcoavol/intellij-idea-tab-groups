@@ -48,6 +48,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ModuleRootEvent;
 import com.intellij.openapi.roots.ModuleRootListener;
 import com.intellij.openapi.ui.SimpleToolWindowPanel;
+import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.vcs.FileStatusListener;
 import com.intellij.openapi.vcs.FileStatusManager;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -173,6 +174,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private final TabGroupsCellRenderer renderer;
     private final Alarm refreshAlarm = new Alarm(this);
     private final PinCleanup pinCleanup = new PinCleanup();
+    /** Refreshes when a preview tab is kept open outside the tree, which sends no event (see PreviewTabWatcher). */
+    private final PreviewTabWatcher previewTabWatcher = new PreviewTabWatcher(() -> scheduleRefresh(0));
     /** Keys of group nodes the user collapsed; everything else is shown expanded. */
     private final Set<String> collapsedGroups = new HashSet<>();
     private boolean updating;
@@ -253,6 +256,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
         });
 
+        Disposer.register(this, previewTabWatcher);
         subscribe();
         refresh();
     }
@@ -441,6 +445,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         openFiles = files;
         openPaths = paths;
         hasPreview = entries.stream().anyMatch(TabEntry::preview);
+        previewTabWatcher.watch(entries);
     }
 
     /**

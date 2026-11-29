@@ -5,6 +5,13 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.6]
+
+### Fixed
+
+- A preview tab that was kept open outside the tool window, e.g. by a double click in the Project view, stayed in
+  italics in the tool window until another tab was opened. It is now shown as a regular tab right away.
+
 ## [1.0.5]
 
 ### Fixed

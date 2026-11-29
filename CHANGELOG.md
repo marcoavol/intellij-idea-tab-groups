@@ -5,6 +5,13 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.5]
+
+### Fixed
+
+- Choosing a tab placement other than "None" in *Configure Editor Tabs* while the Tab Groups tool window was used
+  showed the tab bar and the tool window together. The tool window is now hidden then, like with *Use Tab Bar*.
+
 ## [1.0.4]
 
 ### Changed

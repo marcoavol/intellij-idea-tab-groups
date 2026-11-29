@@ -24,8 +24,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test
         run: ./gradlew test --continue
-      - name: Build plugin ZIP
-        run: ./gradlew buildPlugin
+      - name: Build plugin ZIP and updatePlugins.xml
+        run: |
+          ./gradlew buildPlugin updatePluginsXml
+          cat build/distributions/updatePlugins.xml
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -36,7 +38,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: plugin
-          path: build/distributions/*.zip
+          path: |
+            build/distributions/*.zip
+            build/distributions/updatePlugins.xml
 
   verify:
     name: Plugin Verifier

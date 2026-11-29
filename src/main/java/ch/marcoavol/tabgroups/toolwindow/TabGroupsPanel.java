@@ -242,7 +242,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                TreeUtil.invalidateCacheAndRepaint(tree);
+                TreeUtil.invalidateCacheAndRepaint(tree.getUI());
             }
         });
         setContent(scrollPane);

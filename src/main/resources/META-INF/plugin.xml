@@ -4,9 +4,19 @@
     <name>Tab Groups</name>
     <vendor url="https://github.com/marcoavol">marcoavol</vendor>
     <description><![CDATA[
-        <p>Groups open editor tabs by module and package/directory, similar to the
-        <i>Group By</i> options of the TODO and Commit/Changes tool windows.</p>
-        <p>Language-agnostic: works for any file type the IDE can open.</p>
+        <p>Shows the open editor tabs as a tree in a <b>Tab Groups</b> tool window, grouped by <b>module</b> and
+        <b>package/directory</b>, similar to the <i>Group By</i> options of the TODO and Commit/Changes tool windows.
+        Language-agnostic: works for any file type the IDE can open.</p>
+        <ul>
+            <li>Switch with <i>Use Tab Groups</i> in the editor tabs' &#8942; menu and back with <i>Use Tab Bar</i> in
+            the tool window's &#8942; menu.</li>
+            <li>Nested packages and directories, or a flat level with <i>Flatten View</i>. Library and scratch files
+            are grouped like in the Project view, split editors get a node each.</li>
+            <li>Close and pin like in the tab bar: close or pin whole groups, close groups above or below,
+            and the tab bar's own context menu for tabs.</li>
+            <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting.</li>
+        </ul>
+        <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

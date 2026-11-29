@@ -1,6 +1,8 @@
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.models.ProductRelease
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
 
 plugins {
     id("java")
@@ -62,8 +64,64 @@ intellijPlatform {
     }
 }
 
+val githubRepositoryUrl = "https://github.com/marcoavol/intellij-idea-tab-groups"
+
 // https://github.com/JetBrains/gradle-changelog-plugin
 changelog {
     groups.empty()
-    repositoryUrl = "https://github.com/marcoavol/intellij-idea-tab-groups"
+    repositoryUrl = githubRepositoryUrl
+}
+
+tasks {
+    // A file name without spaces, so the GitHub release asset keeps its name and URL.
+    buildPlugin {
+        archiveBaseName = "tab-groups"
+    }
+
+    // Custom plugin repository for the GitHub releases: the IDE reads this file to find the plugin and its updates.
+    // Generated from the patched plugin.xml, so ID, version, compatibility and texts always match the plugin.
+    // https://plugins.jetbrains.com/docs/intellij/custom-plugin-repository.html
+    register("updatePluginsXml") {
+        group = "intellij platform"
+        description = "Writes updatePlugins.xml for the GitHub release next to the plugin ZIP."
+        val pluginXml = patchPluginXml.flatMap { it.outputFile }
+        val zipName = buildPlugin.flatMap { it.archiveFileName }
+        val releaseVersion = providers.gradleProperty("pluginVersion")
+        val releaseUrl = githubRepositoryUrl
+        val output = layout.buildDirectory.file("distributions/updatePlugins.xml")
+        inputs.file(pluginXml)
+        inputs.property("zipName", zipName)
+        inputs.property("version", releaseVersion)
+        outputs.file(output)
+        doLast {
+            val root = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(pluginXml.get().asFile).documentElement
+            fun child(tag: String) = (0 until root.childNodes.length).map { root.childNodes.item(it) }
+                .filterIsInstance<Element>().firstOrNull { it.tagName == tag }
+            fun attr(value: String) = value.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
+            fun cdata(value: String?) = "<![CDATA[" + (value ?: "").trim() + "]]>"
+
+            val id = child("id")!!.textContent.trim()
+            val version = child("version")!!.textContent.trim()
+            check(version == releaseVersion.get()) { "plugin.xml has version $version, expected ${releaseVersion.get()}" }
+            val ideaVersion = child("idea-version")!!
+            val untilBuild = ideaVersion.getAttribute("until-build")
+            val untilAttribute = if (untilBuild.isEmpty()) "" else " until-build=\"${attr(untilBuild)}\""
+            val url = "$releaseUrl/releases/download/v$version/${zipName.get()}"
+
+            output.get().asFile.writeText(
+                """
+                |<?xml version="1.0" encoding="UTF-8"?>
+                |<plugins>
+                |    <plugin id="${attr(id)}" url="${attr(url)}" version="${attr(version)}">
+                |        <idea-version since-build="${attr(ideaVersion.getAttribute("since-build"))}"$untilAttribute/>
+                |        <name>${attr(child("name")!!.textContent.trim())}</name>
+                |        <description>${cdata(child("description")?.textContent)}</description>
+                |        <change-notes>${cdata(child("change-notes")?.textContent)}</change-notes>
+                |    </plugin>
+                |</plugins>
+                |""".trimMargin()
+            )
+        }
+    }
 }

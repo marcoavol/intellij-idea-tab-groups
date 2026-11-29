@@ -7,6 +7,7 @@ import com.intellij.openapi.project.ProjectManager;
 import com.intellij.openapi.wm.ToolWindow;
 import com.intellij.openapi.wm.ToolWindowAnchor;
 import com.intellij.openapi.wm.ToolWindowManager;
+import com.intellij.ui.content.ContentManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -76,11 +77,14 @@ public final class ViewSwitcher {
         }
     }
 
-    /** Whether the tool window is still in use in any open project. */
+    /** Whether the tool window is still in use in any open project: available, or with its tree. */
     public static boolean isToolWindowInUse() {
         for (Project openProject : ProjectManager.getInstance().getOpenProjects()) {
             ToolWindow toolWindow = toolWindow(openProject);
-            if (toolWindow != null && toolWindow.isAvailable()) return true;
+            if (toolWindow == null) continue;
+            if (toolWindow.isAvailable()) return true;
+            ContentManager contentManager = toolWindow.getContentManagerIfCreated();
+            if (contentManager != null && contentManager.getContentCount() > 0) return true;
         }
         return false;
     }

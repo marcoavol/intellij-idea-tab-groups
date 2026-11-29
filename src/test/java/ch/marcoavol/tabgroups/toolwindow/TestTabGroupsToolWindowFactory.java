@@ -87,24 +87,24 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
         assertFalse(Disposer.isDisposed(panel));
     }
 
-    /** Showing the tab bar in Configure Editor Tabs hides the tool window and disposes the tree. */
-    public void testShowingTheTabBarInTheSettingsHidesTheToolWindow() {
+    /**
+     * Showing the tab bar in Configure Editor Tabs disposes the tree, like "Use Tab Bar". The tool window of light
+     * tests is never available, so this checks the tree.
+     */
+    public void testShowingTheTabBarInTheSettingsDisposesTheTree() {
         TabGroupsPanel panel = openWithTabGroups();
-        toolWindow.setAvailable(true);
         UISettings.getInstance().setEditorTabPlacement(SwingConstants.TOP);
         new TabPlacementListener().uiSettingsChanged(UISettings.getInstance());
-        assertFalse(toolWindow.isAvailable());
         assertEquals(0, toolWindow.getContentManager().getContentCount());
         assertTrue(Disposer.isDisposed(panel));
         assertEquals(SwingConstants.TOP, UISettings.getInstance().getEditorTabPlacement());
     }
 
-    /** With the tab bar hidden, settings changes leave the tool window alone. */
-    public void testOtherSettingsChangesKeepTheToolWindow() {
+    /** With the tab bar hidden, settings changes keep the tree. */
+    public void testOtherSettingsChangesKeepTheTree() {
         TabGroupsPanel panel = openWithTabGroups();
-        toolWindow.setAvailable(true);
         new TabPlacementListener().uiSettingsChanged(UISettings.getInstance());
-        assertTrue(toolWindow.isAvailable());
         assertSame(panel, panel());
+        assertFalse(Disposer.isDisposed(panel));
     }
 }

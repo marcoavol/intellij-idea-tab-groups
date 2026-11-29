@@ -3,6 +3,7 @@ package ch.marcoavol.tabgroups;
 import ch.marcoavol.tabgroups.settings.GroupingRule;
 import ch.marcoavol.tabgroups.tree.Area;
 import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.TabOrder;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import junit.framework.TestCase;
@@ -307,6 +308,41 @@ public class TestTabTreeBuilder extends TestCase {
         TabTreeNode grouped = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.PACKAGE));
         assertEquals("[src]", labels(grouped));
         assertEquals("[a, b]", labels(grouped.getChildren().get(0)));
+    }
+
+    public void testWithoutAlphabeticalSortTabsKeepTabBarOrderButGroupsAreSortedByName() {
+        TabOrder tabBarOrder = new TabOrder(false, true);
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE), Set.of(), tabBarOrder);
+        assertEquals("[app, lib, " + TabTreeBuilder.NO_MODULE + "]", labels(root));
+        assertEquals("[Zeta.java, Alpha.java, Main.kt, build.gradle.kts]", labels(root.getChildren().get(0)));
+
+        TabTreeNode byPackage = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.PACKAGE, GroupingRule.FLATTEN),
+                Set.of(), tabBarOrder);
+        assertEquals("[com.example, com.example.ui, tools, docs, build.gradle.kts]", labels(byPackage));
+        assertEquals("[Zeta.java, Alpha.java]", labels(byPackage.getChildren().get(1)));
+    }
+
+    public void testWithoutAlphabeticalSortTheFlatListKeepsTabBarOrder() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.noneOf(GroupingRule.class), Set.of(),
+                new TabOrder(false, true));
+        assertEquals("[Zeta.java, Alpha.java, Main.kt, build.gradle.kts, Util.py, notes.md]", labels(root));
+    }
+
+    public void testPinnedTabsComeFirstOnlyIfKeptOnTheLeft() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("b", null, null, "B.java", "m", "", false, false),
+                new TabEntry("z", null, null, "Z.java", "m", "", false, true),
+                new TabEntry("a", null, null, "A.java", "m", "", false, false));
+        Set<GroupingRule> none = EnumSet.noneOf(GroupingRule.class);
+        assertEquals("[A.java, B.java, Z.java]", labels(TabTreeBuilder.build(tabs, none, Set.of(), new TabOrder(true, false))));
+        assertEquals("[Z.java, B.java, A.java]", labels(TabTreeBuilder.build(tabs, none, Set.of(), new TabOrder(false, true))));
+        assertEquals("[B.java, Z.java, A.java]", labels(TabTreeBuilder.build(tabs, none, Set.of(), new TabOrder(false, false))));
+    }
+
+    public void testPinnedGroupsComeFirstAlsoWithoutPinnedTabsFirst() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE), Set.of("|m:lib"),
+                new TabOrder(true, false));
+        assertEquals("[lib, app, " + TabTreeBuilder.NO_MODULE + "]", labels(root));
     }
 
     private static String labels(TabTreeNode node) {

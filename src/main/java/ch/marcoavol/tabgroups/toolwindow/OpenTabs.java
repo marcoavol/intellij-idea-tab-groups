@@ -5,15 +5,20 @@ import ch.marcoavol.tabgroups.tree.Area;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import com.intellij.ide.scratch.RootType;
 import com.intellij.ide.scratch.ScratchFileService;
+import com.intellij.ide.ui.UISettings;
+import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.fileEditor.UniqueVFilePathBuilder;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.fileEditor.impl.EditorTabPresentationUtil;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.module.Module;
+import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectUtil;
 import com.intellij.openapi.roots.LibraryOrSdkOrderEntry;
 import com.intellij.openapi.roots.ProjectFileIndex;
+import com.intellij.openapi.util.io.FileUtilRt;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
@@ -52,7 +57,7 @@ public final class OpenTabs {
                         file,
                         window,
                         windowLabel,
-                        EditorTabPresentationUtil.getEditorTabTitle(project, file),
+                        tabTitle(project, file),
                         module != null ? module.getName() : null,
                         directory.path(),
                         composite.isPreview(),
@@ -62,6 +67,30 @@ public final class OpenTabs {
             }
         }
         return entries;
+    }
+
+    /**
+     * The tab bar's title of the file while the tab bar is shown. {@link EditorTabPresentationUtil#getEditorTabTitle}
+     * makes names unique among all files of the project while the tab placement is <i>None</i> (as this tool window
+     * needs it), but only among the open tabs while the tab bar is shown. This does the latter, from the same parts:
+     * titles of other plugins, then the unique name among the open tabs with <i>Show directory for non-unique file
+     * names</i> on, without the extension if <i>Show file extension</i> is off (see the platform's
+     * {@code UniqueNameEditorTabTitleProvider}), then the file's name.
+     */
+    static @NotNull String tabTitle(@NotNull Project project, @NotNull VirtualFile file) {
+        String custom = EditorTabPresentationUtil.getCustomEditorTabTitle(project, file);
+        if (custom != null) return custom;
+        UISettings settings = UISettings.getInstance();
+        if (settings.getShowDirectoryForNonUniqueFilenames() && !DumbService.isDumb(project)) {
+            String unique = ReadAction.compute(() ->
+                    UniqueVFilePathBuilder.getInstance().getUniqueVirtualFilePathWithinOpenedFileEditors(project, file));
+            if (settings.getHideKnownExtensionInTabs()) {
+                String withoutExtension = FileUtilRt.getNameWithoutExtension(unique);
+                if (!withoutExtension.isEmpty() && !withoutExtension.endsWith(File.separator)) unique = withoutExtension;
+            }
+            if (!unique.equals(file.getName())) return unique;
+        }
+        return file.getPresentableName();
     }
 
     /** Whether the file belongs to a library or SDK, i.e. is listed under "External Libraries" in the Project view. */

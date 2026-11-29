@@ -11,10 +11,11 @@ import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.actionSystem.DataSink;
-import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.options.advanced.AdvancedSettings;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.SimpleToolWindowPanel;
+import com.intellij.openapi.util.Computable;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.TreeSpeedSearch;
@@ -22,10 +23,10 @@ import com.intellij.ui.hover.TreeHoverListener;
 import com.intellij.util.Alarm;
 import com.intellij.util.EditSourceOnDoubleClickHandler;
 import com.intellij.util.EditSourceOnEnterKeyHandler;
-import com.intellij.util.ui.tree.TreeUtil;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.JScrollPane;
+import javax.swing.plaf.basic.BasicTreeUI;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import java.awt.event.ComponentAdapter;
@@ -98,7 +99,9 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                TreeUtil.invalidateCacheAndRepaint(tree.getUI());
+                // Setting the same indent clears the cached row sizes and repaints, as the platform's
+                // TreeUtil.invalidateCacheAndRepaint does (an experimental API).
+                if (tree.getUI() instanceof BasicTreeUI ui) ui.setLeftChildIndent(ui.getLeftChildIndent());
             }
         });
         setContent(scrollPane);
@@ -143,7 +146,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             return;
         }
         refreshPending = false;
-        List<TabEntry> entries = ReadAction.compute(() -> OpenTabs.collect(project));
+        List<TabEntry> entries = ApplicationManager.getApplication()
+                .runReadAction((Computable<List<TabEntry>>) () -> OpenTabs.collect(project));
         openTabs = OpenTabsSnapshot.of(entries);
         previewTabWatcher.watch(entries);
         TabGroupingSettings settings = TabGroupingSettings.getInstance(project);

@@ -1,44 +1,75 @@
-# Publishes a GitHub release for a version tag (e.g. v1.0.0): the plugin ZIP and updatePlugins.xml, the custom plugin
+# Publishes a GitHub release for a new plugin version: the plugin ZIP and updatePlugins.xml, the custom plugin
 # repository the IDE reads to install and update the plugin (see README, Installation). Development only: nothing of
 # this ends up in the plugin. Uses only the workflow's own GITHUB_TOKEN, no secrets.
+#
+# Runs after the Build workflow (tests and Plugin Verifier) succeeded on main. If there is no tag v<pluginVersion> yet,
+# it creates the tag on that commit and the release; otherwise it does nothing. So merging a pull request that raises
+# pluginVersion publishes the version. Can also be started by hand (Actions › Release › Run workflow) for main.
 name: Release
 
 on:
-  push:
-    tags: [ 'v*' ]
+  workflow_run:
+    workflows: [ Build ]
+    types: [ completed ]
+    branches: [ main ]
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+# One release at a time, none cancelled halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     name: Build and publish release
     runs-on: ubuntu-latest
+    # Only after a successful Build of a push to main (not of a pull request), or by hand on main.
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.COMMIT }}
+      - name: Check whether this version is already released
+        id: version
+        run: |
+          version=$(sed -n 's/^pluginVersion *= *//p' gradle.properties)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then
+            echo "v$version already exists, nothing to release."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Releasing v$version from $COMMIT."
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@v4
+        if: steps.version.outputs.new == 'true'
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - name: Check that the tag matches pluginVersion
-        run: |
-          version=$(sed -n 's/^pluginVersion *= *//p' gradle.properties)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match pluginVersion $version in gradle.properties"
-            exit 1
-          fi
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-      # The Plugin Verifier already ran for this commit on main (build.yml).
+        if: steps.version.outputs.new == 'true'
+      # Tests run again for releases started by hand, which have no Build run of their own to rely on.
       - name: Test and build
+        if: steps.version.outputs.new == 'true'
         run: ./gradlew test buildPlugin updatePluginsXml
       - name: Release notes from CHANGELOG.md
+        if: steps.version.outputs.new == 'true'
         run: ./gradlew -q getChangelog --no-header --project-version="$VERSION" > build/release-notes.md
-      - name: Create GitHub release
+      # Creates the tag v<version> on the built commit together with the release.
+      - name: Create tag and GitHub release
+        if: steps.version.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "v$VERSION" \
             "build/distributions/tab-groups-$VERSION.zip" \
             build/distributions/updatePlugins.xml \
-            --verify-tag --title "Tab Groups $VERSION" --notes-file build/release-notes.md
+            --target "$COMMIT" --title "Tab Groups $VERSION" --notes-file build/release-notes.md

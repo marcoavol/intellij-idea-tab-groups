@@ -5,6 +5,14 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.2]
+
+### Changed
+
+- The vendor links to the plugin's GitHub repository, and the plugin repository file names the vendor, so the IDE
+  shows it before the plugin is installed as well.
+- The description links to the source code, releases and issues on GitHub.
+
 ## [1.0.1]
 
 ### Changed

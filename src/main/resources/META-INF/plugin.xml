@@ -2,7 +2,7 @@
 <idea-plugin>
     <id>ch.marcoavol.tabgroups</id>
     <name>Tab Groups</name>
-    <vendor url="https://github.com/marcoavol">marcoavol</vendor>
+    <vendor url="https://github.com/marcoavol/intellij-idea-tab-groups">marcoavol</vendor>
     <description><![CDATA[
         <p>Shows the open editor tabs as a tree in a <b>Tab Groups</b> tool window, grouped by <b>module</b> and
         <b>package/directory</b>, similar to the <i>Group By</i> options of the TODO and Commit/Changes tool windows.
@@ -17,6 +17,8 @@
             <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting.</li>
         </ul>
         <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
+        <p>Source code, releases and issues:
+        <a href="https://github.com/marcoavol/intellij-idea-tab-groups">GitHub</a>.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

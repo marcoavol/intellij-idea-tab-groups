@@ -108,6 +108,11 @@ tasks {
             val untilBuild = ideaVersion.getAttribute("until-build")
             val untilAttribute = if (untilBuild.isEmpty()) "" else " until-build=\"${attr(untilBuild)}\""
             val url = "$releaseUrl/releases/download/v$version/${zipName.get()}"
+            // Without it, the IDE knows no vendor for the plugin before it is installed.
+            val vendor = child("vendor")!!
+            val vendorUrl = vendor.getAttribute("url")
+            val vendorElement = "<vendor" + (if (vendorUrl.isEmpty()) "" else " url=\"${attr(vendorUrl)}\"") + ">" +
+                attr(vendor.textContent.trim()) + "</vendor>"
 
             output.get().asFile.writeText(
                 """
@@ -116,6 +121,7 @@ tasks {
                 |    <plugin id="${attr(id)}" url="${attr(url)}" version="${attr(version)}">
                 |        <idea-version since-build="${attr(ideaVersion.getAttribute("since-build"))}"$untilAttribute/>
                 |        <name>${attr(child("name")!!.textContent.trim())}</name>
+                |        $vendorElement
                 |        <description>${cdata(child("description")?.textContent)}</description>
                 |        <change-notes>${cdata(child("change-notes")?.textContent)}</change-notes>
                 |    </plugin>

@@ -3,6 +3,7 @@ package ch.marcoavol.tabgroups.toolwindow;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.fileEditor.OpenFileDescriptor;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
+import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.FileEditorManagerTestCase;
 import com.intellij.testFramework.PlatformTestUtil;
@@ -18,26 +19,15 @@ public class TestPreviewTabWatcher extends FileEditorManagerTestCase {
 
     private final AtomicInteger keptOpen = new AtomicInteger();
     private PreviewTabWatcher watcher;
-    private boolean previewTabEnabled;
 
-    @Override
-    public void setUp() throws Exception {
-        super.setUp();
-        previewTabEnabled = UISettings.getInstance().getOpenInPreviewTabIfPossible();
-        UISettings.getInstance().setOpenInPreviewTabIfPossible(true);
+    /** Turns "Enable preview tab" on for the test and creates the watcher; both are undone after the test. */
+    private void prepare() {
+        UISettings settings = UISettings.getInstance();
+        boolean previewTabEnabled = settings.getOpenInPreviewTabIfPossible();
+        settings.setOpenInPreviewTabIfPossible(true);
+        Disposer.register(getTestRootDisposable(), () -> settings.setOpenInPreviewTabIfPossible(previewTabEnabled));
         watcher = new PreviewTabWatcher(keptOpen::incrementAndGet);
-    }
-
-    @Override
-    public void tearDown() throws Exception {
-        try {
-            watcher.dispose();
-            UISettings.getInstance().setOpenInPreviewTabIfPossible(previewTabEnabled);
-        } catch (Throwable e) {
-            addSuppressedException(e);
-        } finally {
-            super.tearDown();
-        }
+        Disposer.register(getTestRootDisposable(), watcher);
     }
 
     private VirtualFile file(String path) {
@@ -71,6 +61,7 @@ public class TestPreviewTabWatcher extends FileEditorManagerTestCase {
     }
 
     public void testRegularTabsAreNotWatched() {
+        prepare();
         VirtualFile file = file("a.txt");
         manager.openFile(file, true);
         PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
@@ -80,6 +71,7 @@ public class TestPreviewTabWatcher extends FileEditorManagerTestCase {
     }
 
     public void testKeepingThePreviewTabOpenIsReported() {
+        prepare();
         VirtualFile file = file("a.txt");
         EditorComposite composite = openInPreview(file);
         watcher.watch(OpenTabs.collect(getProject()));
@@ -92,6 +84,7 @@ public class TestPreviewTabWatcher extends FileEditorManagerTestCase {
     }
 
     public void testNoReportWhileTheTabStaysAPreview() {
+        prepare();
         VirtualFile file = file("a.txt");
         EditorComposite composite = openInPreview(file);
         watcher.watch(OpenTabs.collect(getProject()));
@@ -104,6 +97,7 @@ public class TestPreviewTabWatcher extends FileEditorManagerTestCase {
     }
 
     public void testDisposedWatcherReportsNothing() {
+        prepare();
         VirtualFile file = file("a.txt");
         EditorComposite composite = openInPreview(file);
         watcher.watch(OpenTabs.collect(getProject()));

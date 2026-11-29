@@ -5,6 +5,11 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- While the tab bar is used, the Tab Groups tree is disposed with all its listeners, so the plugin does nothing in
+  the background. *Use Tab Groups* creates it again.
+
 ## [1.0.0]
 
 ### Added

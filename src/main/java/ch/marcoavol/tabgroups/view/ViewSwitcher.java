@@ -15,7 +15,8 @@ import org.jetbrains.annotations.Nullable;
  * being left is always carried over to the new view (see {@link ViewPosition}).
  * <p>
  * The tab placement is an IDE-wide setting, so the switch applies to all open projects. The tool window is only
- * available while the tab bar is hidden, so it has no sidebar button of its own.
+ * available while the tab bar is hidden, so it has no sidebar button of its own. While the tab bar is used, the tool
+ * window has no content either: its tree and the tree's listeners are disposed, so the plugin does nothing.
  */
 public final class ViewSwitcher {
 
@@ -36,6 +37,10 @@ public final class ViewSwitcher {
             if (toolWindow == null) continue;
             toolWindow.setAvailable(true);
             toolWindow.setAnchor(anchor, null);
+            // A tool window that was never shown gets its tree from the IDE when it is shown below.
+            if (toolWindow.getContentManagerIfCreated() != null) {
+                TabGroupsToolWindowFactory.addPanel(openProject, toolWindow);
+            }
             if (openProject == project) {
                 toolWindow.activate(null, false);
             } else {
@@ -54,6 +59,7 @@ public final class ViewSwitcher {
             if (toolWindow == null) continue;
             toolWindow.hide(null);
             toolWindow.setAvailable(false); // no sidebar button while the tab bar is used
+            TabGroupsToolWindowFactory.removePanel(toolWindow); // and no tree or listeners
         }
 
         UISettings uiSettings = UISettings.getInstance();

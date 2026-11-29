@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
+IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [1.0.0]
+
+### Added
+
+- Tab Groups tool window that shows the open editor tabs as a tree, grouped by module and package/directory, like
+  the *Group By* options of the TODO and Commit/Changes tool windows. Works for any file type.
+- Switch between the tab bar and the tool window: *Use Tab Groups* in the editor tabs' ⋮ menu, *Use Tab Bar* in the
+  tool window's ⋮ menu.
+- Nested package and directory groups with *Flatten View*, plus *External Libraries*, *Scratches and Consoles* and
+  one node per split editor window.
+- Close, pin and context menu actions for tabs and groups, matching the tab bar's own close options.
+- Follows the IDE's Editor Tabs settings, file colours, VCS status colours and error highlighting.

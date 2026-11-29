@@ -4,6 +4,25 @@ Replaces the editor tab bar with a **Tab Groups** tool window that shows the ope
 **module** and **package/directory**, like the *Group By* options in the TODO and Commit/Changes tool windows.
 Language-agnostic: it works for any file the IDE can open.
 
+## Installation
+Requires IntelliJ IDEA 2025.3 or newer.
+
+**With automatic update notifications (recommended)**
+1. Settings → **Plugins** → ⚙ → **Manage Plugin Repositories…**
+2. Click **+**, enter
+   `https://github.com/marcoavol/intellij-idea-tab-groups/releases/latest/download/updatePlugins.xml`
+   and confirm with **OK**.
+3. In the **Marketplace** tab, search for *Tab Groups*, click **Install** and restart the IDE.
+
+The IDE then reports new versions like any other plugin update. To install them without asking, turn on
+*Update plugins automatically* in Settings → Appearance & Behavior → System Settings → Updates.
+
+**Without updates:** download the ZIP from the [latest release](https://github.com/marcoavol/intellij-idea-tab-groups/releases/latest),
+then Settings → **Plugins** → ⚙ → **Install Plugin from Disk…** Plugins installed this way get no update
+notifications.
+
+To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below).
+
 ## Switching between tab bar and Tab Groups
 - Editor tabs' **⋮** menu → **Use Tab Groups**: hides the tab bar (*Tab placement: None*) and shows the
   **Tab Groups** tool window at the same position. A tab bar at the top maps to the right, since tool windows
@@ -121,3 +140,6 @@ GitHub Actions runs `test`, `buildPlugin` and `verifyPlugin` on every push to `m
 (`.github/workflows/build.yml`).
 
 Built with the [IntelliJ Platform Gradle Plugin 2.x](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html).
+
+## License
+[MIT](LICENSE). Changes per version: [CHANGELOG.md](CHANGELOG.md).

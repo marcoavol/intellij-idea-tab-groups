@@ -11,6 +11,7 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
   tool window's current position. The tab placement is IDE-wide, so the switch applies to all open projects.
   While the tab bar is used, the tool window is unavailable and has no sidebar button.
   *Remove from Sidebar* in the same menu does the same as **Use Tab Bar**, so the tabs never disappear.
+  The same menu also has the platform's **Configure Editor Tabs…**, which opens Settings → Editor → Editor Tabs.
 - Tool window title → **Group By** → *Module* / *Package / Directory* (combinable, saved per project).
   Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
   Packages and directories are nested like in the TODO view (*package1 › package11*); levels without tabs of their

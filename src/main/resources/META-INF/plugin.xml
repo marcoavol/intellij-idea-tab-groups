@@ -61,11 +61,15 @@
         <action id="TabGroups.CloseAbove" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Above"/>
         <action id="TabGroups.CloseBelow" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Below"/>
 
-        <!-- "⋮" menu of the Tab Groups tool window. -->
+        <!-- "⋮" menu of the Tab Groups tool window. The platform always puts these entries above its own (Speed Search,
+             View Mode, ..., Remove from Sidebar), so "Use Tab Bar" goes first, mirroring "Remove from Sidebar" at the
+             bottom. "Configure Editor Tabs..." is the platform's own action from the editor tabs' ⋮ menu. -->
         <group id="TabGroups.ToolWindowMenu">
-            <action id="TabGroups.KeepOpen" class="ch.marcoavol.tabgroups.actions.KeepOpenAction"/>
-            <separator/>
             <action id="TabGroups.UseTabBar" class="ch.marcoavol.tabgroups.actions.UseTabBarAction"/>
+            <separator/>
+            <reference ref="ConfigureEditorTabs"/>
+            <separator/>
+            <action id="TabGroups.KeepOpen" class="ch.marcoavol.tabgroups.actions.KeepOpenAction"/>
         </group>
     </actions>
 </idea-plugin>

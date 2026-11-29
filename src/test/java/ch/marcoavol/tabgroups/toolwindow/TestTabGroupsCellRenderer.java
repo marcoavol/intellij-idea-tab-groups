@@ -52,7 +52,7 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
     private int row(String label) {
         for (int row = 0; row < tree.getRowCount(); row++) {
             Object value = tree.getPathForRow(row).getLastPathComponent();
-            TabTreeNode node = TabGroupsCellRenderer.nodeOf(value);
+            TabTreeNode node = TreeNodes.nodeOf(value);
             if (node != null && node.getLabel().equals(label)) return row;
         }
         throw new AssertionError("no row " + label);

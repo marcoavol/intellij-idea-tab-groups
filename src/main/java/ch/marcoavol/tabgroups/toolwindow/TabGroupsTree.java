@@ -1,0 +1,92 @@
+package ch.marcoavol.tabgroups.toolwindow;
+
+import ch.marcoavol.tabgroups.tree.TabTreeNode;
+import com.intellij.ui.treeStructure.Tree;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import javax.swing.SwingUtilities;
+import javax.swing.tree.DefaultTreeModel;
+import javax.swing.tree.DefaultTreeSelectionModel;
+import javax.swing.tree.TreePath;
+import javax.swing.tree.TreeSelectionModel;
+import java.awt.Color;
+import java.awt.event.MouseEvent;
+
+/**
+ * The tree of the tool window. It differs from a plain tree in how it takes mouse presses, like the tab bar: a click
+ * on the action icon (× or pin) only runs the icon, and right or middle clicks do not select the row. Rows get the
+ * background colours of the editor tabs.
+ */
+final class TabGroupsTree extends Tree {
+
+    private final ActionIconHandler actionIcons;
+    private final FileColors fileColors;
+    /** Set while a right or middle mouse press is processed, so that it does not change the selection. */
+    private boolean keepSelection;
+
+    TabGroupsTree(@NotNull DefaultTreeModel model, @NotNull ActionIconHandler actionIcons, @NotNull FileColors fileColors) {
+        super(model);
+        this.actionIcons = actionIcons;
+        this.fileColors = fileColors;
+        setRootVisible(false);
+        setShowsRootHandles(true);
+        setSelectionModel(new DefaultTreeSelectionModel() {
+            @Override
+            public void setSelectionPaths(TreePath[] paths) {
+                if (!keepSelection) super.setSelectionPaths(paths);
+            }
+
+            @Override
+            public void addSelectionPaths(TreePath[] paths) {
+                if (!keepSelection) super.addSelectionPaths(paths);
+            }
+        });
+        getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
+    }
+
+    /**
+     * Clicks on the action icon (× or pin) are handled here and not passed on, so the tree neither selects
+     * nor expands/collapses the row. The action runs on release, which also works if the mouse moved a bit.
+     */
+    @Override
+    protected void processMouseEvent(MouseEvent e) {
+        TreePath actionPath = SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger() ? actionIcons.pathAt(this, e) : null;
+        if (actionPath != null) {
+            if (e.getID() == MouseEvent.MOUSE_RELEASED) actionIcons.run(actionPath);
+            if (e.getID() == MouseEvent.MOUSE_PRESSED || e.getID() == MouseEvent.MOUSE_RELEASED
+                    || e.getID() == MouseEvent.MOUSE_CLICKED) {
+                e.consume();
+                return;
+            }
+        }
+        // Like in the tab bar, a right or middle click must not select the row: the context menu acts on the
+        // clicked node (see TabContextMenu) and a middle click closes it.
+        if (e.getID() == MouseEvent.MOUSE_PRESSED && !SwingUtilities.isLeftMouseButton(e)) {
+            keepSelection = true;
+            try {
+                super.processMouseEvent(e);
+            } finally {
+                keepSelection = false;
+            }
+            return;
+        }
+        super.processMouseEvent(e);
+    }
+
+    /**
+     * Rows get the background colours of the editor tabs (see {@link FileColors}). Like the Project view's
+     * tree, the tree is transparent so that the colours show. Whether a file has a colour is decided by the
+     * colour providers, as for the tab bar.
+     */
+    @Override
+    public boolean isFileColorsEnabled() {
+        if (isOpaque()) setOpaque(false);
+        return true;
+    }
+
+    @Override
+    public @Nullable Color getFileColorFor(Object object) {
+        return object instanceof TabTreeNode node ? fileColors.backgroundOf(node) : null;
+    }
+}

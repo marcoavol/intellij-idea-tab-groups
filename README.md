@@ -27,10 +27,18 @@ options in the TODO and Commit/Changes tool windows. Language-agnostic.
   With *Enable preview tab* on, the preview tab is shown in italics; double-clicking it or **Keep Tab Open**
   in the ⋮ menu turns it into a regular tab.
 - Closing and pinning work like in the tab bar: middle click, the **×** shown on hover or *Delete* closes a tab;
-  pinned tabs show a pin (click it to unpin) and come first in their group. With *Mark modified* on
+  pinned tabs show a pin (click it to unpin) and come first in their group (see below). With *Mark modified* on
   (Settings → Editor → Editor Tabs), tabs with unsaved changes show the tab bar's blue dot.
   Tab names are coloured like in the tab bar: VCS file status (e.g. blue for modified), colours from other plugins
   and a red wavy underline for files with errors.
+- The tree follows these settings of Settings → Editor → Editor Tabs like the tab bar does: *Show file icon*,
+  *Show file extension*, *Show directory for non-unique file names* (only open tabs count, as with a visible tab bar),
+  *Mark modified*, *Show full path on mouse hover* and *Close button position* (*None* hides the **×** of tabs and
+  groups, pins stay; *Left* is shown like *Right*). With *Sort tabs alphabetically* off, the tabs of each group follow
+  the tab bar's order (e.g. *Open new tabs at the end*), groups stay sorted by name. *Keep pinned tabs on the left*
+  (Advanced Settings → Editor Tabs) decides whether pinned tabs come first. While the tab bar is hidden, IntelliJ
+  greys out most of the appearance settings: to change them, set *Tab placement* to a position, change them and set
+  it back to *None*.
 - Right-clicking a tab opens the tab bar's own context menu for that tab without selecting it (Close, Close Others, Close All, Pin, Split, …),
   except that *Close All to the Left/Right* is replaced by **Close All Above/Below**, which follow the
   tree order and only close tabs of the same group.

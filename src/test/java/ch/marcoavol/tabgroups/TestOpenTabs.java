@@ -5,6 +5,7 @@ import ch.marcoavol.tabgroups.tree.Area;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.ide.scratch.ScratchRootType;
+import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.editor.Document;
@@ -51,6 +52,38 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         assertSame(manager.getCurrentWindow(), entry.window());
         assertFalse(entry.pinned());
         assertFalse(entry.preview());
+    }
+
+    /** Like the visible tab bar, also while it is hidden: only open tabs make a name non-unique. */
+    public void testSameNameGetsDirectoryOnlyAmongOpenTabs() {
+        UISettings settings = UISettings.getInstance();
+        int placement = settings.getEditorTabPlacement();
+        settings.setEditorTabPlacement(UISettings.TABS_NONE);
+        try {
+            myFixture.addFileToProject("other/notes.txt", "text"); // not opened
+            VirtualFile first = open("com/example/notes.txt");
+            assertEquals("notes.txt", entry(first).name());
+
+            VirtualFile second = open("org/sample/notes.txt");
+            String firstName = entry(first).name();
+            String secondName = entry(second).name();
+            assertFalse(firstName, firstName.equals("notes.txt"));
+            assertFalse(secondName, secondName.equals("notes.txt"));
+            assertFalse(firstName.equals(secondName));
+        } finally {
+            settings.setEditorTabPlacement(placement);
+        }
+    }
+
+    public void testKnownExtensionCanBeHidden() {
+        UISettings settings = UISettings.getInstance();
+        boolean hide = settings.getHideKnownExtensionInTabs();
+        settings.setHideKnownExtensionInTabs(true);
+        try {
+            assertEquals("notes", entry(open("com/example/notes.txt")).name());
+        } finally {
+            settings.setHideKnownExtensionInTabs(hide);
+        }
     }
 
     public void testFileInSourceRootHasEmptyDirectory() {

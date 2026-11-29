@@ -61,11 +61,14 @@ Language-agnostic: it works for any file the IDE can open.
 The tool window uses the same settings and sources as the editor tab bar wherever it can. Changes to these
 settings take effect immediately.
 
+While *Tab placement* is *None*, IntelliJ greys out most of the Editor Tabs settings. To change them, set
+*Tab placement* to any position, change the settings, then set it back to *None*.
+
 | Setting | Where | Effect in Tab Groups |
 |---|---|---|
 | *Tab placement* | Settings → Editor → General → Editor Tabs | Set by **Use Tab Groups** / **Use Tab Bar**; decides where the tool window or tab bar appears (see above). |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
-| *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Tab names are the IDE's tab titles, with the directory added for files of the same name. With the tab bar hidden, the IDE makes names unique across the project, not only among the open tabs. |
+| *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Tab names are the IDE's tab titles, with the directory added for files of the same name. |
 | *Show file extension* | Settings → Editor → General → Editor Tabs | When off, tab names are shown without their extension. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
 | *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme. |

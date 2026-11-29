@@ -7,6 +7,11 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.0.2]
 
+### Fixed
+
+- Tabs and groups with names longer than the tool window is wide kept their × out of sight. Such names are now cut
+  off with "…", the × stays at the right edge, and the tooltip shows the full name.
+
 ### Changed
 
 - The vendor links to the plugin's GitHub repository, and the plugin repository file names the vendor, so the IDE

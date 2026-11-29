@@ -33,6 +33,9 @@ import org.jetbrains.annotations.Nullable;
 import javax.swing.Icon;
 import javax.swing.JLabel;
 import javax.swing.JTree;
+import javax.swing.JViewport;
+import javax.swing.SwingUtilities;
+import javax.swing.plaf.basic.BasicTreeUI;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.TreeCellRenderer;
 import java.awt.BorderLayout;
@@ -50,6 +53,9 @@ import java.util.Map;
  * unpin). The space for it is always reserved so the row width does not change on hover. All icons are the
  * platform's own. The Editor Tabs settings <i>Show file icon</i>, <i>Show full path on mouse hover</i> and
  * <i>Close button position</i> apply as in the tab bar.
+ * <p>
+ * A row is never wider than the visible part of the tree, so the action icon stays at its right edge: names that do
+ * not fit are cut off with "…", and the tooltip shows the full name if it shows nothing else.
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
@@ -92,6 +98,8 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     private final TextColors textColors;
     /** Cleared by {@link #treeRebuilt()}; the nodes are immutable, so their info stays valid until then. */
     private final Map<TabTreeNode, GroupInfo> groupInfos = new IdentityHashMap<>();
+    /** The shortened name or label the text renderer shows instead of the full one; {@code null} for the full one. */
+    private @Nullable String shortenedLabel;
     private final ColoredTreeCellRenderer text = new ColoredTreeCellRenderer() {
         @Override
         public void customizeCellRenderer(@NotNull JTree tree, Object value, boolean selected, boolean expanded,
@@ -102,7 +110,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
                 renderFile(this, node.getEntry());
             } else if (node.getKind() != TabTreeNode.Kind.ROOT) {
                 setIcon(groupInfo(node).icon());
-                append(node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
+                append(shortenedLabel != null ? shortenedLabel : node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
                 append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
             }
         }
@@ -130,6 +138,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     @Override
     public Component getTreeCellRendererComponent(JTree tree, Object value, boolean selected, boolean expanded,
                                                   boolean leaf, int row, boolean hasFocus) {
+        shortenedLabel = null;
         Component textComponent = text.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
         TabTreeNode node = nodeOf(value);
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return textComponent;
@@ -137,8 +146,41 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         boolean hovered = row == TreeHoverListener.getHoveredRow(tree);
         action.setForeground(RenderingUtil.getForeground(tree, selected));
         action.setIcon(node.getEntry() != null ? actionIcon(node.getEntry(), hovered) : groupActionIcon(node, hovered));
-        panel.setToolTipText(text.getToolTipText());
+        String toolTip = text.getToolTipText();
+
+        int maxTextWidth = maxWidth(tree, value) - action.getPreferredSize().width;
+        if (maxTextWidth > 0 && text.getPreferredSize().width > maxTextWidth) {
+            String full = node.getEntry() != null ? node.getEntry().name() : node.getLabel();
+            // The longest start of the name that fits with "…" (at least none of it).
+            int fitting = 0;
+            int tooLong = full.length();
+            while (tooLong - fitting > 1) {
+                int length = (fitting + tooLong) >>> 1;
+                shortenedLabel = full.substring(0, length) + "…";
+                text.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
+                if (text.getPreferredSize().width <= maxTextWidth) fitting = length; else tooLong = length;
+            }
+            shortenedLabel = full.substring(0, fitting) + "…";
+            text.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
+            if (toolTip == null) toolTip = full;
+        }
+        panel.setToolTipText(toolTip);
         return panel;
+    }
+
+    /**
+     * The widest a row may be so that it ends at the right edge of the visible part of the tree: the width of the
+     * viewport less the row's indent. -1 if it is not known yet, e.g. before the tree is laid out.
+     */
+    static int maxWidth(@NotNull JTree tree, Object value) {
+        if (!(value instanceof DefaultMutableTreeNode node) || !(tree.getUI() instanceof BasicTreeUI ui)) return -1;
+        JViewport viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, tree);
+        int visibleWidth = viewport != null ? viewport.getWidth() : tree.getWidth();
+        if (visibleWidth <= 0) return -1;
+        // As BasicTreeUI.getRowX: one indent per level, counted from the first shown level.
+        int depth = node.getLevel() - (tree.isRootVisible() ? 0 : 1) + (tree.getShowsRootHandles() ? 1 : 0);
+        int indent = ui.getLeftChildIndent() + ui.getRightChildIndent();
+        return visibleWidth - tree.getInsets().left - tree.getInsets().right - depth * indent;
     }
 
     /**
@@ -264,7 +306,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         UISettings settings = UISettings.getInstance();
         // "Show file icon" and "Show full path on mouse hover" in the Editor Tabs settings.
         renderer.setIcon(settings.getShowFileIconInTabs() ? IconUtil.getIcon(file, Iconable.ICON_FLAG_READ_STATUS, project) : null);
-        renderer.append(entry.name(), tabTextAttributes(file, entry.preview()));
+        renderer.append(shortenedLabel != null ? shortenedLabel : entry.name(), tabTextAttributes(file, entry.preview()));
         renderer.setToolTipText(settings.getShowTabsTooltips() ? file.getPresentableUrl() : null);
     }
 }

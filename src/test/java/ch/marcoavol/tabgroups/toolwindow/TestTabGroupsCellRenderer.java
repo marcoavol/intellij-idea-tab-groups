@@ -1,0 +1,85 @@
+package ch.marcoavol.tabgroups.toolwindow;
+
+import ch.marcoavol.tabgroups.settings.GroupingRule;
+import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
+import ch.marcoavol.tabgroups.tree.TabTreeNode;
+import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.ui.ScrollPaneFactory;
+import com.intellij.ui.treeStructure.Tree;
+
+import javax.swing.JComponent;
+import javax.swing.JScrollPane;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeModel;
+import java.awt.Component;
+import java.awt.Rectangle;
+import java.util.EnumSet;
+import java.util.List;
+
+/** Rows are at most as wide as the visible part of the tree, so the × stays reachable for long names. */
+public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
+
+    private static final String LONG_NAME = "a-module-with-a-name-much-longer-than-the-tool-window-is-wide-".repeat(4);
+    private static final String SHORT_NAME = "app";
+
+    private Tree tree;
+    private JScrollPane scrollPane;
+
+    @Override
+    protected void setUp() throws Exception {
+        super.setUp();
+        List<TabEntry> tabs = List.of(
+                new TabEntry("1", null, null, "Main.java", LONG_NAME, "com.example", false, false),
+                new TabEntry("2", null, null, "Util.java", SHORT_NAME, "com.example", false, false));
+        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE));
+        tree = new Tree(new DefaultTreeModel(toSwing(root)));
+        tree.setRootVisible(false);
+        tree.setShowsRootHandles(true);
+        tree.setCellRenderer(new TabGroupsCellRenderer(getProject(), () -> false, file -> null));
+        scrollPane = ScrollPaneFactory.createScrollPane(tree, true);
+        scrollPane.setSize(300, 400);
+        scrollPane.doLayout();
+        scrollPane.getViewport().doLayout();
+    }
+
+    private static DefaultMutableTreeNode toSwing(TabTreeNode node) {
+        DefaultMutableTreeNode swingNode = new DefaultMutableTreeNode(node, !node.getChildren().isEmpty());
+        for (TabTreeNode child : node.getChildren()) swingNode.add(toSwing(child));
+        return swingNode;
+    }
+
+    private int row(String label) {
+        for (int row = 0; row < tree.getRowCount(); row++) {
+            Object value = tree.getPathForRow(row).getLastPathComponent();
+            TabTreeNode node = TabGroupsCellRenderer.nodeOf(value);
+            if (node != null && node.getLabel().equals(label)) return row;
+        }
+        throw new AssertionError("no row " + label);
+    }
+
+    private Component render(int row) {
+        Object value = tree.getPathForRow(row).getLastPathComponent();
+        return tree.getCellRenderer().getTreeCellRendererComponent(tree, value, false, true, false, row, false);
+    }
+
+    public void testLongRowEndsAtTheRightEdgeOfTheVisibleTree() {
+        int visibleWidth = scrollPane.getViewport().getWidth();
+        assertTrue("viewport not laid out", visibleWidth > 0);
+        Rectangle bounds = tree.getRowBounds(row(LONG_NAME));
+        assertTrue("row ends at " + (bounds.x + bounds.width) + ", visible width " + visibleWidth,
+                bounds.x + bounds.width <= visibleWidth);
+    }
+
+    public void testLongNameIsShortenedAndInTheTooltip() {
+        JComponent rendered = (JComponent) render(row(LONG_NAME));
+        assertEquals(LONG_NAME, rendered.getToolTipText());
+    }
+
+    public void testShortNameIsKept() {
+        JComponent rendered = (JComponent) render(row(SHORT_NAME));
+        assertNull(rendered.getToolTipText());
+        Rectangle bounds = tree.getRowBounds(row(SHORT_NAME));
+        assertTrue(bounds.width < scrollPane.getViewport().getWidth());
+    }
+}

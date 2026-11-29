@@ -38,6 +38,9 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
 ## The Tab Groups tool window
 
 ### Grouping
+
+<img src="docs/screenshots/group-by.png" width="436" alt="Tab Groups tool window with the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package, including External Libraries.">
+
 - Tool window title → **Group By** → **Module** / **Package / Directory** (combinable, saved per project).
   Without either, the tabs are a flat list.
 - Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
@@ -71,6 +74,9 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
 - A group gets a background colour if all its tabs share it (see *File Colors* below).
 
 ### Context menus
+
+<img src="docs/screenshots/group-context-menu.png" width="436" alt="Context menu of a module group: Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups, Close Unmodified Tabs in Group and Pin Group.">
+
 - Right-clicking a tab opens the tab bar's own context menu for that tab, without selecting it (Close, Close Others,
   Close All, Pin, Split, Move to …, entries of other plugins, …). Only *Close All to the Left/Right* is replaced by
   **Close All Above/Below**, which follow the tree order and only close tabs of the same group.

@@ -32,7 +32,8 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
 - The tool window's **⋮** menu also has the platform's **Configure Editor Tabs…**, which opens the Editor Tabs
   settings (see below), and **Keep Tab Open** for the preview tab.
 - The tab placement is an IDE-wide setting, so the switch applies to all open projects. While the tab bar is used,
-  the tool window is unavailable and has no sidebar button.
+  the tool window is unavailable and has no sidebar button, and its tree is disposed with all its listeners, so the
+  plugin does nothing in the background.
 
 ## The Tab Groups tool window
 

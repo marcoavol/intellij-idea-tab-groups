@@ -5,6 +5,12 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.4]
+
+### Changed
+
+- The screenshots in the plugin details stand side by side when there is room, and below each other otherwise.
+
 ## [1.0.3]
 
 ### Changed

@@ -21,7 +21,7 @@ public class TestPreviewTabWatcher extends FileEditorManagerTestCase {
     private boolean previewTabEnabled;
 
     @Override
-    protected void setUp() throws Exception {
+    public void setUp() throws Exception {
         super.setUp();
         previewTabEnabled = UISettings.getInstance().getOpenInPreviewTabIfPossible();
         UISettings.getInstance().setOpenInPreviewTabIfPossible(true);
@@ -29,7 +29,7 @@ public class TestPreviewTabWatcher extends FileEditorManagerTestCase {
     }
 
     @Override
-    protected void tearDown() throws Exception {
+    public void tearDown() throws Exception {
         try {
             watcher.dispose();
             UISettings.getInstance().setOpenInPreviewTabIfPossible(previewTabEnabled);

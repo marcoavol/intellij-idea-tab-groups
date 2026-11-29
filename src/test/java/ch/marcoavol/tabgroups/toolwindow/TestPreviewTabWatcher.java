@@ -7,7 +7,6 @@ import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.FileEditorManagerTestCase;
 import com.intellij.testFramework.PlatformTestUtil;
-import com.intellij.util.ui.UIUtil;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -50,7 +49,6 @@ public class TestPreviewTabWatcher extends FileEditorManagerTestCase {
     private static void waitForTabUpdates() {
         for (int i = 0; i < 10; i++) {
             PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
-            UIUtil.pump();
             try {
                 Thread.sleep(50);
             } catch (InterruptedException e) {

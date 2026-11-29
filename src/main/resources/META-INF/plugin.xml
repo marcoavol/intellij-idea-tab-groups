@@ -15,7 +15,7 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <projectService serviceImplementation="ch.marcoavol.tabgroups.settings.TabGroupingSettings"/>
-        <toolWindow id="TabGroups" anchor="right" icon="AllIcons.Actions.GroupBy" doNotActivateOnStart="true"
+        <toolWindow id="TabGroups" anchor="right" icon="/icons/tabGroups.svg" doNotActivateOnStart="true"
                     factoryClass="ch.marcoavol.tabgroups.toolwindow.TabGroupsToolWindowFactory"/>
     </extensions>
 

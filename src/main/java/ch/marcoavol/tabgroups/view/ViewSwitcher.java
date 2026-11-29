@@ -54,6 +54,19 @@ public final class ViewSwitcher {
         ToolWindow current = toolWindow(project);
         ToolWindowAnchor anchor = current != null ? current.getAnchor() : ToolWindowAnchor.TOP;
 
+        // Hide the tool window first, so TabPlacementListener finds nothing left to do.
+        hideToolWindows();
+
+        UISettings uiSettings = UISettings.getInstance();
+        uiSettings.setEditorTabPlacement(ViewPosition.tabPlacementForAnchor(anchor));
+        uiSettings.fireUISettingsChanged();
+    }
+
+    /**
+     * Hides the tool window in all open projects, removes its sidebar button and disposes its tree and the tree's
+     * listeners. Leaves the tab placement as it is.
+     */
+    public static void hideToolWindows() {
         for (Project openProject : ProjectManager.getInstance().getOpenProjects()) {
             ToolWindow toolWindow = toolWindow(openProject);
             if (toolWindow == null) continue;
@@ -61,10 +74,15 @@ public final class ViewSwitcher {
             toolWindow.setAvailable(false); // no sidebar button while the tab bar is used
             TabGroupsToolWindowFactory.removePanel(toolWindow); // and no tree or listeners
         }
+    }
 
-        UISettings uiSettings = UISettings.getInstance();
-        uiSettings.setEditorTabPlacement(ViewPosition.tabPlacementForAnchor(anchor));
-        uiSettings.fireUISettingsChanged();
+    /** Whether the tool window is still in use in any open project. */
+    public static boolean isToolWindowInUse() {
+        for (Project openProject : ProjectManager.getInstance().getOpenProjects()) {
+            ToolWindow toolWindow = toolWindow(openProject);
+            if (toolWindow != null && toolWindow.isAvailable()) return true;
+        }
+        return false;
     }
 
     public static boolean isTabBarHidden() {

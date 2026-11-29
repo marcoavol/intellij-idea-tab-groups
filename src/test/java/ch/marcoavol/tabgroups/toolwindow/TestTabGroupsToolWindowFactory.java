@@ -1,5 +1,6 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.view.TabPlacementListener;
 import ch.marcoavol.tabgroups.view.ViewSwitcher;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.util.Disposer;
@@ -9,6 +10,8 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.ui.content.Content;
 import com.intellij.ui.content.ContentManager;
 import kotlin.Unit;
+
+import javax.swing.SwingConstants;
 
 /**
  * The tree exists only while the tool window is used: it is created on project open with the tool window active,
@@ -82,5 +85,26 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
         TabGroupsPanel panel = panel();
         assertNotSame(disposed, panel);
         assertFalse(Disposer.isDisposed(panel));
+    }
+
+    /** Showing the tab bar in Configure Editor Tabs hides the tool window and disposes the tree. */
+    public void testShowingTheTabBarInTheSettingsHidesTheToolWindow() {
+        TabGroupsPanel panel = openWithTabGroups();
+        toolWindow.setAvailable(true);
+        UISettings.getInstance().setEditorTabPlacement(SwingConstants.TOP);
+        new TabPlacementListener().uiSettingsChanged(UISettings.getInstance());
+        assertFalse(toolWindow.isAvailable());
+        assertEquals(0, toolWindow.getContentManager().getContentCount());
+        assertTrue(Disposer.isDisposed(panel));
+        assertEquals(SwingConstants.TOP, UISettings.getInstance().getEditorTabPlacement());
+    }
+
+    /** With the tab bar hidden, settings changes leave the tool window alone. */
+    public void testOtherSettingsChangesKeepTheToolWindow() {
+        TabGroupsPanel panel = openWithTabGroups();
+        toolWindow.setAvailable(true);
+        new TabPlacementListener().uiSettingsChanged(UISettings.getInstance());
+        assertTrue(toolWindow.isAvailable());
+        assertSame(panel, panel());
     }
 }

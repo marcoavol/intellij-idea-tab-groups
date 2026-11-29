@@ -44,7 +44,9 @@
 
         <!-- Context menu of group nodes in the Tab Groups tree; tabs use the platform's "EditorTabPopupMenu". -->
         <group id="TabGroups.GroupPopupMenu">
-            <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"/>
+            <!-- Same shortcut as closing a tab (CloseContent), shown in the menu and following the user's keymap. -->
+            <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"
+                    use-shortcut-of="CloseContent"/>
             <action id="TabGroups.CloseGroupsAbove" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Above"/>
             <action id="TabGroups.CloseGroupsBelow" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Below"/>
             <action id="TabGroups.CloseOtherGroups" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Others"/>

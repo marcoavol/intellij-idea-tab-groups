@@ -571,6 +571,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         if (entry == null) {
             sink.set(TabGroupsDataKeys.SELECTED_GROUP, node);
             sink.set(TabGroupsDataKeys.SELECTED_GROUP_PATH, selectedGroupPath());
+            // The platform's "Close" (CloseContent, e.g. Cmd+W) closes the group, as it closes a tab in the tab bar.
+            sink.set(CloseAction.CloseTarget.KEY, () -> closeGroup(node));
             return;
         }
         sink.set(TabGroupsDataKeys.SELECTED_TAB, entry);

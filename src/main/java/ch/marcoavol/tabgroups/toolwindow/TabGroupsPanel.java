@@ -74,6 +74,7 @@ import com.intellij.util.ui.tree.TreeUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.TreeExpansionEvent;
@@ -87,6 +88,8 @@ import javax.swing.tree.TreeSelectionModel;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Rectangle;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -233,7 +236,16 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         EditSourceOnEnterKeyHandler.install(tree);
         EditSourceOnDoubleClickHandler.install(tree, null);
         TreeSpeedSearch.installOn(tree);
-        setContent(ScrollPaneFactory.createScrollPane(tree, true));
+        JScrollPane scrollPane = ScrollPaneFactory.createScrollPane(tree, true);
+        // Rows are at most as wide as the visible part of the tree (see TabGroupsCellRenderer.maxWidth), so they are
+        // measured again when it gets wider or narrower.
+        scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                TreeUtil.invalidateCacheAndRepaint(tree);
+            }
+        });
+        setContent(scrollPane);
         // While the tool window is hidden, refreshes are skipped (see refresh); catch up once it is shown again.
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing() && refreshPending) {

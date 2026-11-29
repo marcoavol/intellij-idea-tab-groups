@@ -1,72 +1,114 @@
 # Tab Groups – IntelliJ IDEA plugin
 
-Groups open editor tabs by **module** and **package/directory**, like the *Group By*
-options in the TODO and Commit/Changes tool windows. Language-agnostic.
+Replaces the editor tab bar with a **Tab Groups** tool window that shows the open tabs as a tree, grouped by
+**module** and **package/directory**, like the *Group By* options in the TODO and Commit/Changes tool windows.
+Language-agnostic: it works for any file the IDE can open.
 
-## Usage
-- Editor tabs' **⋮** menu → **Use Tab Groups**: hides the tab bar (*Tab placement: None*) and shows
-  the **Tab Groups** tool window at the same position (a tab bar at the top maps to the right, since tool
-  windows cannot dock at the top).
-- Tool window **⋮** menu → **Use Tab Bar**: hides the tool window and shows the tab bar at the
-  tool window's current position. The tab placement is IDE-wide, so the switch applies to all open projects.
-  While the tab bar is used, the tool window is unavailable and has no sidebar button.
-  *Remove from Sidebar* in the same menu does the same as **Use Tab Bar**, so the tabs never disappear.
-- Tool window title → **Group By** → *Module* / *Package / Directory* (combinable, saved per project).
-  Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
+## Switching between tab bar and Tab Groups
+- Editor tabs' **⋮** menu → **Use Tab Groups**: hides the tab bar (*Tab placement: None*) and shows the
+  **Tab Groups** tool window at the same position. A tab bar at the top maps to the right, since tool windows
+  cannot dock at the top.
+- Tool window **⋮** menu → **Use Tab Bar**: hides the tool window and shows the tab bar at the tool window's
+  current position. *Remove from Sidebar* in the same menu does the same, so the tabs never disappear.
+- The tab placement is an IDE-wide setting, so the switch applies to all open projects. While the tab bar is used,
+  the tool window is unavailable and has no sidebar button.
+
+## The Tab Groups tool window
+
+### Grouping
+- Tool window title → **Group By** → **Module** / **Package / Directory** (combinable, saved per project).
+  Without either, the tabs are a flat list sorted by name.
+- Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
   Packages and directories are nested like in the TODO view (*package1 › package11*); levels without tabs of their
   own are compacted (*com.example*). **Flatten View** in the same menu shows them as one flat level instead.
-  Files outside the modules are grouped like in the Project view: **External Libraries** (libraries and the JDK)
+- Files outside the modules are grouped like in the Project view: **External Libraries** (libraries and the JDK)
   and **Scratches and Consoles** (with the folders shown there, e.g. *Extensions/Database Tools and SQL/data*).
-  Only files the Project view does not show go to *&lt;no module&gt;*. On every level, also when grouping by
-  package / directory only, the project's groups come first, then these areas, and *&lt;no module&gt;* last.
-- Rows get the same background colours as the editor tabs, from the same source: the File Colors settings
-  (Settings → Appearance & Behavior → File Colors, with *Use in Editor Tabs* on), e.g. green for *Tests* and
-  yellow for *Non-Project Files* in the shades of the current theme, plus colours from other plugins.
-  A group gets the colour if all its tabs share it.
-- The tree follows the current editor. Single click shows a tab, double click or Enter opens it for good.
-  With *Enable preview tab* on, the preview tab is shown in italics; double-clicking it or **Keep Tab Open**
-  in the ⋮ menu turns it into a regular tab.
-- Closing and pinning work like in the tab bar: middle click, the **×** shown on hover or *Delete* closes a tab;
-  pinned tabs show a pin (click it to unpin) and come first in their group. With *Mark modified* on
-  (Settings → Editor → Editor Tabs), tabs with unsaved changes show the tab bar's blue dot.
-  Tab names are coloured like in the tab bar: VCS file status (e.g. blue for modified), colours from other plugins
-  and a red wavy underline for files with errors.
-- Right-clicking a tab opens the tab bar's own context menu for that tab without selecting it (Close, Close Others, Close All, Pin, Split, …),
-  except that *Close All to the Left/Right* is replaced by **Close All Above/Below**, which follow the
-  tree order and only close tabs of the same group.
-- Groups have an **×** on hover too; it, *Delete* and **Close Group** in their context menu close all
-  unpinned tabs of the group. Pinned tabs always stay open.
-- The context menu of a group also offers the tab bar's other close options at group level:
-  **Close Groups Above/Below** (sibling groups on the same level), **Close Other Groups** and **Close All Groups**
-  (both only within the group's editor window, like *Close Other Tabs*) and **Close Unmodified Tabs in Group**.
-  Like pinned tabs, pinned groups (see below) stay open with all of these.
-- **Pin Group** in a module or package group's context menu keeps the group at the top of its level and skips it
-  when a parent group or several groups are closed. A pinned group shows a pin instead of the **×** (click it to unpin). It does not
-  pin its tabs, and it is unpinned once its last tab is closed. Pinned groups are stored in the project's local
-  workspace file only.
+  Only files the Project view does not show go to *&lt;no module&gt;*.
+- Order on every level: groups before tabs, pinned groups and tabs first, then the project's groups, then the areas
+  above, *&lt;no module&gt;* last; within each, natural order by name (*File2* before *File10*).
 - With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
+- Each group shows the number of its tabs. Collapsed groups stay collapsed while the tree updates.
 
-## Status
-Tool window with grouping, current-file tracking, simple preview handling, closing/pinning, the tab context menu,
-split editors and switching between tab bar and tool window.
+### Tabs
+- The tree follows the current editor. A single click shows a tab and keeps the focus in the tree; double click or
+  Enter opens it for good.
+- The preview tab is shown in italics; double-clicking it or **Keep Tab Open** in the tool window's ⋮ menu turns it
+  into a regular tab, as does editing it.
+- Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin)
+  and come first in their group.
+- Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).
+- The tooltip shows the file's full path; typing in the tree starts a speed search over tab and group names.
+
+### Groups
+- Groups have an **×** on hover too; it, *Delete*, the *Close* shortcut and **Close Group** in their context menu
+  close all unpinned tabs of the group. Pinned tabs always stay open.
+- **Pin Group** in a module or package group's context menu keeps the group at the top of its level and skips it
+  when a parent group or several groups are closed. A pinned group shows a pin instead of the **×** (click it to
+  unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
+- A group gets a background colour if all its tabs share it (see *File Colors* below).
+
+### Context menus
+- Right-clicking a tab opens the tab bar's own context menu for that tab, without selecting it (Close, Close Others,
+  Close All, Pin, Split, Move to …, entries of other plugins, …). Only *Close All to the Left/Right* is replaced by
+  **Close All Above/Below**, which follow the tree order and only close tabs of the same group.
+- Right-clicking a group offers the tab bar's close options at group level: **Close Group**,
+  **Close Groups Above/Below** (sibling groups on the same level), **Close Other Groups** and **Close All Groups**
+  (both only within the group's editor window, like *Close Other Tabs*), **Close Unmodified Tabs in Group**, and
+  **Pin Group** / **Unpin Group**. Pinned groups stay open with all of these, like pinned tabs.
+- Right and middle clicks act on the clicked row, across its full width, and leave the selection unchanged.
+
+## IDE settings the tool window follows
+The tool window uses the same settings and sources as the editor tab bar wherever it can. Changes to these
+settings take effect immediately.
+
+| Setting | Where | Effect in Tab Groups |
+|---|---|---|
+| *Tab placement* | Settings → Editor → General → Editor Tabs | Set by **Use Tab Groups** / **Use Tab Bar**; decides where the tool window or tab bar appears (see above). |
+| *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
+| *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Tab names are the IDE's tab titles, with the directory added for files of the same name. With the tab bar hidden, the IDE makes names unique across the project, not only among the open tabs. |
+| *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
+| *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme. |
+| File status colours | Settings → Version Control → File Status Colors | Tab names are coloured by VCS status, e.g. blue for modified, green for added. |
+| Errors colour | Settings → Editor → Color Scheme → General → Errors and Warnings → Error | Files with errors get a red wavy underline, like in the tab bar. |
+| Keymap: *Close Tab* (by default ⌘W on macOS, Ctrl+F4 on Windows/Linux) | Settings → Keymap | Closes the selected tab, or the closable tabs of the selected group. |
+| Keymap: *Delete* | Settings → Keymap | Closes the selected tab or group, like the **×**. |
+| *Move focus to editor when Enter is pressed* | Settings → Advanced Settings → Project View | Whether Enter moves the focus to the editor or keeps it in the tree. |
+
+Colours and names from other plugins are taken into account as well: tab titles from `EditorTabTitleProvider`s and
+background and name colours from `EditorTabColorProvider`s, the same extension points the tab bar uses.
+
+Not taken into account (the tree behaves the same regardless): *Close button position* (the **×** is always on
+the right), *Show file icon* (icons are always shown), *Show full path on mouse hover* (the tooltip always shows
+it), *Sort tabs alphabetically* and *Open new tabs at the end* (the tree has its own order, see above), and the tab
+bar's layout options such as *Show tabs in one row* or *Show pinned tabs in a separate row*. *Show file extension*
+off only shortens names that got a directory added for being non-unique, since that is where the IDE's tab titles
+apply it.
+
+## Compatibility
+IntelliJ IDEA 2025.3 (build 253) or newer. The plugin depends only on the IntelliJ Platform, so other
+IntelliJ-based IDEs should work as well; it is verified against IntelliJ IDEA only.
 
 ## Privacy
 The installed plugin uses only the IntelliJ Platform and bundles no libraries. It has no network access and no
 telemetry, reads only file names, paths and modules the IDE already knows (never file contents), and stores its
-settings locally (`.idea/workspace.xml`).
+settings locally: the grouping options and pinned groups per project in `.idea/workspace.xml`. The view switch
+changes only the IDE's own *Tab placement* setting.
 
-## Requirements
-Only an internet connection is needed for development: the Gradle wrapper downloads Gradle, the IntelliJ
-Platform 2025.3 SDK and, if missing, a JDK 21 on the first build.
+## Development
 
-## Build & run
+### Requirements
+Only an internet connection is needed: the Gradle wrapper downloads Gradle, the IntelliJ Platform 2025.3 SDK and,
+if missing, a JDK 21 on the first build.
+
+### Build & run
 ```
 ./gradlew runIde        # start a sandbox IDE with the plugin
 ./gradlew test          # run tests
 ./gradlew buildPlugin   # ZIP in build/distributions
-./gradlew verifyPlugin  # IntelliJ Plugin Verifier
+./gradlew verifyPlugin  # IntelliJ Plugin Verifier (oldest and newest supported IDE)
 ```
 
-GitHub Actions runs `test`, `buildPlugin` and `verifyPlugin` on every pull request (`.github/workflows/build.yml`).
+GitHub Actions runs `test`, `buildPlugin` and `verifyPlugin` on every push to `main` and every pull request
+(`.github/workflows/build.yml`).
 
 Built with the [IntelliJ Platform Gradle Plugin 2.x](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html).

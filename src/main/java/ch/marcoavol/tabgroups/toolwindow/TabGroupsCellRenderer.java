@@ -48,7 +48,8 @@ import java.util.Map;
  * button on hover for the others, which turns into the tab bar's round hovered close button when the mouse is over
  * it. Groups get a close button on hover that closes their unpinned tabs, pinned groups a pin instead (click to
  * unpin). The space for it is always reserved so the row width does not change on hover. All icons are the
- * platform's own.
+ * platform's own. The Editor Tabs settings <i>Show file icon</i>, <i>Show full path on mouse hover</i> and
+ * <i>Close button position</i> apply as in the tab bar.
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
@@ -151,9 +152,19 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
                     ? IconManager.getInstance().withIconBadge(AllIcons.Actions.PinTab, JBUI.CurrentTheme.IconBadge.INFORMATION)
                     : AllIcons.Actions.PinTab;
         }
+        if (!showsCloseButton()) return EmptyIcon.ICON_16;
         if (hovered) return closeIcon();
         if (modified) return modifiedIcon();
         return EmptyIcon.ICON_16;
+    }
+
+    /**
+     * <i>Close button position</i> in the Editor Tabs settings is not <i>None</i>. As in the tab bar (see the platform's
+     * {@code EditorTabLabel.isShowTabActions}), with <i>None</i> only pinned tabs and groups keep their action icon,
+     * the pin; the others show neither the × nor the modified dot. <i>Left</i> is treated like <i>Right</i>.
+     */
+    static boolean showsCloseButton() {
+        return UISettings.getInstance().getShowCloseButton();
     }
 
     /** The modified dot (13 px), centred in the space of the other icons (at the current scale). */
@@ -164,7 +175,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
 
     private Icon groupActionIcon(TabTreeNode group, boolean hovered) {
         if (group.isPinned()) return AllIcons.Actions.PinTab;
-        if (hovered && groupInfo(group).closable()) return closeIcon();
+        if (hovered && showsCloseButton() && groupInfo(group).closable()) return closeIcon();
         return EmptyIcon.ICON_16;
     }
 
@@ -250,8 +261,10 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
 
     private void renderFile(ColoredTreeCellRenderer renderer, TabEntry entry) {
         if (entry == null || !(entry.file() instanceof VirtualFile file) || !file.isValid()) return;
-        renderer.setIcon(IconUtil.getIcon(file, Iconable.ICON_FLAG_READ_STATUS, project));
+        UISettings settings = UISettings.getInstance();
+        // "Show file icon" and "Show full path on mouse hover" in the Editor Tabs settings.
+        renderer.setIcon(settings.getShowFileIconInTabs() ? IconUtil.getIcon(file, Iconable.ICON_FLAG_READ_STATUS, project) : null);
         renderer.append(entry.name(), tabTextAttributes(file, entry.preview()));
-        renderer.setToolTipText(file.getPresentableUrl());
+        renderer.setToolTipText(settings.getShowTabsTooltips() ? file.getPresentableUrl() : null);
     }
 }

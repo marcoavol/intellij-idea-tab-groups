@@ -8,11 +8,13 @@ import ch.marcoavol.tabgroups.tree.GroupClosing;
 import ch.marcoavol.tabgroups.tree.NodeKeys;
 import ch.marcoavol.tabgroups.tree.PinCleanup;
 import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.TabOrder;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.ide.DataManager;
 import com.intellij.ide.DeleteProvider;
 import com.intellij.ide.actions.CloseAction;
+import com.intellij.ide.ui.UISettings;
 import com.intellij.ide.ui.UISettingsListener;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.actionSystem.ActionGroup;
@@ -40,6 +42,8 @@ import com.intellij.openapi.fileEditor.FileEditorManagerListener;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.fileEditor.impl.EditorTabPresentationUtil;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
+import com.intellij.openapi.options.advanced.AdvancedSettings;
+import com.intellij.openapi.options.advanced.AdvancedSettingsChangeListener;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ModuleRootEvent;
 import com.intellij.openapi.roots.ModuleRootListener;
@@ -300,6 +304,12 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             }
         });
         connection.subscribe(UISettingsListener.TOPIC, settings -> scheduleRefresh(REFRESH_DELAY_MS));
+        connection.subscribe(AdvancedSettingsChangeListener.TOPIC, new AdvancedSettingsChangeListener() {
+            @Override
+            public void advancedSettingChanged(@NotNull String id, @NotNull Object oldValue, @NotNull Object newValue) {
+                if (KEEP_PINNED_TABS_FIRST.equals(id)) scheduleRefresh(REFRESH_DELAY_MS);
+            }
+        });
         // Saving clears the "modified" dot; editing sets it (see the document listener below). The renderer reads the
         // modified state when painting, so a repaint is enough.
         connection.subscribe(FileDocumentManagerListener.TOPIC, new FileDocumentManagerListener() {
@@ -364,6 +374,15 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         refreshAlarm.addRequest(this::refresh, delayMs);
     }
 
+    /** <i>Keep pinned tabs on the left</i> in Settings → Advanced Settings → Editor Tabs. */
+    private static final String KEEP_PINNED_TABS_FIRST = "editor.keep.pinned.tabs.on.left";
+
+    /** The order of the tabs within their group, after <i>Sort tabs alphabetically</i> and <i>Keep pinned tabs on the left</i>. */
+    private static TabOrder tabOrder() {
+        return new TabOrder(UISettings.getInstance().getSortTabsAlphabetically(),
+                AdvancedSettings.getBoolean(KEEP_PINNED_TABS_FIRST));
+    }
+
     /** Rebuilds the tree from the open tabs. Skipped while the tool window is hidden, and done once it is shown. */
     private void refresh() {
         if (project.isDisposed()) return;
@@ -376,7 +395,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         rememberOpenTabs(entries);
         TabGroupingSettings settings = TabGroupingSettings.getInstance(project);
         Set<GroupingRule> rules = settings.getEnabledRules();
-        TabTreeNode root = TabTreeBuilder.build(entries, rules, settings.getPinnedGroups());
+        TabTreeNode root = TabTreeBuilder.build(entries, rules, settings.getPinnedGroups(), tabOrder());
         updateFileColors(entries);
         // The unpinned groups are not in the tree, so it needs no rebuild; the settings still announce the change.
         Set<String> emptied = pinCleanup.update(root, settings.getPinnedGroups());
@@ -742,7 +761,10 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         if (path == null || !isOverActionIcon(path, e.getX())) return null;
         TabTreeNode node = TabGroupsCellRenderer.nodeOf(path.getLastPathComponent());
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return null;
-        return node.getEntry() != null || node.isPinned() || TabGroupsCellRenderer.hasClosableTabs(node) ? path : null;
+        TabEntry entry = node.getEntry();
+        boolean closeButton = TabGroupsCellRenderer.showsCloseButton();
+        if (entry != null) return entry.pinned() || closeButton ? path : null;
+        return node.isPinned() || closeButton && TabGroupsCellRenderer.hasClosableTabs(node) ? path : null;
     }
 
     /** Runs the action icon of a row: unpins a pinned tab or group, closes any other tab or the closable tabs of a group. */

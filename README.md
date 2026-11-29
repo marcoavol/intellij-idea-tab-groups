@@ -10,6 +10,8 @@ Language-agnostic: it works for any file the IDE can open.
   cannot dock at the top.
 - Tool window **⋮** menu → **Use Tab Bar**: hides the tool window and shows the tab bar at the tool window's
   current position. *Remove from Sidebar* in the same menu does the same, so the tabs never disappear.
+- The tool window's **⋮** menu also has the platform's **Configure Editor Tabs…**, which opens the Editor Tabs
+  settings (see below), and **Keep Tab Open** for the preview tab.
 - The tab placement is an IDE-wide setting, so the switch applies to all open projects. While the tab bar is used,
   the tool window is unavailable and has no sidebar button.
 
@@ -17,15 +19,17 @@ Language-agnostic: it works for any file the IDE can open.
 
 ### Grouping
 - Tool window title → **Group By** → **Module** / **Package / Directory** (combinable, saved per project).
-  Without either, the tabs are a flat list sorted by name.
+  Without either, the tabs are a flat list.
 - Below a source root the directory is shown as a dotted package path, otherwise relative to the content root.
   Packages and directories are nested like in the TODO view (*package1 › package11*); levels without tabs of their
   own are compacted (*com.example*). **Flatten View** in the same menu shows them as one flat level instead.
 - Files outside the modules are grouped like in the Project view: **External Libraries** (libraries and the JDK)
   and **Scratches and Consoles** (with the folders shown there, e.g. *Extensions/Database Tools and SQL/data*).
   Only files the Project view does not show go to *&lt;no module&gt;*.
-- Order on every level: groups before tabs, pinned groups and tabs first, then the project's groups, then the areas
-  above, *&lt;no module&gt;* last; within each, natural order by name (*File2* before *File10*).
+- Order on every level: groups before tabs. Groups are always sorted by name (*File2* before *File10*), pinned
+  groups first, then the project's groups, then the areas above, *&lt;no module&gt;* last. Tabs within a group follow
+  the Editor Tabs settings: by name with *Sort tabs alphabetically* on, otherwise in the tab bar's order; pinned tabs
+  first with *Keep pinned tabs on the left* on.
 - With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
 - Each group shows the number of its tabs. Collapsed groups stay collapsed while the tree updates.
 
@@ -34,10 +38,9 @@ Language-agnostic: it works for any file the IDE can open.
   Enter opens it for good.
 - The preview tab is shown in italics; double-clicking it or **Keep Tab Open** in the tool window's ⋮ menu turns it
   into a regular tab, as does editing it.
-- Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin)
-  and come first in their group.
+- Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin).
 - Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).
-- The tooltip shows the file's full path; typing in the tree starts a speed search over tab and group names.
+- The tooltip shows the file's full path. Typing in the tree starts a speed search over tab and group names.
 
 ### Groups
 - Groups have an **×** on hover too; it, *Delete*, the *Close* shortcut and **Close Group** in their context menu
@@ -67,10 +70,15 @@ While *Tab placement* is *None*, IntelliJ greys out most of the Editor Tabs sett
 | Setting | Where | Effect in Tab Groups |
 |---|---|---|
 | *Tab placement* | Settings → Editor → General → Editor Tabs | Set by **Use Tab Groups** / **Use Tab Bar**; decides where the tool window or tab bar appears (see above). |
-| *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
-| *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Tab names are the IDE's tab titles, with the directory added for files of the same name. |
+| *Show file icon* | Settings → Editor → General → Editor Tabs | Whether tabs show their file icon. |
 | *Show file extension* | Settings → Editor → General → Editor Tabs | When off, tab names are shown without their extension. |
+| *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Adds the directory to the names of open tabs with the same file name, as in the tab bar. |
+| *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
+| *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
+| *Close button position* | Settings → Editor → General → Editor Tabs | *None* hides the **×** of tabs and groups and the modified dot; pins stay. *Left* is shown like *Right*, at the right end of the row. |
+| *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
+| *Keep pinned tabs on the left* | Settings → Advanced Settings → Editor Tabs | Whether pinned tabs come first in their group. |
 | *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme. |
 | File status colours | Settings → Version Control → File Status Colors | Tab names are coloured by VCS status, e.g. blue for modified, green for added. |
 | Errors colour | Settings → Editor → Color Scheme → General → Errors and Warnings → Error | Files with errors get a red wavy underline, like in the tab bar. |
@@ -81,10 +89,8 @@ While *Tab placement* is *None*, IntelliJ greys out most of the Editor Tabs sett
 Colours and names from other plugins are taken into account as well: tab titles from `EditorTabTitleProvider`s and
 background and name colours from `EditorTabColorProvider`s, the same extension points the tab bar uses.
 
-Not taken into account (the tree behaves the same regardless): *Close button position* (the **×** is always on
-the right), *Show file icon* (icons are always shown), *Show full path on mouse hover* (the tooltip always shows
-it), *Sort tabs alphabetically* and *Open new tabs at the end* (the tree has its own order, see above), and the tab
-bar's layout options such as *Show tabs in one row* or *Show pinned tabs in a separate row*.
+The tab bar's layout options, such as *Show tabs in one row* or *Show pinned tabs in a separate row*, have no
+counterpart in the tree.
 
 ## Compatibility
 IntelliJ IDEA 2025.3 (build 253) or newer. The plugin depends only on the IntelliJ Platform, so other

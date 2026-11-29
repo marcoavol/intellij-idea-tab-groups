@@ -89,8 +89,9 @@ While *Tab placement* is *None*, IntelliJ greys out most of the Editor Tabs sett
 Colours and names from other plugins are taken into account as well: tab titles from `EditorTabTitleProvider`s and
 background and name colours from `EditorTabColorProvider`s, the same extension points the tab bar uses.
 
-The tab bar's layout options, such as *Show tabs in one row* or *Show pinned tabs in a separate row*, have no
-counterpart in the tree.
+The tab bar's layout options have no counterpart in the tree, which shows every tab on a row of its own in the
+tree's normal font: *Show tabs in one row*, *Hide tabs if there is no space*, *Show pinned tabs in a separate row*
+and *Use small font for labels*.
 
 ## Compatibility
 IntelliJ IDEA 2025.3 (build 253) or newer. The plugin depends only on the IntelliJ Platform, so other

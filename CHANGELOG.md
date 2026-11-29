@@ -5,6 +5,13 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.3]
+
+### Changed
+
+- The plugin details in *Settings › Plugins* show two screenshots of the tool window. The IDE loads them from
+  GitHub when the details are opened; the plugin itself still has no network access.
+
 ## [1.0.2]
 
 ### Fixed

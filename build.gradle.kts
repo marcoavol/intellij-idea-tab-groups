@@ -104,6 +104,11 @@ tasks {
             val id = child("id")!!.textContent.trim()
             val version = child("version")!!.textContent.trim()
             check(version == releaseVersion.get()) { "plugin.xml has version $version, expected ${releaseVersion.get()}" }
+            // The screenshots in the description point to this version's tag, so they match the installed plugin.
+            val description = child("description")?.textContent ?: ""
+            Regex("""raw\.githubusercontent\.com/[^"]*?/(v[^/"]+)/""").findAll(description)
+                .map { it.groupValues[1] }.filter { it != "v$version" }.toSet()
+                .let { check(it.isEmpty()) { "plugin.xml description links to $it, expected v$version" } }
             val ideaVersion = child("idea-version")!!
             val untilBuild = ideaVersion.getAttribute("until-build")
             val untilAttribute = if (untilBuild.isEmpty()) "" else " until-build=\"${attr(untilBuild)}\""
@@ -122,7 +127,7 @@ tasks {
                 |        <idea-version since-build="${attr(ideaVersion.getAttribute("since-build"))}"$untilAttribute/>
                 |        <name>${attr(child("name")!!.textContent.trim())}</name>
                 |        $vendorElement
-                |        <description>${cdata(child("description")?.textContent)}</description>
+                |        <description>${cdata(description)}</description>
                 |        <change-notes>${cdata(child("change-notes")?.textContent)}</change-notes>
                 |    </plugin>
                 |</plugins>

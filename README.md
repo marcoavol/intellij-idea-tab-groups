@@ -147,8 +147,9 @@ GitHub Actions runs `test`, `buildPlugin` and `verifyPlugin` on every push to `m
 (`.github/workflows/build.yml`).
 
 ### Releasing
-1. Raise `pluginVersion` in `gradle.properties` and move the *Unreleased* entries in `CHANGELOG.md` to a section
-   for the new version (its entry becomes the plugin's change notes). Merge this to `main`.
+1. Raise `pluginVersion` in `gradle.properties` and change the tag in the screenshot URLs of the description in
+   `plugin.xml` to it (`updatePluginsXml` fails otherwise). Move the *Unreleased* entries in `CHANGELOG.md` to a
+   section for the new version (its entry becomes the plugin's change notes). Merge this to `main`.
 2. Tag the merge commit with `v<version>` (e.g. `v1.0.1`) and push the tag.
 
 `.github/workflows/release.yml` then builds the plugin and creates a GitHub release with `tab-groups-<version>.zip`

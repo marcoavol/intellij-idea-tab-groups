@@ -5,6 +5,14 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.7]
+
+### Changed
+
+- The plugin uses a stable platform API instead of an experimental one to fit long names into the tool window
+  when it is resized, and a current one instead of one that is deprecated from IntelliJ IDEA 2026.3 on. Nothing
+  changes in how the plugin behaves.
+
 ## [1.0.6]
 
 ### Fixed

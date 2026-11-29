@@ -66,6 +66,7 @@ settings take effect immediately.
 | *Tab placement* | Settings → Editor → General → Editor Tabs | Set by **Use Tab Groups** / **Use Tab Bar**; decides where the tool window or tab bar appears (see above). |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
 | *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Tab names are the IDE's tab titles, with the directory added for files of the same name. With the tab bar hidden, the IDE makes names unique across the project, not only among the open tabs. |
+| *Show file extension* | Settings → Editor → General → Editor Tabs | When off, tab names are shown without their extension. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
 | *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme. |
 | File status colours | Settings → Version Control → File Status Colors | Tab names are coloured by VCS status, e.g. blue for modified, green for added. |
@@ -80,9 +81,7 @@ background and name colours from `EditorTabColorProvider`s, the same extension p
 Not taken into account (the tree behaves the same regardless): *Close button position* (the **×** is always on
 the right), *Show file icon* (icons are always shown), *Show full path on mouse hover* (the tooltip always shows
 it), *Sort tabs alphabetically* and *Open new tabs at the end* (the tree has its own order, see above), and the tab
-bar's layout options such as *Show tabs in one row* or *Show pinned tabs in a separate row*. *Show file extension*
-off only shortens names that got a directory added for being non-unique, since that is where the IDE's tab titles
-apply it.
+bar's layout options such as *Show tabs in one row* or *Show pinned tabs in a separate row*.
 
 ## Compatibility
 IntelliJ IDEA 2025.3 (build 253) or newer. The plugin depends only on the IntelliJ Platform, so other

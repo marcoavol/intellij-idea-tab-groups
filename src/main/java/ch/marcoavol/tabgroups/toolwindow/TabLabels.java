@@ -4,7 +4,7 @@ import ch.marcoavol.tabgroups.tree.Area;
 import com.intellij.ide.scratch.RootType;
 import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.ide.ui.UISettings;
-import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.fileEditor.UniqueVFilePathBuilder;
 import com.intellij.openapi.fileEditor.impl.EditorTabPresentationUtil;
 import com.intellij.openapi.module.Module;
@@ -13,6 +13,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectUtil;
 import com.intellij.openapi.roots.LibraryOrSdkOrderEntry;
 import com.intellij.openapi.roots.ProjectFileIndex;
+import com.intellij.openapi.util.Computable;
 import com.intellij.openapi.util.io.FileUtilRt;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -59,7 +60,7 @@ final class TabLabels {
         if (custom != null) return custom;
         UISettings settings = UISettings.getInstance();
         if (settings.getShowDirectoryForNonUniqueFilenames() && !DumbService.isDumb(project)) {
-            String unique = ReadAction.compute(() ->
+            String unique = ApplicationManager.getApplication().runReadAction((Computable<String>) () ->
                     UniqueVFilePathBuilder.getInstance().getUniqueVirtualFilePathWithinOpenedFileEditors(project, file));
             if (settings.getHideKnownExtensionInTabs()) {
                 String withoutExtension = FileUtilRt.getNameWithoutExtension(unique);

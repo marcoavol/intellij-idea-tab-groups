@@ -10,6 +10,7 @@ import com.intellij.ui.treeStructure.Tree;
 
 import javax.swing.JComponent;
 import javax.swing.JScrollPane;
+import javax.swing.plaf.basic.BasicTreeUI;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import java.awt.Component;
@@ -41,6 +42,9 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         scrollPane.setSize(300, 400);
         scrollPane.doLayout();
         scrollPane.getViewport().doLayout();
+        // The layout measures the rows before the viewport has its width, so they are measured again now that it
+        // has one, as TabGroupsPanel does when the viewport is resized.
+        if (tree.getUI() instanceof BasicTreeUI ui) ui.setLeftChildIndent(ui.getLeftChildIndent());
     }
 
     private static DefaultMutableTreeNode toSwing(TabTreeNode node) {

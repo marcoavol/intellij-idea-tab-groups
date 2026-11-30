@@ -1,4 +1,5 @@
-# Builds and tests the plugin on every push and pull request. Development only: nothing of this ends up in the plugin.
+# Builds and tests the plugin for every pull request, every push to main and by hand (Actions › Build › Run workflow).
+# Development only: nothing of this ends up in the plugin.
 name: Build
 
 on:

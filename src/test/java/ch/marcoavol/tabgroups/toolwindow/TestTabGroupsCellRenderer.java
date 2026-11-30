@@ -4,7 +4,6 @@ import ch.marcoavol.tabgroups.settings.GroupingRule;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
-import com.intellij.ide.ui.UISettings;
 import com.intellij.testFramework.LightVirtualFile;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.ui.ScrollPaneFactory;
@@ -25,7 +24,7 @@ import java.util.List;
 
 /**
  * Names are not shortened: the tree scrolls horizontally, the × stays at the right edge of its visible part, and the
- * hover popup shows a name that is cut off there, and the directory of a tab's file. Module names are bold, package names are not.
+ * whole row is shown on hover if its name is cut off there. Module names are bold, package names are not.
  */
 public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
@@ -36,7 +35,7 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
     private TabGroupsTree tree;
     private JScrollPane scrollPane;
-    private TabPathPopup popup;
+    private TabNamePopup popup;
 
     @Override
     protected void setUp() throws Exception {
@@ -45,16 +44,14 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
                 new TabEntry("1", null, null, "Main.java", LONG_NAME, "com.example", false, false),
                 new TabEntry("2", null, null, "Util.java", SHORT_NAME, "com.example", false, false),
                 new TabEntry(new LightVirtualFile(LONG_FILE_NAME, ""), null, null, LONG_FILE_NAME, SHORT_NAME, "com.example", false, false),
-                new TabEntry("4", null, null, "Settings.java", SHORT_NAME, LONG_PACKAGE, false, false),
-                new TabEntry(myFixture.addFileToProject("pkg/Path.java", "").getVirtualFile(), null, null,
-                        "Path.java", SHORT_NAME, "pkg", false, false));
+                new TabEntry("4", null, null, "Settings.java", SHORT_NAME, LONG_PACKAGE, false, false));
         TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE, GroupingRule.FLATTEN));
         ActionIconHandler actionIcons = new ActionIconHandler(getProject(), new TabCommands(() -> {}));
         FileColors fileColors = new FileColors(getProject(), getTestRootDisposable(), () -> {});
         tree = new TabGroupsTree(new DefaultTreeModel(toSwing(root)), actionIcons, fileColors);
         TabGroupsCellRenderer renderer = new TabGroupsCellRenderer(getProject(), actionIcons::isOverAction, fileColors::foregroundOf);
         tree.setCellRenderer(renderer);
-        popup = new TabPathPopup(tree, renderer, getTestRootDisposable());
+        popup = new TabNamePopup(tree, renderer, getTestRootDisposable());
         // Expand all groups so that the package and file rows exist; rows added by an expansion come after it.
         for (int row = 0; row < tree.getRowCount(); row++) tree.expandRow(row);
         scrollPane = ScrollPaneFactory.createScrollPane(tree, true);
@@ -115,43 +112,26 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         }
     }
 
-    /** A group has no path; its name is shown in the hover popup only if it is cut off. */
+    /** A row whose name is cut off at the right edge of the visible part of the tree is shown in the popup. */
     public void testCutOffNameIsInThePopup() {
-        TabPathPopup.Content content = popup.contentOf(row(LONG_PACKAGE));
-        assertNotNull(content);
-        assertTrue(content.cutOff());
-        assertEquals("", content.directory());
-        assertEquals(0, content.pathWidth());
+        assertNotNull(popup.contentOf(row(LONG_PACKAGE)));
+        assertNotNull(popup.contentOf(row(LONG_NAME)));
     }
 
     public void testNameThatFitsHasNoPopup() {
         assertNull(popup.contentOf(row(SHORT_NAME)));
     }
 
-    /** With "Show full path on mouse hover", a tab shows the directory of its file in front of its name. */
-    public void testTabShowsItsDirectory() {
-        TabPathPopup.Content content = popup.contentOf(row("Path.java"));
+    /** The popup puts the name where the tree has it: the platform's own hit test agrees on where it starts. */
+    public void testNameStartOfACutOffTab() {
+        int row = row(LONG_FILE_NAME);
+        TabNamePopup.Content content = popup.contentOf(row);
         assertNotNull(content);
-        assertFalse(content.cutOff());
-        assertTrue(content.directory(), content.directory().endsWith("pkg/"));
-        assertTrue(content.pathWidth() > 0);
-        // The platform's own hit test agrees on where the name starts in the row.
-        int start = content.textStart() - tree.getPathBounds(tree.getPathForRow(row("Path.java"))).x;
-        SimpleColoredComponent text = coloredText(render(row("Path.java")));
+        int start = content.textStart() - tree.getPathBounds(tree.getPathForRow(row)).x;
+        SimpleColoredComponent text = coloredText(render(row));
         assertNotNull(text);
         assertEquals(0, text.findFragmentAt(start));
         assertTrue(text.findFragmentAt(start - 1) != 0);
-    }
-
-    public void testNoDirectoryWithoutShowFullPath() {
-        UISettings settings = UISettings.getInstance();
-        boolean before = settings.getShowTabsTooltips();
-        settings.setShowTabsTooltips(false);
-        try {
-            assertNull(popup.contentOf(row("Path.java")));
-        } finally {
-            settings.setShowTabsTooltips(before);
-        }
     }
 
     /** The style of the group label (the first fragment; the second is the file count). */

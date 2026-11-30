@@ -21,8 +21,8 @@ import java.awt.event.MouseEvent;
  * <p>
  * Names are not shortened. Like the Project view, the tree scrolls horizontally if a row is wider than its visible
  * part. Unlike there, each row ends at the right edge of the visible part, wherever the tree is scrolled to, so the
- * action icon stays there; a longer name is cut off under it and the hover popup shows it in full (see
- * {@link TabPathPopup}).
+ * action icon stays there; a longer name is cut off under it and shown in full on hover
+ * (see {@link TabNamePopup}).
  */
 final class TabGroupsTree extends Tree {
 
@@ -38,8 +38,8 @@ final class TabGroupsTree extends Tree {
         setRootVisible(false);
         setShowsRootHandles(true);
         // As in the Run tool window's test tree: rows end at the right edge of the visible part, also while the tree
-        // scrolls horizontally. The platform's popup with the whole row is off, as it would show the action icon at
-        // its end; TabPathPopup shows long names instead.
+        // scrolls horizontally. The platform's popup with the whole row is off, as it always grows to the right, also
+        // over the edge of the screen; TabNamePopup shows the whole row instead.
         putClientProperty(RenderingHelper.SHRINK_LONG_RENDERER, true);
         putClientProperty(RenderingHelper.SHRINK_LONG_SELECTION, true);
         setExpandableItemsEnabled(false);

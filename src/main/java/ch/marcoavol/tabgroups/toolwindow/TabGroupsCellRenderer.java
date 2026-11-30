@@ -33,12 +33,11 @@ import static ch.marcoavol.tabgroups.toolwindow.TreeNodes.nodeOf;
  * Renders group nodes with their file count, module names in bold to tell them apart from packages, and tabs with icon, VCS status color and italics for the preview tab
  * (see {@link TabTextStyle}). Rows get an action icon on the right, like in the tab bar (see {@link ActionIcons}).
  * The space for it is always reserved so the row width does not change on hover. The Editor Tabs settings
- * <i>Show file icon</i> and <i>Close button position</i> apply as in the tab bar; the full path on mouse hover is
- * shown by {@link TabPathPopup}.
+ * <i>Show file icon</i> and <i>Close button position</i> apply as in the tab bar.
  * <p>
  * Names are never shortened. The tree ends each row at the right edge of its visible part (see
  * {@link TabGroupsTree}), so the action icon stays there and long names are cut off under it; the tree scrolls
- * horizontally to show the rest, and the hover popup shows the whole name (see {@link TabPathPopup}).
+ * horizontally to show the rest, and on hover {@link TabNamePopup} shows the whole row.
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
@@ -118,19 +117,14 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     private void renderFile(ColoredTreeCellRenderer renderer, TabEntry entry) {
         if (entry == null || !(entry.file() instanceof VirtualFile file) || !file.isValid()) return;
         UISettings settings = UISettings.getInstance();
-        // "Show file icon" in the Editor Tabs settings; "Show full path on mouse hover" is up to TabPathPopup.
+        // "Show file icon" in the Editor Tabs settings.
         renderer.setIcon(settings.getShowFileIconInTabs() ? IconUtil.getIcon(file, Iconable.ICON_FLAG_READ_STATUS, project) : null);
         renderer.append(entry.name(), TabTextStyle.of(project, file, entry.preview(), textColors.foregroundOf(file)));
     }
 
-    /** The text of the row rendered last: name, styles and font, for the hover popup (see {@link TabPathPopup}). */
+    /** The text of the row rendered last: icon, name, styles and font, for {@link TabNamePopup}. */
     @NotNull SimpleColoredComponent renderedText() {
         return text;
-    }
-
-    /** The action icon (× or pin) of the row rendered last, or null for none. */
-    @Nullable Icon renderedActionIcon() {
-        return action.getIcon();
     }
 
     /** Where the name starts in the row rendered last, from the left edge of the row: after the icon and gaps. */

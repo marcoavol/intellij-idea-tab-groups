@@ -11,12 +11,10 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Names are no longer cut off with "…". Like the Project view, the Tab Groups tool window scrolls horizontally if a
   name is longer than it is wide. The × stays at the right edge of the tool window, wherever it is scrolled to, and
-  hovering a row that is cut off there shows its full name.
-- Hovering a tab shows the full path of its file right in front of its name, in a popup over the row instead of a
-  tooltip below it. The name stays where it is, the path is grayed, and the popup grows to the left into the editor.
-  A name too long for the tool window moves left to end in front of the ×; with too little room on the left (e.g.
-  when the tool window is docked left), the popup grows to the right instead. Clicks on the popup act on the row.
-  Follows *Show full path on mouse hover* in the Editor Tabs settings.
+  hovering a row that is cut off there shows the whole row, like the Project view. Unlike there, it grows to the left
+  from the ×, which stays where it is, and only grows to the right if there is no room on the left (e.g. when the
+  tool window is docked left), so it does not run off the screen. Clicks on it act on the row.
+- Tabs no longer show their file's full path as a tooltip; the groups show where a file is.
 
 ### Fixed
 

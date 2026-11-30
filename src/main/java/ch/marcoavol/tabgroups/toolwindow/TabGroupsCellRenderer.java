@@ -33,7 +33,7 @@ import java.util.Map;
 import static ch.marcoavol.tabgroups.toolwindow.TreeNodes.nodeOf;
 
 /**
- * Renders group nodes with their file count and tabs with icon, VCS status color and italics for the preview tab
+ * Renders group nodes with their file count, module names in bold to tell them apart from packages, and tabs with icon, VCS status color and italics for the preview tab
  * (see {@link TabTextStyle}). Rows get an action icon on the right, like in the tab bar (see {@link ActionIcons}).
  * The space for it is always reserved so the row width does not change on hover. The Editor Tabs settings
  * <i>Show file icon</i>, <i>Show full path on mouse hover</i> and <i>Close button position</i> apply as in the tab bar.
@@ -77,7 +77,8 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
                 renderFile(this, node.getEntry());
             } else if (node.getKind() != TabTreeNode.Kind.ROOT) {
                 setIcon(groupInfo(node).icon());
-                append(shortenedLabel != null ? shortenedLabel : node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
+                append(shortenedLabel != null ? shortenedLabel : node.getLabel(), node.getKind() == TabTreeNode.Kind.MODULE
+                        ? SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES : SimpleTextAttributes.REGULAR_ATTRIBUTES);
                 append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
             }
         }

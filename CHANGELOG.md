@@ -5,6 +5,11 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Module names are shown in bold in the Tab Groups tool window, so modules are easier to tell apart from each
+  other and from packages.
+
 ## [1.0.7]
 
 ### Changed

@@ -13,6 +13,10 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   name is longer than it is wide. The × stays at the right edge of the tool window, wherever it is scrolled to, and
   the tooltip shows the full name of a row that is cut off there.
 
+### Fixed
+
+- The plugin details show the ⋮ symbol instead of "#8942;", and the two screenshots no longer overlap.
+
 ## [1.0.8]
 
 ### Changed

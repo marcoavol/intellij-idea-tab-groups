@@ -11,7 +11,6 @@ import com.intellij.ui.ScreenUtil;
 import com.intellij.ui.SimpleColoredComponent;
 import com.intellij.ui.awt.RelativePoint;
 import com.intellij.ui.render.RenderingUtil;
-import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.MouseEventAdapter;
 import org.jetbrains.annotations.NotNull;
@@ -44,11 +43,12 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 
+import static ch.marcoavol.tabgroups.toolwindow.TabGroupsTree.selectionOffset;
+
 /**
  * Shows the whole row (icon, name and action icon) in a popup over a hovered tab whose name is cut off, like the
  * Project view does for long rows; groups show nothing. Unlike there, the popup covers the whole selection of the
- * row and does not reach further towards the edge of the tool window: it grows to the left from the action icon,
- * or, with no room on the left, to the right; see {@link TabNamePopupLayout}.
+ * row and grows to the left from the action icon, which stays where it is; see {@link TabNamePopupLayout}.
  * <p>
  * The popup covers the row, so the mouse events it gets are passed on to the tree: a click on the name acts on the
  * row, a click on the action icon (× or pin) on the action icon. It goes away when the mouse leaves the row and
@@ -95,12 +95,10 @@ final class TabNamePopup implements Disposable {
     /**
      * A tab whose name is cut off, as it is rendered right now.
      *
-     * @param textStart where the name starts in the tree
      * @param nameWidth the width of the whole name
      * @param iconWidth the width of the icon in front of the name, with its gap; 0 for none
      */
-    record Content(@NotNull TreePath path, @NotNull Rectangle bounds, boolean selected, int textStart, int nameWidth,
-                   int iconWidth) {
+    record Content(@NotNull TreePath path, @NotNull Rectangle bounds, boolean selected, int nameWidth, int iconWidth) {
     }
 
     /** The row if it is a tab whose name is cut off at either edge of the visible part of the tree, else null. */
@@ -126,7 +124,7 @@ final class TabNamePopup implements Disposable {
         if (textStart >= visible.x && textStart + nameWidth <= textEnd) return null;
         Icon icon = rendered.getIcon();
         int iconWidth = icon == null ? 0 : icon.getIconWidth() + rendered.getIconTextGap();
-        return new Content(path, bounds, selected, textStart, nameWidth, iconWidth);
+        return new Content(path, bounds, selected, nameWidth, iconWidth);
     }
 
     /** Shows the popup for the row under the mouse, or hides it. */
@@ -152,10 +150,11 @@ final class TabNamePopup implements Disposable {
         Rectangle visible = tree.getVisibleRect();
         Point origin = new Point(0, bounds.y);
         SwingUtilities.convertPointToScreen(origin, tree);
+        int selectionEnd = origin.x + visible.x + visible.width - selectionOffset();
         TabNamePopupLayout.Result layout = TabNamePopupLayout.compute(new TabNamePopupLayout.Input(
-                ScreenUtil.getScreenRectangle(new Point(origin.x + shown.textStart(), origin.y)),
-                origin.x + visible.x + selectionOffset(), origin.x + visible.x + visible.width - selectionOffset(),
-                origin.x + shown.textStart(), shown.nameWidth(), shown.iconWidth(), JBUI.scale(PADDING), actionWidth()));
+                ScreenUtil.getScreenRectangle(new Point(selectionEnd - 1, origin.y)),
+                origin.x + visible.x + selectionOffset(), selectionEnd, shown.nameWidth(), shown.iconWidth(),
+                JBUI.scale(PADDING), actionWidth()));
 
         SimpleColoredComponent rendered = renderer.renderedText();
         text.clear();
@@ -230,11 +229,6 @@ final class TabNamePopup implements Disposable {
     @Override
     public void dispose() {
         hide();
-    }
-
-    /** How far the IDE's tree draws the selection from the left and right edge of its visible part. */
-    private static int selectionOffset() {
-        return JBUI.scale(DefaultTreeUI.HORIZONTAL_SELECTION_OFFSET);
     }
 
     /** The space between the end of the name and the end of the selection, for the action icon. */

@@ -12,9 +12,10 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Names are no longer cut off with "…". Like the Project view, the Tab Groups tool window scrolls horizontally if a
   name is longer than it is wide. The × stays at the right edge of the tool window, wherever it is scrolled to, and
   hovering a tab that is cut off there shows its whole row, like the Project view. Unlike there, it covers the whole
-  width of the row like the selection and grows towards the middle of the screen: to the left from the ×, which stays
-  where it is, or to the right if there is no room on the left (e.g. when the tool window is docked left), so it does
-  not run off the screen. Clicks on it act on the row. Groups stay cut off.
+  width of the row like the selection and grows to the left from the ×, which stays where it is, also past the left
+  edge of the tool window; only at the edge of the screen is the end of the name cut off. Clicks on it act on the
+  row. Groups stay cut off.
+- File colours (e.g. of *Non-Project Files*) keep the same space to the edges of the tool window as the selection.
 
 ### Fixed
 

@@ -154,13 +154,10 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         return (VirtualFile) node.getEntry().file();
     }
 
-    /** The popup puts the name where the tree has it: the platform's own hit test agrees on where it starts. */
-    public void testNameStartOfACutOffTab() {
-        int row = row(LONG_FILE_NAME);
-        TabNamePopup.Content content = popup.contentOf(row);
-        assertNotNull(content);
-        int start = content.textStart() - tree.getPathBounds(tree.getPathForRow(row)).x;
-        SimpleColoredComponent text = coloredText(render(row));
+    /** Whether a name is cut off is judged from where it starts: the platform's own hit test agrees on that. */
+    public void testNameStart() {
+        SimpleColoredComponent text = coloredText(render(row(LONG_FILE_NAME)));
+        int start = ((TabGroupsCellRenderer) tree.getCellRenderer()).renderedTextStart();
         assertNotNull(text);
         assertEquals(0, text.findFragmentAt(start));
         assertTrue(text.findFragmentAt(start - 1) != 0);

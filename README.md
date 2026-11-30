@@ -66,7 +66,8 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
 - Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin).
 - Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).
 - The tooltip shows the file's full path. Hovering a tab whose name is cut off shows its whole row, like the Project
-  view. Typing in the tree starts a speed search over tab and group names.
+  view: the **×** stays where it is and the row grows to the left, past the edge of the tool window if needed.
+  Typing in the tree starts a speed search over tab and group names.
 
 ### Groups
 - Groups have an **×** on hover too; it, *Delete*, the *Close* shortcut and **Close Group** in their context menu
@@ -109,7 +110,7 @@ While *Tab placement* is *None*, IntelliJ greys out most of the Editor Tabs sett
 | *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
 | *Keep pinned tabs on the left* | Settings → Advanced Settings → Editor Tabs | Whether pinned tabs come first in their group. |
-| *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme. |
+| *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme, with the same space to the edges as the selection. |
 | File status colours | Settings → Version Control → File Status Colors | Tab names are coloured by VCS status, e.g. blue for modified, green for added. |
 | Errors colour | Settings → Editor → Color Scheme → General → Errors and Warnings → Error | Files with errors get a red wavy underline, like in the tab bar. |
 | Keymap: *Close Tab* (by default ⌘W on macOS, Ctrl+F4 on Windows/Linux) | Settings → Keymap | Closes the selected tab, or the closable tabs of the selected group. |

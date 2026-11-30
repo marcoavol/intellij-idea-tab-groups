@@ -29,7 +29,7 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
     private static final String LONG_NAME = "a-module-with-a-name-much-longer-than-the-tool-window-is-wide-".repeat(4);
     private static final String SHORT_NAME = "app";
-
+    private static final String LONG_PACKAGE = "com.example." + "a-package-with-a-long-name.".repeat(10) + "settings";
     private static final String LONG_FILE_NAME = "AFileWithANameMuchLongerThanTheToolWindowIsWide".repeat(4) + ".java";
 
     private Tree tree;
@@ -42,7 +42,8 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         List<TabEntry> tabs = List.of(
                 new TabEntry("1", null, null, "Main.java", LONG_NAME, "com.example", false, false),
                 new TabEntry("2", null, null, "Util.java", SHORT_NAME, "com.example", false, false),
-                new TabEntry(new LightVirtualFile(LONG_FILE_NAME, ""), null, null, LONG_FILE_NAME, SHORT_NAME, "com.example", false, false));
+                new TabEntry(new LightVirtualFile(LONG_FILE_NAME, ""), null, null, LONG_FILE_NAME, SHORT_NAME, "com.example", false, false),
+                new TabEntry("4", null, null, "Settings.java", SHORT_NAME, LONG_PACKAGE, false, false));
         TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE, GroupingRule.FLATTEN));
         tree = new Tree(new DefaultTreeModel(toSwing(root)));
         tree.setRootVisible(false);
@@ -107,6 +108,13 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
     public void testLongNameIsShortenedAndInTheTooltip() {
         JComponent rendered = (JComponent) render(row(LONG_NAME));
         assertEquals(LONG_NAME, rendered.getToolTipText());
+        assertTrue(text(rendered), text(rendered).startsWith("a-module-") && text(rendered).endsWith("…  1"));
+    }
+
+    public void testLongPackageLosesItsStart() {
+        JComponent rendered = (JComponent) render(row(LONG_PACKAGE));
+        assertEquals(LONG_PACKAGE, rendered.getToolTipText());
+        assertTrue(text(rendered), text(rendered).startsWith("…") && text(rendered).endsWith(".settings  1"));
     }
 
     public void testShortNameIsKept() {
@@ -123,6 +131,13 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         SimpleColoredComponent.ColoredIterator fragments = text.iterator();
         fragments.next();
         return fragments.getTextAttributes().getStyle();
+    }
+
+    /** The text the row shows, with the file count. */
+    private static String text(Component rendered) {
+        SimpleColoredComponent text = coloredText(rendered);
+        assertNotNull("no text component", text);
+        return text.getCharSequence(false).toString();
     }
 
     private static SimpleColoredComponent coloredText(Component component) {

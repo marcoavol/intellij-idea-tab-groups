@@ -5,10 +5,14 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.8]
+
 ### Changed
 
 - Module names are shown in bold in the Tab Groups tool window, so modules are easier to tell apart from each
   other and from packages.
+- Package and directory names that do not fit into the tool window are cut off at the start instead of the end
+  ("…tabgroups.settings"), so the part that tells them apart stays visible. The tooltip still shows the full name.
 
 ### Fixed
 

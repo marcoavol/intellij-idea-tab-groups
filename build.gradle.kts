@@ -73,6 +73,13 @@ changelog {
 }
 
 tasks {
+    test {
+        // Show the assertion messages and stack traces of failed tests in the build output, e.g. in CI.
+        testLogging {
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+    }
+
     // A file name without spaces, so the GitHub release asset keeps its name and URL.
     buildPlugin {
         archiveBaseName = "tab-groups"

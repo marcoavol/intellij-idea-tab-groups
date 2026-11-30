@@ -26,7 +26,6 @@ import com.intellij.util.EditSourceOnEnterKeyHandler;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.JScrollPane;
-import javax.swing.plaf.basic.BasicTreeUI;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import java.awt.event.ComponentAdapter;
@@ -99,9 +98,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                // Setting the same indent clears the cached row sizes and repaints, as the platform's
-                // TreeUtil.invalidateCacheAndRepaint does (an experimental API).
-                if (tree.getUI() instanceof BasicTreeUI ui) ui.setLeftChildIndent(ui.getLeftChildIndent());
+                TabGroupsCellRenderer.measureRowsAgain(tree);
+                renderer.measureIndent(tree);
             }
         });
         setContent(scrollPane);
@@ -165,6 +163,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             model.setRoot(swingRoot);
             return swingRoot;
         });
+        renderer.measureIndent(tree);
     }
 
     @Override

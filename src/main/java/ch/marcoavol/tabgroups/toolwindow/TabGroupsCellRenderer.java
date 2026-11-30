@@ -27,13 +27,14 @@ import javax.swing.tree.TreeCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Rectangle;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
 import static ch.marcoavol.tabgroups.toolwindow.TreeNodes.nodeOf;
 
 /**
- * Renders group nodes with their file count and tabs with icon, VCS status color and italics for the preview tab
+ * Renders group nodes with their file count, module names in bold to tell them apart from packages, and tabs with icon, VCS status color and italics for the preview tab
  * (see {@link TabTextStyle}). Rows get an action icon on the right, like in the tab bar (see {@link ActionIcons}).
  * The space for it is always reserved so the row width does not change on hover. The Editor Tabs settings
  * <i>Show file icon</i>, <i>Show full path on mouse hover</i> and <i>Close button position</i> apply as in the tab bar.
@@ -67,17 +68,22 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     private final Map<TabTreeNode, GroupInfo> groupInfos = new IdentityHashMap<>();
     /** The shortened name or label the text renderer shows instead of the full one; {@code null} for the full one. */
     private @Nullable String shortenedLabel;
+    /** How far the tree indents each level, measured by {@link #measureIndent}; -1 while not measured yet. */
+    private int levelIndent = -1;
     private final ColoredTreeCellRenderer text = new ColoredTreeCellRenderer() {
         @Override
         public void customizeCellRenderer(@NotNull JTree tree, Object value, boolean selected, boolean expanded,
                                           boolean leaf, int row, boolean hasFocus) {
+            // The tooltip is not cleared with the text; only tabs set one, so a group would keep the previous tab's.
+            setToolTipText(null);
             TabTreeNode node = nodeOf(value);
             if (node == null) return;
             if (node.getKind() == TabTreeNode.Kind.FILE) {
                 renderFile(this, node.getEntry());
             } else if (node.getKind() != TabTreeNode.Kind.ROOT) {
                 setIcon(groupInfo(node).icon());
-                append(shortenedLabel != null ? shortenedLabel : node.getLabel(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
+                append(shortenedLabel != null ? shortenedLabel : node.getLabel(), node.getKind() == TabTreeNode.Kind.MODULE
+                        ? SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES : SimpleTextAttributes.REGULAR_ATTRIBUTES);
                 append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
             }
         }
@@ -96,6 +102,32 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     /** Forgets what was computed for the nodes of the previous tree. */
     void treeRebuilt() {
         groupInfos.clear();
+    }
+
+    /**
+     * Measures how far the tree indents each level and has the rows measured again if that changed. The IDE's tree UI
+     * indents by more than the child indents of {@link BasicTreeUI} (its painter adds room for the expand arrows), so
+     * the indent is taken from a row the tree has laid out. Call it outside of rendering, e.g. after the tree is
+     * rebuilt or resized; asking the tree for a row's bounds while it measures the rows could recurse.
+     */
+    void measureIndent(@NotNull JTree tree) {
+        for (int row = 0; row < tree.getRowCount(); row++) {
+            int depth = depth(tree, tree.getPathForRow(row).getLastPathComponent());
+            Rectangle bounds = tree.getRowBounds(row);
+            if (depth <= 0 || bounds == null) continue;
+            int measured = (bounds.x - tree.getInsets().left) / depth;
+            if (measured != levelIndent) {
+                levelIndent = measured;
+                measureRowsAgain(tree);
+            }
+            return;
+        }
+    }
+
+    /** Clears the cached row sizes and repaints, so the rows are measured again, e.g. for a new visible width. */
+    static void measureRowsAgain(@NotNull JTree tree) {
+        // Setting the same indent does so, as the platform's TreeUtil.invalidateCacheAndRepaint does (an experimental API).
+        if (tree.getUI() instanceof BasicTreeUI ui) ui.setLeftChildIndent(ui.getLeftChildIndent());
     }
 
     private GroupInfo groupInfo(TabTreeNode group) {
@@ -146,15 +178,22 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
      * The widest a row may be so that it ends at the right edge of the visible part of the tree: the width of the
      * viewport less the row's indent. -1 if it is not known yet, e.g. before the tree is laid out.
      */
-    static int maxWidth(@NotNull JTree tree, Object value) {
-        if (!(value instanceof DefaultMutableTreeNode node) || !(tree.getUI() instanceof BasicTreeUI ui)) return -1;
+    int maxWidth(@NotNull JTree tree, Object value) {
+        if (!(tree.getUI() instanceof BasicTreeUI ui)) return -1;
+        int depth = depth(tree, value);
+        if (depth < 0) return -1;
         JViewport viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, tree);
         int visibleWidth = viewport != null ? viewport.getWidth() : tree.getWidth();
         if (visibleWidth <= 0) return -1;
-        // As BasicTreeUI.getRowX: one indent per level, counted from the first shown level.
-        int depth = node.getLevel() - (tree.isRootVisible() ? 0 : 1) + (tree.getShowsRootHandles() ? 1 : 0);
-        int indent = ui.getLeftChildIndent() + ui.getRightChildIndent();
+        // Until measured, as BasicTreeUI.getRowX: one indent per level.
+        int indent = levelIndent > 0 ? levelIndent : ui.getLeftChildIndent() + ui.getRightChildIndent();
         return visibleWidth - tree.getInsets().left - tree.getInsets().right - depth * indent;
+    }
+
+    /** The number of indents before the row, counted from the first shown level; -1 for an unknown value. */
+    private static int depth(@NotNull JTree tree, Object value) {
+        if (!(value instanceof DefaultMutableTreeNode node)) return -1;
+        return node.getLevel() - (tree.isRootVisible() ? 0 : 1) + (tree.getShowsRootHandles() ? 1 : 0);
     }
 
     private void renderFile(ColoredTreeCellRenderer renderer, TabEntry entry) {

@@ -65,7 +65,7 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
   into a regular tab, as does editing it.
 - Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin).
 - Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).
-- The tooltip shows the file's full path. Typing in the tree starts a speed search over tab and group names.
+- Hovering a tab shows its file's full path in front of the name. Typing in the tree starts a speed search over tab and group names.
 
 ### Groups
 - Groups have an **×** on hover too; it, *Delete*, the *Close* shortcut and **Close Group** in their context menu
@@ -102,7 +102,7 @@ While *Tab placement* is *None*, IntelliJ greys out most of the Editor Tabs sett
 | *Show file extension* | Settings → Editor → General → Editor Tabs | When off, tab names are shown without their extension. |
 | *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Adds the directory to the names of open tabs with the same file name, as in the tab bar. |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
-| *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
+| *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether hovering a tab shows the file's full path in front of its name. |
 | *Close button position* | Settings → Editor → General → Editor Tabs | *None* hides the **×** of tabs and groups and the modified dot; pins stay. *Left* is shown like *Right*, at the right end of the row. |
 | *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |

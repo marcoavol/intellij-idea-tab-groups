@@ -28,8 +28,6 @@ import org.jetbrains.annotations.NotNull;
 import javax.swing.JScrollPane;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.util.List;
 import java.util.Set;
@@ -93,15 +91,6 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         EditSourceOnDoubleClickHandler.install(tree, null);
         TreeSpeedSearch.installOn(tree);
         JScrollPane scrollPane = ScrollPaneFactory.createScrollPane(tree, true);
-        // Rows are at most as wide as the visible part of the tree (see TabGroupsCellRenderer.maxWidth), so they are
-        // measured again when it gets wider or narrower.
-        scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentResized(ComponentEvent e) {
-                TabGroupsCellRenderer.measureRowsAgain(tree);
-                renderer.measureIndent(tree);
-            }
-        });
         setContent(scrollPane);
         // While the tool window is hidden, refreshes are skipped (see refresh); catch up once it is shown again.
         addHierarchyListener(e -> {
@@ -163,7 +152,6 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
             model.setRoot(swingRoot);
             return swingRoot;
         });
-        renderer.measureIndent(tree);
     }
 
     @Override

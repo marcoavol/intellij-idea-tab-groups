@@ -9,21 +9,23 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.SimpleColoredComponent;
 import com.intellij.ui.SimpleTextAttributes;
-import com.intellij.ui.treeStructure.Tree;
+import com.intellij.ui.tree.ui.DefaultTreeUI;
 
-import javax.swing.JComponent;
 import javax.swing.JScrollPane;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
+import javax.swing.tree.TreePath;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.event.MouseEvent;
 import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Rows are at most as wide as the visible part of the tree, so the × stays reachable for long names.
- * Module names are bold, package names are not.
+ * Names are not shortened: the tree scrolls horizontally, the × stays at the right edge of its visible part, and the
+ * tooltip shows a name that is cut off there. Module names are bold, package names are not.
  */
 public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
@@ -32,8 +34,7 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
     private static final String LONG_PACKAGE = "com.example." + "a-package-with-a-long-name.".repeat(10) + "settings";
     private static final String LONG_FILE_NAME = "AFileWithANameMuchLongerThanTheToolWindowIsWide".repeat(4) + ".java";
 
-    private Tree tree;
-    private TabGroupsCellRenderer renderer;
+    private TabGroupsTree tree;
     private JScrollPane scrollPane;
 
     @Override
@@ -45,21 +46,16 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
                 new TabEntry(new LightVirtualFile(LONG_FILE_NAME, ""), null, null, LONG_FILE_NAME, SHORT_NAME, "com.example", false, false),
                 new TabEntry("4", null, null, "Settings.java", SHORT_NAME, LONG_PACKAGE, false, false));
         TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE, GroupingRule.FLATTEN));
-        tree = new Tree(new DefaultTreeModel(toSwing(root)));
-        tree.setRootVisible(false);
-        tree.setShowsRootHandles(true);
-        renderer = new TabGroupsCellRenderer(getProject(), () -> false, file -> null);
-        tree.setCellRenderer(renderer);
+        ActionIconHandler actionIcons = new ActionIconHandler(getProject(), new TabCommands(() -> {}));
+        FileColors fileColors = new FileColors(getProject(), getTestRootDisposable(), () -> {});
+        tree = new TabGroupsTree(new DefaultTreeModel(toSwing(root)), actionIcons, fileColors);
+        tree.setCellRenderer(new TabGroupsCellRenderer(getProject(), actionIcons::isOverAction, fileColors::foregroundOf));
         // Expand all groups so that the package and file rows exist; rows added by an expansion come after it.
         for (int row = 0; row < tree.getRowCount(); row++) tree.expandRow(row);
         scrollPane = ScrollPaneFactory.createScrollPane(tree, true);
         scrollPane.setSize(300, 400);
         scrollPane.doLayout();
         scrollPane.getViewport().doLayout();
-        // The layout measures the rows before the viewport has its width, so they are measured again now that it
-        // has one, as TabGroupsPanel does when the viewport is resized.
-        TabGroupsCellRenderer.measureRowsAgain(tree);
-        renderer.measureIndent(tree);
     }
 
     private static DefaultMutableTreeNode toSwing(TabTreeNode node) {
@@ -82,46 +78,51 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         return tree.getCellRenderer().getTreeCellRendererComponent(tree, value, false, true, false, row, false);
     }
 
-    public void testLongRowEndsAtTheRightEdgeOfTheVisibleTree() {
+    /** The x of the first pixel of the action icon, which sits at the right edge of the visible part of the tree. */
+    private int actionIconX() {
+        Rectangle visible = tree.getVisibleRect();
+        return visible.x + visible.width - ActionIcons.areaStart();
+    }
+
+    private MouseEvent mouseAt(int x, int row) {
+        Rectangle bounds = tree.getRowBounds(row);
+        return new MouseEvent(tree, MouseEvent.MOUSE_MOVED, 0, 0, x, bounds.y + bounds.height / 2, 0, false);
+    }
+
+    public void testNamesAreNotShortened() {
+        assertEquals(LONG_NAME + "  1", text(render(row(LONG_NAME))));
+        assertEquals(LONG_PACKAGE + "  1", text(render(row(LONG_PACKAGE))));
+        assertEquals(LONG_FILE_NAME, text(render(row(LONG_FILE_NAME))));
+    }
+
+    public void testTreeScrollsHorizontallyForLongNames() {
         int visibleWidth = scrollPane.getViewport().getWidth();
         assertTrue("viewport not laid out", visibleWidth > 0);
-        int row = row(LONG_NAME);
-        Rectangle bounds = tree.getRowBounds(row);
-        Component rendered = render(row);
-        SimpleColoredComponent text = coloredText(rendered);
-        assertTrue("row ends at " + (bounds.x + bounds.width) + " (x " + bounds.x + ", width " + bounds.width
-                        + "), visible width " + visibleWidth + "; rendered again: row width "
-                        + rendered.getPreferredSize().width + ", text width "
-                        + (text != null ? text.getPreferredSize().width : -1) + ", max row width "
-                        + renderer.maxWidth(tree, tree.getPathForRow(row).getLastPathComponent()),
-                bounds.x + bounds.width <= visibleWidth);
+        assertTrue("tree width " + tree.getPreferredSize().width + ", visible width " + visibleWidth,
+                tree.getPreferredSize().width > visibleWidth);
     }
 
-    /** The tree indents deeper levels by more than the child indents of BasicTreeUI, so long names there fit too. */
-    public void testLongFileRowEndsAtTheRightEdgeOfTheVisibleTree() {
-        int visibleWidth = scrollPane.getViewport().getWidth();
-        Rectangle bounds = tree.getRowBounds(row(LONG_FILE_NAME));
-        assertTrue("row ends at " + (bounds.x + bounds.width) + " (x " + bounds.x + "), visible width " + visibleWidth,
-                bounds.x + bounds.width <= visibleWidth);
+    /** Rows end at the right edge of the visible part of the tree, so the × is there for long and short rows alike. */
+    public void testActionIconIsAtTheRightEdgeOfTheVisibleTree() {
+        assertTrue("tree UI " + tree.getUI(), tree.getUI() instanceof DefaultTreeUI);
+        for (int scrollX : new int[]{0, 150}) {
+            scrollPane.getViewport().setViewPosition(new Point(scrollX, 0));
+            for (String label : List.of(LONG_NAME, SHORT_NAME, LONG_FILE_NAME)) {
+                TreePath path = tree.getPathForRow(row(label));
+                assertTrue(label + " scrolled to " + scrollX, ActionIconHandler.isOverActionIcon(tree, path, actionIconX()));
+                assertFalse(label + " scrolled to " + scrollX, ActionIconHandler.isOverActionIcon(tree, path, actionIconX() - 1));
+            }
+        }
     }
 
-    public void testLongNameIsShortenedAndInTheTooltip() {
-        JComponent rendered = (JComponent) render(row(LONG_NAME));
-        assertEquals(LONG_NAME, rendered.getToolTipText());
-        assertTrue(text(rendered), text(rendered).startsWith("a-module-") && text(rendered).endsWith("…  1"));
+    public void testCutOffNameIsInTheTooltip() {
+        int row = row(LONG_PACKAGE);
+        assertEquals(LONG_PACKAGE, tree.getToolTipText(mouseAt(tree.getRowBounds(row).x + 5, row)));
     }
 
-    public void testLongPackageLosesItsStart() {
-        JComponent rendered = (JComponent) render(row(LONG_PACKAGE));
-        assertEquals(LONG_PACKAGE, rendered.getToolTipText());
-        assertTrue(text(rendered), text(rendered).startsWith("…") && text(rendered).endsWith(".settings  1"));
-    }
-
-    public void testShortNameIsKept() {
-        JComponent rendered = (JComponent) render(row(SHORT_NAME));
-        assertNull(rendered.getToolTipText());
-        Rectangle bounds = tree.getRowBounds(row(SHORT_NAME));
-        assertTrue(bounds.width < scrollPane.getViewport().getWidth());
+    public void testNameThatFitsHasNoTooltip() {
+        int row = row(SHORT_NAME);
+        assertNull(tree.getToolTipText(mouseAt(tree.getRowBounds(row).x + 5, row)));
     }
 
     /** The style of the group label (the first fragment; the second is the file count). */

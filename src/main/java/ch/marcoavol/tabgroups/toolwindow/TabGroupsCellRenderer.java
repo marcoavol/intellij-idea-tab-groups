@@ -19,15 +19,10 @@ import org.jetbrains.annotations.Nullable;
 import javax.swing.Icon;
 import javax.swing.JLabel;
 import javax.swing.JTree;
-import javax.swing.JViewport;
-import javax.swing.SwingUtilities;
-import javax.swing.plaf.basic.BasicTreeUI;
-import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.TreeCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Rectangle;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
@@ -39,9 +34,9 @@ import static ch.marcoavol.tabgroups.toolwindow.TreeNodes.nodeOf;
  * The space for it is always reserved so the row width does not change on hover. The Editor Tabs settings
  * <i>Show file icon</i>, <i>Show full path on mouse hover</i> and <i>Close button position</i> apply as in the tab bar.
  * <p>
- * A row is never wider than the visible part of the tree, so the action icon stays at its right edge: names that do
- * not fit are cut off with "…", and the tooltip shows the full name if it shows nothing else. Packages and directories
- * lose their start ("…tabgroups.settings"), as their last part tells them apart; other names lose their end.
+ * Names are never shortened. The tree ends each row at the right edge of its visible part (see
+ * {@link TabGroupsTree}), so the action icon stays there and long names are cut off under it; the tree scrolls
+ * horizontally to show the rest.
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
@@ -67,10 +62,6 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     private final TextColors textColors;
     /** Cleared by {@link #treeRebuilt()}; the nodes are immutable, so their info stays valid until then. */
     private final Map<TabTreeNode, GroupInfo> groupInfos = new IdentityHashMap<>();
-    /** The shortened name or label the text renderer shows instead of the full one; {@code null} for the full one. */
-    private @Nullable String shortenedLabel;
-    /** How far the tree indents each level, measured by {@link #measureIndent}; -1 while not measured yet. */
-    private int levelIndent = -1;
     private final ColoredTreeCellRenderer text = new ColoredTreeCellRenderer() {
         @Override
         public void customizeCellRenderer(@NotNull JTree tree, Object value, boolean selected, boolean expanded,
@@ -83,7 +74,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
                 renderFile(this, node.getEntry());
             } else if (node.getKind() != TabTreeNode.Kind.ROOT) {
                 setIcon(groupInfo(node).icon());
-                append(shortenedLabel != null ? shortenedLabel : node.getLabel(), node.getKind() == TabTreeNode.Kind.MODULE
+                append(node.getLabel(), node.getKind() == TabTreeNode.Kind.MODULE
                         ? SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES : SimpleTextAttributes.REGULAR_ATTRIBUTES);
                 append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
             }
@@ -105,32 +96,6 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         groupInfos.clear();
     }
 
-    /**
-     * Measures how far the tree indents each level and has the rows measured again if that changed. The IDE's tree UI
-     * indents by more than the child indents of {@link BasicTreeUI} (its painter adds room for the expand arrows), so
-     * the indent is taken from a row the tree has laid out. Call it outside of rendering, e.g. after the tree is
-     * rebuilt or resized; asking the tree for a row's bounds while it measures the rows could recurse.
-     */
-    void measureIndent(@NotNull JTree tree) {
-        for (int row = 0; row < tree.getRowCount(); row++) {
-            int depth = depth(tree, tree.getPathForRow(row).getLastPathComponent());
-            Rectangle bounds = tree.getRowBounds(row);
-            if (depth <= 0 || bounds == null) continue;
-            int measured = (bounds.x - tree.getInsets().left) / depth;
-            if (measured != levelIndent) {
-                levelIndent = measured;
-                measureRowsAgain(tree);
-            }
-            return;
-        }
-    }
-
-    /** Clears the cached row sizes and repaints, so the rows are measured again, e.g. for a new visible width. */
-    static void measureRowsAgain(@NotNull JTree tree) {
-        // Setting the same indent does so, as the platform's TreeUtil.invalidateCacheAndRepaint does (an experimental API).
-        if (tree.getUI() instanceof BasicTreeUI ui) ui.setLeftChildIndent(ui.getLeftChildIndent());
-    }
-
     private GroupInfo groupInfo(TabTreeNode group) {
         return groupInfos.computeIfAbsent(group, node -> new GroupInfo(ActionIcons.hasClosableTabs(node), GroupIcons.of(node)));
     }
@@ -138,7 +103,6 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     @Override
     public Component getTreeCellRendererComponent(JTree tree, Object value, boolean selected, boolean expanded,
                                                   boolean leaf, int row, boolean hasFocus) {
-        shortenedLabel = null;
         Component textComponent = text.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
         TabTreeNode node = nodeOf(value);
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return textComponent;
@@ -148,62 +112,8 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         action.setIcon(node.getEntry() != null
                 ? ActionIcons.forTab(node.getEntry(), hovered, hover.isOverAction())
                 : ActionIcons.forGroup(node, groupInfo(node).closable(), hovered, hover.isOverAction()));
-        String toolTip = text.getToolTipText();
-
-        int maxTextWidth = maxWidth(tree, value) - action.getPreferredSize().width;
-        if (maxTextWidth > 0 && text.getPreferredSize().width > maxTextWidth) {
-            String full = node.getEntry() != null ? node.getEntry().name() : node.getLabel();
-            boolean keepEnd = node.getKind() == TabTreeNode.Kind.DIRECTORY;
-            shortenToFit(full, keepEnd, maxTextWidth, tree, value, selected, expanded, leaf, row, hasFocus);
-            if (toolTip == null) toolTip = full;
-        }
-        panel.setToolTipText(toolTip);
+        panel.setToolTipText(text.getToolTipText());
         return panel;
-    }
-
-    /**
-     * Renders the text with the longest start of {@code full} (or end, if {@code keepEnd}) that fits into
-     * {@code maxTextWidth} with "…" (at least none of it).
-     */
-    private void shortenToFit(String full, boolean keepEnd, int maxTextWidth, JTree tree, Object value,
-                              boolean selected, boolean expanded, boolean leaf, int row, boolean hasFocus) {
-        int fitting = 0;
-        int tooLong = full.length();
-        while (tooLong - fitting > 1) {
-            int length = (fitting + tooLong) >>> 1;
-            shortenedLabel = shortened(full, length, keepEnd);
-            text.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
-            if (text.getPreferredSize().width <= maxTextWidth) fitting = length; else tooLong = length;
-        }
-        shortenedLabel = shortened(full, fitting, keepEnd);
-        text.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
-    }
-
-    /** {@code length} characters of {@code full}, from its end with "…" before them or from its start with "…" after them. */
-    private static String shortened(String full, int length, boolean keepEnd) {
-        return keepEnd ? "…" + full.substring(full.length() - length) : full.substring(0, length) + "…";
-    }
-
-    /**
-     * The widest a row may be so that it ends at the right edge of the visible part of the tree: the width of the
-     * viewport less the row's indent. -1 if it is not known yet, e.g. before the tree is laid out.
-     */
-    int maxWidth(@NotNull JTree tree, Object value) {
-        if (!(tree.getUI() instanceof BasicTreeUI ui)) return -1;
-        int depth = depth(tree, value);
-        if (depth < 0) return -1;
-        JViewport viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, tree);
-        int visibleWidth = viewport != null ? viewport.getWidth() : tree.getWidth();
-        if (visibleWidth <= 0) return -1;
-        // Until measured, as BasicTreeUI.getRowX: one indent per level.
-        int indent = levelIndent > 0 ? levelIndent : ui.getLeftChildIndent() + ui.getRightChildIndent();
-        return visibleWidth - tree.getInsets().left - tree.getInsets().right - depth * indent;
-    }
-
-    /** The number of indents before the row, counted from the first shown level; -1 for an unknown value. */
-    private static int depth(@NotNull JTree tree, Object value) {
-        if (!(value instanceof DefaultMutableTreeNode node)) return -1;
-        return node.getLevel() - (tree.isRootVisible() ? 0 : 1) + (tree.getShowsRootHandles() ? 1 : 0);
     }
 
     private void renderFile(ColoredTreeCellRenderer renderer, TabEntry entry) {
@@ -211,7 +121,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         UISettings settings = UISettings.getInstance();
         // "Show file icon" and "Show full path on mouse hover" in the Editor Tabs settings.
         renderer.setIcon(settings.getShowFileIconInTabs() ? IconUtil.getIcon(file, Iconable.ICON_FLAG_READ_STATUS, project) : null);
-        renderer.append(shortenedLabel != null ? shortenedLabel : entry.name(), TabTextStyle.of(project, file, entry.preview(), textColors.foregroundOf(file)));
+        renderer.append(entry.name(), TabTextStyle.of(project, file, entry.preview(), textColors.foregroundOf(file)));
         renderer.setToolTipText(settings.getShowTabsTooltips() ? file.getPresentableUrl() : null);
     }
 }

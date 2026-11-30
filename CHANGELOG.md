@@ -5,6 +5,14 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.9]
+
+### Changed
+
+- Names are no longer cut off with "…". Like the Project view, the Tab Groups tool window scrolls horizontally if a
+  name is longer than it is wide. The × stays at the right edge of the tool window, wherever it is scrolled to, and
+  the tooltip shows the full name of a row that is cut off there.
+
 ## [1.0.8]
 
 ### Changed

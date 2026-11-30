@@ -78,16 +78,18 @@ final class ActionIconHandler {
 
     /**
      * Whether x is over the action icon (× or pin) of the row. The icon sits at the right end of the renderer.
-     * The IDE's tree UI ({@link DefaultTreeUI}) stretches renderers to the visible width of the tree, so the icon
-     * is at the right edge of the tool window; other tree UIs paint the renderer at its preferred width.
+     * The IDE's tree UI ({@link DefaultTreeUI}) stretches renderers to the right edge of the visible part of the tree
+     * and, as the tree asks it to (see {@link TabGroupsTree}), also shrinks longer ones to it, so the icon is at the
+     * right edge of the tool window, wherever the tree is scrolled to; other tree UIs paint the renderer at its
+     * preferred width.
      */
-    private static boolean isOverActionIcon(@NotNull JTree tree, @NotNull TreePath path, int x) {
+    static boolean isOverActionIcon(@NotNull JTree tree, @NotNull TreePath path, int x) {
         Rectangle bounds = tree.getPathBounds(path);
         if (bounds == null) return false;
         int right = bounds.x + bounds.width;
         if (tree.getUI() instanceof DefaultTreeUI) {
             Rectangle visible = tree.getVisibleRect();
-            right = Math.max(right, visible.x + visible.width);
+            right = visible.x + visible.width;
         }
         return x >= right - ActionIcons.areaStart() && x < right - ActionIcons.areaEnd();
     }

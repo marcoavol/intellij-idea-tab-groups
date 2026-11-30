@@ -75,6 +75,7 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
   when a parent group or several groups are closed. A pinned group shows a pin instead of the **×** (click it to
   unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
 - A group gets a background colour if all its tabs share it (see *File Colors* below).
+- A group name that does not fit stays cut off; hovering it shows no popup, so the expand arrow stays free.
 
 ### Context menus
 
@@ -104,7 +105,7 @@ While *Tab placement* is *None*, IntelliJ greys out most of the Editor Tabs sett
 | *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Adds the directory to the names of open tabs with the same file name, as in the tab bar. |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
 | *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
-| *Close button position* | Settings → Editor → General → Editor Tabs | *None* hides the **×** of tabs and groups and the modified dot; pins stay. *Left* is shown like *Right*, at the right end of the row. |
+| *Close button position* | Settings → Editor → General → Editor Tabs | Only whether the **×** is shown: *None* hides the **×** of tabs and groups and the modified dot; pins stay. The position is not used; the **×** is always at the right end of the row. |
 | *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
 | *Keep pinned tabs on the left* | Settings → Advanced Settings → Editor Tabs | Whether pinned tabs come first in their group. |

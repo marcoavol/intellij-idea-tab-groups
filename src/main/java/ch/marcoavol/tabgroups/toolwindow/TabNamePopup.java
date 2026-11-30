@@ -93,7 +93,7 @@ final class TabNamePopup implements Disposable {
     }
 
     /**
-     * A row whose name is cut off, as it is rendered right now.
+     * A tab whose name is cut off, as it is rendered right now.
      *
      * @param textStart where the name starts in the tree
      * @param nameWidth the width of the whole name
@@ -201,14 +201,10 @@ final class TabNamePopup implements Disposable {
         popup.show(new RelativePoint(new Point(popupBounds.x - border.left, popupBounds.y - border.top)));
     }
 
-    /** The action icon of the row as when it is hovered: the popup is only shown for the hovered row. */
+    /** The action icon of the tab as when it is hovered: the popup is only shown for the hovered row. */
     private void updateActionIcon(@NotNull TreePath path) {
-        TabTreeNode node = TreeNodes.nodeOf(path.getLastPathComponent());
-        if (node == null) return;
-        TabEntry entry = node.getEntry();
-        action.setIcon(entry != null
-                ? ActionIcons.forTab(entry, true, overAction)
-                : ActionIcons.forGroup(node, ActionIcons.hasClosableTabs(node), true, overAction));
+        TabEntry entry = TreeNodes.entryOf(path.getLastPathComponent());
+        if (entry != null) action.setIcon(ActionIcons.forTab(entry, true, overAction));
     }
 
     /** Shows the popup again for the same row, e.g. for a new selection. */

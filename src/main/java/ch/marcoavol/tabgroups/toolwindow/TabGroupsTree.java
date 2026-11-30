@@ -128,8 +128,8 @@ final class TabGroupsTree extends Tree {
             return;
         }
         Rectangle visible = getVisibleRect();
-        int left = visible.x + selectionOffset();
-        int width = visible.width - 2 * selectionOffset();
+        int left = selectionStart();
+        int width = selectionEnd() - left;
         int arc = JBUI.CurrentTheme.Tree.ARC.get();
         int first = getClosestRowForLocation(visible.x, visible.y);
         int last = getClosestRowForLocation(visible.x, visible.y + visible.height);
@@ -146,6 +146,17 @@ final class TabGroupsTree extends Tree {
                 g.fillRect(left, bounds.y + bounds.height - arc, width, arc);
             }
         }
+    }
+
+    /** Where the selection of a row starts: a bit right of the left edge of the visible part. */
+    int selectionStart() {
+        return getVisibleRect().x + selectionOffset();
+    }
+
+    /** Where the selection of a row ends: a bit left of the right edge of the visible part. */
+    int selectionEnd() {
+        Rectangle visible = getVisibleRect();
+        return visible.x + visible.width - selectionOffset();
     }
 
     /** How far the IDE's tree draws the selection from the left and right edge of its visible part. */

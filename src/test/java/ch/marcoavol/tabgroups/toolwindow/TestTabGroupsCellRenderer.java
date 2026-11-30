@@ -38,7 +38,7 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
     private TabGroupsTree tree;
     private JScrollPane scrollPane;
-    private TabNamePopup popup;
+    private TabNamePopupContent popupContent;
 
     @Override
     protected void setUp() throws Exception {
@@ -56,7 +56,7 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         tree = new TabGroupsTree(new DefaultTreeModel(toSwing(root)), actionIcons, fileColors);
         TabGroupsCellRenderer renderer = new TabGroupsCellRenderer(getProject(), actionIcons::isOverAction, fileColors::foregroundOf);
         tree.setCellRenderer(renderer);
-        popup = new TabNamePopup(tree, renderer, getTestRootDisposable());
+        popupContent = new TabNamePopupContent(tree, renderer);
         // Expand all groups so that the package and file rows exist; rows added by an expansion come after it.
         for (int row = 0; row < tree.getRowCount(); row++) tree.expandRow(row);
         scrollPane = ScrollPaneFactory.createScrollPane(tree, true);
@@ -119,17 +119,17 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
     /** A tab whose name is cut off at the right edge of the visible part of the tree is shown in the popup. */
     public void testCutOffTabIsInThePopup() {
-        assertNotNull(popup.contentOf(row(LONG_FILE_NAME)));
+        assertNotNull(popupContent.cutOffTab(row(LONG_FILE_NAME)));
     }
 
     /** Groups show no popup, so their expand handle stays free; their names stay cut off. */
     public void testGroupsHaveNoPopup() {
-        assertNull(popup.contentOf(row(LONG_PACKAGE)));
-        assertNull(popup.contentOf(row(LONG_NAME)));
+        assertNull(popupContent.cutOffTab(row(LONG_PACKAGE)));
+        assertNull(popupContent.cutOffTab(row(LONG_NAME)));
     }
 
     public void testNameThatFitsHasNoPopup() {
-        assertNull(popup.contentOf(row("Short.java")));
+        assertNull(popupContent.cutOffTab(row("Short.java")));
     }
 
     /** With "Show full path on mouse hover" in the Editor Tabs settings, the tooltip of a tab is its file's path. */

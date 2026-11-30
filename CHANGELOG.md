@@ -5,6 +5,13 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.10]
+
+### Fixed
+
+- The popup with the whole row of a tab that is cut off no longer has a frame. On macOS with a light theme the
+  frame was cut off at the popup's rounded corners; the popup now has only the rounded corners of the system.
+
 ## [1.0.9]
 
 ### Changed

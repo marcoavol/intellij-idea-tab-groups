@@ -45,10 +45,10 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 
 /**
- * Shows the whole row (icon, name and action icon) in a popup over the hovered row if its name is cut off, like the
- * Project view does for long rows. Unlike there, the popup does not reach further towards the edge of the tool
- * window than the selection of the row: it grows to the left from the action icon, or, with no room on the left,
- * to the right; see {@link TabNamePopupLayout}.
+ * Shows the whole row (icon, name and action icon) in a popup over a hovered tab whose name is cut off, like the
+ * Project view does for long rows; groups show nothing. Unlike there, the popup covers the whole selection of the
+ * row and does not reach further towards the edge of the tool window: it grows to the left from the action icon,
+ * or, with no room on the left, to the right; see {@link TabNamePopupLayout}.
  * <p>
  * The popup covers the row, so the mouse events it gets are passed on to the tree: a click on the name acts on the
  * row, a click on the action icon (× or pin) on the action icon. It goes away when the mouse leaves the row and
@@ -103,12 +103,13 @@ final class TabNamePopup implements Disposable {
                    int iconWidth) {
     }
 
-    /** The row if its name is cut off at either edge of the visible part of the tree, else null. Renders the row. */
+    /** The row if it is a tab whose name is cut off at either edge of the visible part of the tree, else null. */
     @Nullable Content contentOf(int forRow) {
         TreePath path = tree.getPathForRow(forRow);
         TabTreeNode node = path == null ? null : TreeNodes.nodeOf(path.getLastPathComponent());
         Rectangle bounds = path == null ? null : tree.getPathBounds(path);
-        if (node == null || node.getKind() == TabTreeNode.Kind.ROOT || bounds == null) return null;
+        // Only tabs: a group keeps its expand handle free and stays cut off.
+        if (node == null || node.getKind() != TabTreeNode.Kind.FILE || bounds == null) return null;
         boolean selected = tree.isRowSelected(forRow);
         Object value = path.getLastPathComponent();
         tree.getCellRenderer().getTreeCellRendererComponent(tree, value, selected, tree.isExpanded(forRow),

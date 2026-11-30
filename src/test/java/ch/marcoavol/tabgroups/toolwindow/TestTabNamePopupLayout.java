@@ -30,8 +30,11 @@ public class TestTabNamePopupLayout extends TestCase {
     private static void assertGrownLeft(TabNamePopupLayout.Result result, int selectionEnd) {
         assertEquals(selectionEnd, result.x() + result.width());
         assertEquals(IN_FRONT + NAME + ACTION, result.width());
-        assertEquals(IN_FRONT, result.nameX());
-        assertEquals(NAME, result.nameWidth());
+        assertNameBeforeActionIcon(result);
+    }
+
+    private static void assertNameBeforeActionIcon(TabNamePopupLayout.Result result) {
+        assertEquals(result.width() - ACTION, result.nameX() + result.nameWidth());
     }
 
     /** Grown to the right: the popup starts where the selection starts, the name stays where it is. */
@@ -39,7 +42,23 @@ public class TestTabNamePopupLayout extends TestCase {
         assertEquals(selectionStart, result.x());
         assertEquals(nameX, result.x() + result.nameX());
         assertEquals(NAME, result.nameWidth());
-        assertEquals(nameX + NAME + ACTION, result.x() + result.width());
+        assertNameBeforeActionIcon(result);
+    }
+
+    /** A name cut off only by a deep indent needs less than the selection: the popup still covers all of it. */
+    public void testCoversTheWholeSelection() {
+        TabNamePopupLayout.Result result = layout(SCREEN, 1658, 1902, 1800, 150);
+        assertEquals(1658, result.x());
+        assertEquals(1902 - 1658, result.width());
+        assertNameBeforeActionIcon(result);
+        assertEquals(150, result.nameWidth());
+    }
+
+    /** Also when it grows to the right, the popup covers at least the selection. */
+    public void testCoversTheWholeSelectionGrowingRight() {
+        TabNamePopupLayout.Result result = layout(SCREEN, 8, 652, 40, NAME);
+        assertEquals(8, result.x());
+        assertEquals(652 - 8, result.width());
     }
 
     public void testDockedRight() {
@@ -50,9 +69,15 @@ public class TestTabNamePopupLayout extends TestCase {
         assertGrownRight(layout(SCREEN, 8, 252, 40, NAME), 8, 40);
     }
 
-    /** Docked at the bottom, the tree is about as wide as the screen; there is room on the left of the selection end. */
+    /**
+     * Docked at the bottom, the selection is about as wide as the screen, so only a name about as wide as the screen
+     * is cut off; the popup then covers the whole screen width and keeps the action icon on the screen.
+     */
     public void testDockedAtTheBottom() {
-        assertGrownLeft(layout(SCREEN, 8, 1912, 40, NAME), 1912);
+        TabNamePopupLayout.Result result = layout(SCREEN, 8, 1912, 40, 1880);
+        assertEquals(0, result.x());
+        assertEquals(1920, result.width());
+        assertNameBeforeActionIcon(result);
     }
 
     public void testFloatingInTheMiddle() {
@@ -82,8 +107,8 @@ public class TestTabNamePopupLayout extends TestCase {
         Rectangle screen = new Rectangle(0, 0, 1000, 800);
         TabNamePopupLayout.Result result = layout(screen, 300, 544, 332, 700);
         assertEquals(1000, result.x() + result.width());
-        assertEquals(IN_FRONT, result.nameX());
         assertEquals(700, result.nameWidth());
+        assertNameBeforeActionIcon(result);
     }
 
     /** Only a name wider than the screen is cut off at its end. */

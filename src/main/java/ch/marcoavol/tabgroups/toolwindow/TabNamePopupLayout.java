@@ -7,8 +7,8 @@ import java.awt.Rectangle;
 /**
  * Where the popup with the whole row goes (see {@link TabNamePopup}). All values are in pixels on the screen, so the
  * rules are the same wherever the tool window is: docked left, right or at the bottom, floating, undocked or on
- * another monitor. The popup never reaches further towards the edge of the tool window than the selection of the
- * row does.
+ * another monitor. Like a selected row, the popup always covers the whole selection of the row; it never reaches
+ * further towards the edge of the tool window than the selection does, but grows towards the middle of the screen.
  * <ol>
  *   <li>It ends where the selection ends, so the action icon (× or pin) stays where it is, and grows to the left;
  *       the name ends in front of the action icon.</li>
@@ -58,19 +58,24 @@ final class TabNamePopupLayout {
         int width = inFront + in.nameWidth() + in.actionWidth();
 
         // 1: grow to the left from the end of the selection.
-        int start = in.selectionEnd() - width;
-        if (start >= screenStart) return new Result(start, width, inFront, in.nameWidth());
+        int start = Math.min(in.selectionStart(), in.selectionEnd() - width);
+        if (start >= screenStart) return endingAt(in.selectionEnd(), start, in.nameWidth(), in.actionWidth());
 
         // 2: grow to the right from the start of the selection; the name stays, unless the tree is scrolled past it.
         int name = Math.max(in.nameX(), in.selectionStart() + inFront);
-        int end = name + in.nameWidth() + in.actionWidth();
+        int end = Math.max(in.selectionEnd(), name + in.nameWidth() + in.actionWidth());
         if (end <= screenEnd) {
             return new Result(in.selectionStart(), end - in.selectionStart(), name - in.selectionStart(), in.nameWidth());
         }
 
         // 3: as much as the screen holds, up to its right edge.
-        start = Math.max(screenStart, screenEnd - width);
-        int nameWidth = Math.min(in.nameWidth(), Math.max(0, screenEnd - in.actionWidth() - start - inFront));
-        return new Result(start, screenEnd - start, inFront, nameWidth);
+        start = Math.max(screenStart, Math.min(in.selectionStart(), screenEnd - width));
+        int nameWidth = Math.min(in.nameWidth(), screenEnd - in.actionWidth() - start - inFront);
+        return endingAt(screenEnd, start, Math.max(0, nameWidth), in.actionWidth());
+    }
+
+    /** A popup from start to end with the name in front of the action icon at its end. */
+    private static @NotNull Result endingAt(int end, int start, int nameWidth, int actionWidth) {
+        return new Result(start, end - start, end - actionWidth - nameWidth - start, nameWidth);
     }
 }

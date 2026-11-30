@@ -27,7 +27,7 @@ import java.util.List;
 
 /**
  * Names are not shortened: the tree scrolls horizontally, the × stays at the right edge of its visible part, and the
- * whole row is shown on hover if its name is cut off there. Module names are bold, package names are not.
+ * whole row of a tab is shown on hover if its name is cut off there. Module names are bold, package names are not.
  */
 public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
@@ -47,7 +47,9 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
                 new TabEntry("1", null, null, "Main.java", LONG_NAME, "com.example", false, false),
                 new TabEntry("2", null, null, "Util.java", SHORT_NAME, "com.example", false, false),
                 new TabEntry(new LightVirtualFile(LONG_FILE_NAME, ""), null, null, LONG_FILE_NAME, SHORT_NAME, "com.example", false, false),
-                new TabEntry("4", null, null, "Settings.java", SHORT_NAME, LONG_PACKAGE, false, false));
+                new TabEntry("4", null, null, "Settings.java", SHORT_NAME, LONG_PACKAGE, false, false),
+                new TabEntry(new LightVirtualFile("Short.java", ""), null, null, "Short.java", SHORT_NAME, "com.example",
+                        false, false));
         TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE, GroupingRule.FLATTEN));
         ActionIconHandler actionIcons = new ActionIconHandler(getProject(), new TabCommands(() -> {}));
         FileColors fileColors = new FileColors(getProject(), getTestRootDisposable(), () -> {});
@@ -115,14 +117,19 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         }
     }
 
-    /** A row whose name is cut off at the right edge of the visible part of the tree is shown in the popup. */
-    public void testCutOffNameIsInThePopup() {
-        assertNotNull(popup.contentOf(row(LONG_PACKAGE)));
-        assertNotNull(popup.contentOf(row(LONG_NAME)));
+    /** A tab whose name is cut off at the right edge of the visible part of the tree is shown in the popup. */
+    public void testCutOffTabIsInThePopup() {
+        assertNotNull(popup.contentOf(row(LONG_FILE_NAME)));
+    }
+
+    /** Groups show no popup, so their expand handle stays free; their names stay cut off. */
+    public void testGroupsHaveNoPopup() {
+        assertNull(popup.contentOf(row(LONG_PACKAGE)));
+        assertNull(popup.contentOf(row(LONG_NAME)));
     }
 
     public void testNameThatFitsHasNoPopup() {
-        assertNull(popup.contentOf(row(SHORT_NAME)));
+        assertNull(popup.contentOf(row("Short.java")));
     }
 
     /** With "Show full path on mouse hover" in the Editor Tabs settings, the tooltip of a tab is its file's path. */

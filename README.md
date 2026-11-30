@@ -65,7 +65,7 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
   into a regular tab, as does editing it.
 - Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin).
 - Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).
-- The tooltip shows the file's full path. Hovering a row whose name is cut off shows the whole row, like the Project
+- The tooltip shows the file's full path. Hovering a tab whose name is cut off shows its whole row, like the Project
   view. Typing in the tree starts a speed search over tab and group names.
 
 ### Groups

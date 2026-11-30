@@ -440,7 +440,7 @@ final class TabPathPopup implements Disposable {
                 ? rowEnd - distanceFromEnd
                 : Math.max(Math.max(bounds.x, visible.x), Math.min(point.x, rowEnd - actionWidth - 1));
         int y = bounds.y + bounds.height / 2;
-        tree.dispatchEvent(MouseEventAdapter.convert(e, tree, id, e.getWhen(), e.getModifiers() | e.getModifiersEx(), x, y));
+        tree.dispatchEvent(MouseEventAdapter.convert(e, tree, id, e.getWhen(), e.getModifiersEx(), x, y));
         e.consume();
         if (forRow == row && id != MouseEvent.MOUSE_EXITED) refresh();
     }

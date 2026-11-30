@@ -1,5 +1,6 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.ui.render.RenderingHelper;
 import com.intellij.ui.treeStructure.Tree;
 import org.jetbrains.annotations.NotNull;

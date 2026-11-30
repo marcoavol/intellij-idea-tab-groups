@@ -135,8 +135,12 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         assertFalse(content.cutOff());
         assertTrue(content.directory(), content.directory().endsWith("pkg/"));
         assertTrue(content.pathWidth() > 0);
-        assertEquals(tree.getPathBounds(tree.getPathForRow(row("Path.java"))).x + renderedTextStart(row("Path.java")),
-                content.textStart());
+        // The platform's own hit test agrees on where the name starts in the row.
+        int start = content.textStart() - tree.getPathBounds(tree.getPathForRow(row("Path.java"))).x;
+        SimpleColoredComponent text = coloredText(render(row("Path.java")));
+        assertNotNull(text);
+        assertEquals(0, text.findFragmentAt(start));
+        assertTrue(text.findFragmentAt(start - 1) != 0);
     }
 
     public void testNoDirectoryWithoutShowFullPath() {
@@ -148,14 +152,6 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         } finally {
             settings.setShowTabsTooltips(before);
         }
-    }
-
-    /** Where the name starts in the row: after the file icon and its gap. */
-    private int renderedTextStart(int row) {
-        SimpleColoredComponent text = coloredText(render(row));
-        assertNotNull(text);
-        int iconWidth = text.getIcon() == null ? 0 : text.getIcon().getIconWidth() + text.getIconTextGap();
-        return text.getInsets().left + text.getIpad().left + iconWidth;
     }
 
     /** The style of the group label (the first fragment; the second is the file count). */

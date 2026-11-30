@@ -14,7 +14,6 @@ import com.intellij.ui.SimpleColoredComponent;
 import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.awt.RelativePoint;
 import com.intellij.ui.render.RenderingUtil;
-import com.intellij.util.ui.JBInsets;
 import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.MouseEventAdapter;
 import org.jetbrains.annotations.NotNull;
@@ -78,7 +77,7 @@ final class TabPathPopup implements Disposable {
         this.renderer = renderer;
         text.setOpaque(false);
         text.setMyBorder(null);
-        measure.setIpad(JBInsets.emptyInsets());
+        measure.setIpad(new Insets(0, 0, 0, 0));
         measure.setMyBorder(null);
         action.setBorder(JBUI.Borders.empty(0, ActionIcons.LEFT_GAP, 0, ActionIcons.RIGHT_GAP));
         content.add(text, BorderLayout.CENTER);

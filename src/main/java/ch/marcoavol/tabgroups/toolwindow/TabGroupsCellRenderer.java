@@ -74,6 +74,8 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         @Override
         public void customizeCellRenderer(@NotNull JTree tree, Object value, boolean selected, boolean expanded,
                                           boolean leaf, int row, boolean hasFocus) {
+            // The tooltip is not cleared with the text; only tabs set one, so a group would keep the previous tab's.
+            setToolTipText(null);
             TabTreeNode node = nodeOf(value);
             if (node == null) return;
             if (node.getKind() == TabTreeNode.Kind.FILE) {

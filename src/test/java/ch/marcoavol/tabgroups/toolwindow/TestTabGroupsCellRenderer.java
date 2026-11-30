@@ -4,6 +4,7 @@ import ch.marcoavol.tabgroups.settings.GroupingRule;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
+import com.intellij.testFramework.LightVirtualFile;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.SimpleColoredComponent;
@@ -12,7 +13,6 @@ import com.intellij.ui.treeStructure.Tree;
 
 import javax.swing.JComponent;
 import javax.swing.JScrollPane;
-import javax.swing.plaf.basic.BasicTreeUI;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import java.awt.Component;
@@ -30,7 +30,10 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
     private static final String LONG_NAME = "a-module-with-a-name-much-longer-than-the-tool-window-is-wide-".repeat(4);
     private static final String SHORT_NAME = "app";
 
+    private static final String LONG_FILE_NAME = "AFileWithANameMuchLongerThanTheToolWindowIsWide".repeat(4) + ".java";
+
     private Tree tree;
+    private TabGroupsCellRenderer renderer;
     private JScrollPane scrollPane;
 
     @Override
@@ -38,12 +41,14 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         super.setUp();
         List<TabEntry> tabs = List.of(
                 new TabEntry("1", null, null, "Main.java", LONG_NAME, "com.example", false, false),
-                new TabEntry("2", null, null, "Util.java", SHORT_NAME, "com.example", false, false));
+                new TabEntry("2", null, null, "Util.java", SHORT_NAME, "com.example", false, false),
+                new TabEntry(new LightVirtualFile(LONG_FILE_NAME, ""), null, null, LONG_FILE_NAME, SHORT_NAME, "com.example", false, false));
         TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE, GroupingRule.FLATTEN));
         tree = new Tree(new DefaultTreeModel(toSwing(root)));
         tree.setRootVisible(false);
         tree.setShowsRootHandles(true);
-        tree.setCellRenderer(new TabGroupsCellRenderer(getProject(), () -> false, file -> null));
+        renderer = new TabGroupsCellRenderer(getProject(), () -> false, file -> null);
+        tree.setCellRenderer(renderer);
         // Expand all groups so that the package and file rows exist; rows added by an expansion come after it.
         for (int row = 0; row < tree.getRowCount(); row++) tree.expandRow(row);
         scrollPane = ScrollPaneFactory.createScrollPane(tree, true);
@@ -52,7 +57,8 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         scrollPane.getViewport().doLayout();
         // The layout measures the rows before the viewport has its width, so they are measured again now that it
         // has one, as TabGroupsPanel does when the viewport is resized.
-        if (tree.getUI() instanceof BasicTreeUI ui) ui.setLeftChildIndent(ui.getLeftChildIndent());
+        TabGroupsCellRenderer.measureRowsAgain(tree);
+        renderer.measureIndent(tree);
     }
 
     private static DefaultMutableTreeNode toSwing(TabTreeNode node) {
@@ -75,20 +81,6 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         return tree.getCellRenderer().getTreeCellRendererComponent(tree, value, false, true, false, row, false);
     }
 
-    /** The UI, its indents and each row's level and x, to compare with {@link TabGroupsCellRenderer#maxWidth}. */
-    private String rowGeometry() {
-        StringBuilder geometry = new StringBuilder(tree.getUI().getClass().getName());
-        if (tree.getUI() instanceof BasicTreeUI ui) {
-            geometry.append(" indents ").append(ui.getLeftChildIndent()).append('+').append(ui.getRightChildIndent());
-        }
-        geometry.append(" insets ").append(tree.getInsets()).append(" rows");
-        for (int row = 0; row < tree.getRowCount(); row++) {
-            DefaultMutableTreeNode node = (DefaultMutableTreeNode) tree.getPathForRow(row).getLastPathComponent();
-            geometry.append(" [level ").append(node.getLevel()).append(" x ").append(tree.getRowBounds(row).x).append(']');
-        }
-        return geometry.toString();
-    }
-
     public void testLongRowEndsAtTheRightEdgeOfTheVisibleTree() {
         int visibleWidth = scrollPane.getViewport().getWidth();
         assertTrue("viewport not laid out", visibleWidth > 0);
@@ -100,8 +92,15 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
                         + "), visible width " + visibleWidth + "; rendered again: row width "
                         + rendered.getPreferredSize().width + ", text width "
                         + (text != null ? text.getPreferredSize().width : -1) + ", max row width "
-                        + TabGroupsCellRenderer.maxWidth(tree, tree.getPathForRow(row).getLastPathComponent())
-                        + "; " + rowGeometry(),
+                        + renderer.maxWidth(tree, tree.getPathForRow(row).getLastPathComponent()),
+                bounds.x + bounds.width <= visibleWidth);
+    }
+
+    /** The tree indents deeper levels by more than the child indents of BasicTreeUI, so long names there fit too. */
+    public void testLongFileRowEndsAtTheRightEdgeOfTheVisibleTree() {
+        int visibleWidth = scrollPane.getViewport().getWidth();
+        Rectangle bounds = tree.getRowBounds(row(LONG_FILE_NAME));
+        assertTrue("row ends at " + (bounds.x + bounds.width) + " (x " + bounds.x + "), visible width " + visibleWidth,
                 bounds.x + bounds.width <= visibleWidth);
     }
 

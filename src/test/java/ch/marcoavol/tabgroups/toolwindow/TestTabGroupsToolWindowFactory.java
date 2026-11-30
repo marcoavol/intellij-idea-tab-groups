@@ -31,6 +31,9 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
                 .registerToolWindow(TabGroupsToolWindowFactory.ID, builder -> Unit.INSTANCE);
     }
 
+    // unregisterToolWindow is deprecated in favour of ToolWindow.remove(), which does nothing for the tool windows of
+    // light tests (ToolWindowHeadlessManagerImpl); only unregisterToolWindow disposes the tool window's content.
+    @SuppressWarnings("deprecation")
     @Override
     protected void tearDown() throws Exception {
         try {

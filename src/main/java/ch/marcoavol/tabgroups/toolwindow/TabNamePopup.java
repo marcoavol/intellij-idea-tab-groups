@@ -6,7 +6,6 @@ import com.intellij.openapi.Disposable;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
 import com.intellij.openapi.util.Disposer;
-import com.intellij.ui.JBColor;
 import com.intellij.ui.ScreenUtil;
 import com.intellij.ui.SimpleColoredComponent;
 import com.intellij.ui.awt.RelativePoint;
@@ -16,7 +15,6 @@ import com.intellij.util.ui.MouseEventAdapter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -30,7 +28,6 @@ import javax.swing.tree.TreePath;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.Insets;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -69,7 +66,7 @@ final class TabNamePopup implements Disposable {
     private @Nullable JBPopup popup;
     /** The row the popup is shown for, or -1. */
     private int row = -1;
-    /** The bounds of the popup on the screen, inside its border. */
+    /** The bounds of the popup on the screen. */
     private @Nullable Rectangle shownBounds;
     /** Whether the mouse is over the action icon of the popup. */
     private boolean overAction;
@@ -86,7 +83,6 @@ final class TabNamePopup implements Disposable {
                 JBUI.scale(ActionIcons.RIGHT_GAP) - selectionOffset()));
         content.add(text, BorderLayout.CENTER);
         content.add(action, BorderLayout.EAST);
-        content.setBorder(BorderFactory.createLineBorder(JBColor.border()));
         installForwarding();
         installOnTree();
         Disposer.register(parent, this);
@@ -179,10 +175,7 @@ final class TabNamePopup implements Disposable {
         hide();
         row = newRow;
         shownBounds = popupBounds;
-        // The border goes around the row, so that inside it everything is where it is in the tree.
-        Insets border = content.getInsets();
-        content.setPreferredSize(new Dimension(popupBounds.width + border.left + border.right,
-                popupBounds.height + border.top + border.bottom));
+        content.setPreferredSize(popupBounds.getSize());
         popup = JBPopupFactory.getInstance().createComponentPopupBuilder(content, null)
                 .setFocusable(false)
                 .setRequestFocus(false)
@@ -197,7 +190,7 @@ final class TabNamePopup implements Disposable {
                 .setBelongsToGlobalPopupStack(false)
                 .setLocateWithinScreenBounds(false)
                 .createPopup();
-        popup.show(new RelativePoint(new Point(popupBounds.x - border.left, popupBounds.y - border.top)));
+        popup.show(new RelativePoint(popupBounds.getLocation()));
     }
 
     /** The action icon of the tab as when it is hovered: the popup is only shown for the hovered row. */

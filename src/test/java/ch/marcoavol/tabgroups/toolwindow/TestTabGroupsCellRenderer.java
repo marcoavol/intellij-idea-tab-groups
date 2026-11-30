@@ -44,6 +44,8 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         tree.setRootVisible(false);
         tree.setShowsRootHandles(true);
         tree.setCellRenderer(new TabGroupsCellRenderer(getProject(), () -> false, file -> null));
+        // Expand all groups so that the package and file rows exist; rows added by an expansion come after it.
+        for (int row = 0; row < tree.getRowCount(); row++) tree.expandRow(row);
         scrollPane = ScrollPaneFactory.createScrollPane(tree, true);
         scrollPane.setSize(300, 400);
         scrollPane.doLayout();

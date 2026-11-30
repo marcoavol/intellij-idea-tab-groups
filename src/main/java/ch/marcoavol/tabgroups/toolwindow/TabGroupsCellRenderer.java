@@ -40,7 +40,8 @@ import static ch.marcoavol.tabgroups.toolwindow.TreeNodes.nodeOf;
  * <i>Show file icon</i>, <i>Show full path on mouse hover</i> and <i>Close button position</i> apply as in the tab bar.
  * <p>
  * A row is never wider than the visible part of the tree, so the action icon stays at its right edge: names that do
- * not fit are cut off with "…", and the tooltip shows the full name if it shows nothing else.
+ * not fit are cut off with "…", and the tooltip shows the full name if it shows nothing else. Packages and directories
+ * lose their start ("…tabgroups.settings"), as their last part tells them apart; other names lose their end.
  */
 final class TabGroupsCellRenderer implements TreeCellRenderer {
 
@@ -152,26 +153,35 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         int maxTextWidth = maxWidth(tree, value) - action.getPreferredSize().width;
         if (maxTextWidth > 0 && text.getPreferredSize().width > maxTextWidth) {
             String full = node.getEntry() != null ? node.getEntry().name() : node.getLabel();
-            shortenToFit(full, maxTextWidth, tree, value, selected, expanded, leaf, row, hasFocus);
+            boolean keepEnd = node.getKind() == TabTreeNode.Kind.DIRECTORY;
+            shortenToFit(full, keepEnd, maxTextWidth, tree, value, selected, expanded, leaf, row, hasFocus);
             if (toolTip == null) toolTip = full;
         }
         panel.setToolTipText(toolTip);
         return panel;
     }
 
-    /** Renders the text with the longest start of {@code full} that fits into {@code maxTextWidth} with "…" (at least none of it). */
-    private void shortenToFit(String full, int maxTextWidth, JTree tree, Object value, boolean selected,
-                              boolean expanded, boolean leaf, int row, boolean hasFocus) {
+    /**
+     * Renders the text with the longest start of {@code full} (or end, if {@code keepEnd}) that fits into
+     * {@code maxTextWidth} with "…" (at least none of it).
+     */
+    private void shortenToFit(String full, boolean keepEnd, int maxTextWidth, JTree tree, Object value,
+                              boolean selected, boolean expanded, boolean leaf, int row, boolean hasFocus) {
         int fitting = 0;
         int tooLong = full.length();
         while (tooLong - fitting > 1) {
             int length = (fitting + tooLong) >>> 1;
-            shortenedLabel = full.substring(0, length) + "…";
+            shortenedLabel = shortened(full, length, keepEnd);
             text.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
             if (text.getPreferredSize().width <= maxTextWidth) fitting = length; else tooLong = length;
         }
-        shortenedLabel = full.substring(0, fitting) + "…";
+        shortenedLabel = shortened(full, fitting, keepEnd);
         text.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
+    }
+
+    /** {@code length} characters of {@code full}, from its end with "…" before them or from its start with "…" after them. */
+    private static String shortened(String full, int length, boolean keepEnd) {
+        return keepEnd ? "…" + full.substring(full.length() - length) : full.substring(0, length) + "…";
     }
 
     /**

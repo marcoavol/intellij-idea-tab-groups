@@ -14,7 +14,6 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   hovering a row that is cut off there shows the whole row, like the Project view. Unlike there, it grows to the left
   from the ×, which stays where it is, and only grows to the right if there is no room on the left (e.g. when the
   tool window is docked left), so it does not run off the screen. Clicks on it act on the row.
-- Tabs no longer show their file's full path as a tooltip; the groups show where a file is.
 
 ### Fixed
 

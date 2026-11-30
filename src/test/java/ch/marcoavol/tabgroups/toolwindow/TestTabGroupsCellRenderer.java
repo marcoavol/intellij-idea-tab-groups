@@ -4,6 +4,8 @@ import ch.marcoavol.tabgroups.settings.GroupingRule;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
+import com.intellij.ide.ui.UISettings;
+import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.LightVirtualFile;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.ui.ScrollPaneFactory;
@@ -11,6 +13,7 @@ import com.intellij.ui.SimpleColoredComponent;
 import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 
+import javax.swing.JComponent;
 import javax.swing.JScrollPane;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
@@ -120,6 +123,28 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
     public void testNameThatFitsHasNoPopup() {
         assertNull(popup.contentOf(row(SHORT_NAME)));
+    }
+
+    /** With "Show full path on mouse hover" in the Editor Tabs settings, the tooltip of a tab is its file's path. */
+    public void testTooltipShowsTheFullPath() {
+        UISettings settings = UISettings.getInstance();
+        boolean before = settings.getShowTabsTooltips();
+        try {
+            settings.setShowTabsTooltips(true);
+            JComponent rendered = (JComponent) render(row(LONG_FILE_NAME));
+            assertEquals(fileOf(LONG_FILE_NAME).getPresentableUrl(), rendered.getToolTipText());
+            assertNull(((JComponent) render(row(LONG_PACKAGE))).getToolTipText());
+            settings.setShowTabsTooltips(false);
+            assertNull(((JComponent) render(row(LONG_FILE_NAME))).getToolTipText());
+        } finally {
+            settings.setShowTabsTooltips(before);
+        }
+    }
+
+    private VirtualFile fileOf(String label) {
+        TabTreeNode node = TreeNodes.nodeOf(tree.getPathForRow(row(label)).getLastPathComponent());
+        assertNotNull(node);
+        return (VirtualFile) node.getEntry().file();
     }
 
     /** The popup puts the name where the tree has it: the platform's own hit test agrees on where it starts. */

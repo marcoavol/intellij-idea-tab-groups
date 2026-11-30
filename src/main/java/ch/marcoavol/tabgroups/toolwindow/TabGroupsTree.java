@@ -1,6 +1,5 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
-import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.ui.render.RenderingHelper;
 import com.intellij.ui.treeStructure.Tree;
 import org.jetbrains.annotations.NotNull;
@@ -12,7 +11,6 @@ import javax.swing.tree.DefaultTreeSelectionModel;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
 import java.awt.Color;
-import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 
 /**
@@ -22,7 +20,8 @@ import java.awt.event.MouseEvent;
  * <p>
  * Names are not shortened. Like the Project view, the tree scrolls horizontally if a row is wider than its visible
  * part. Unlike there, each row ends at the right edge of the visible part, wherever the tree is scrolled to, so the
- * action icon stays there; a longer name is cut off under it and its tooltip shows the full name.
+ * action icon stays there; a longer name is cut off under it and the hover popup shows it in full (see
+ * {@link TabPathPopup}).
  */
 final class TabGroupsTree extends Tree {
 
@@ -38,7 +37,8 @@ final class TabGroupsTree extends Tree {
         setRootVisible(false);
         setShowsRootHandles(true);
         // As in the Run tool window's test tree: rows end at the right edge of the visible part, also while the tree
-        // scrolls horizontally. The popup with the whole row is off, as it would show the action icon at its end.
+        // scrolls horizontally. The platform's popup with the whole row is off, as it would show the action icon at
+        // its end; TabPathPopup shows long names instead.
         putClientProperty(RenderingHelper.SHRINK_LONG_RENDERER, true);
         putClientProperty(RenderingHelper.SHRINK_LONG_SELECTION, true);
         setExpandableItemsEnabled(false);
@@ -83,23 +83,6 @@ final class TabGroupsTree extends Tree {
             return;
         }
         super.processMouseEvent(e);
-    }
-
-    /**
-     * The renderer's tooltip, else the full name of a row that is cut off at the right edge of the visible part.
-     */
-    @Override
-    public @Nullable String getToolTipText(MouseEvent e) {
-        String toolTip = super.getToolTipText(e);
-        if (toolTip != null || e == null) return toolTip;
-        TreePath path = getPathForLocation(e.getX(), e.getY());
-        if (path == null) return null;
-        TabTreeNode node = TreeNodes.nodeOf(path.getLastPathComponent());
-        Rectangle bounds = getPathBounds(path);
-        if (node == null || node.getKind() == TabTreeNode.Kind.ROOT || bounds == null) return null;
-        Rectangle visible = getVisibleRect();
-        if (bounds.x + bounds.width <= visible.x + visible.width) return null;
-        return node.getEntry() != null ? node.getEntry().name() : node.getLabel();
     }
 
     /**

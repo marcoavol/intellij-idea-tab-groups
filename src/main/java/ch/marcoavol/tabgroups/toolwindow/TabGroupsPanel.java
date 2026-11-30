@@ -83,6 +83,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         TreeHoverListener.DEFAULT.addTo(tree); // hovered row: hover background and the × of the row
         treeState = new TreeState(project, tree);
         actionIcons.installOn(tree);
+        new TabPathPopup(tree, renderer, this); // the full path or name of the hovered row
         dataProvider = new TabDataProvider(project, tree, commands);
         tree.addMouseListener(new TabContextMenu(tree, dataProvider, () -> scheduleRefresh(REFRESH_AFTER_EDIT_DELAY_MS)));
         // Like the Project view: Enter and double click open a tab for good (see the Navigatable in TabDataProvider),

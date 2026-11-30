@@ -1,20 +1,27 @@
 # Builds and tests the plugin for every pull request, every push to main and by hand (Actions › Build › Run workflow).
-# Development only: nothing of this ends up in the plugin.
+# The slow Plugin Verifier runs only on main, by hand and for release pull requests (title "Release 1.x.y: …"), as the
+# IDE compatibility it checks rarely changes from one pull request to the next. Development only: nothing of this ends
+# up in the plugin.
 name: Build
 
 on:
   push:
     branches: [ main ]
   pull_request:
+    # edited: renaming a pull request to "Release …" starts the Plugin Verifier at once.
+    types: [ opened, synchronize, reopened, edited ]
   workflow_dispatch:
 
+# Edits of a pull request's title or description get their own group, so they never cancel a build of its code.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.action == 'edited' && 'edited' || 'code' }}
   cancel-in-progress: true
 
 jobs:
   build:
     name: Test and build
+    # An edit changes no code, so there is nothing to test.
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +53,13 @@ jobs:
   verify:
     name: Plugin Verifier
     # Runs in parallel with the tests: it builds the plugin itself and needs nothing from the build job. The Release
-    # workflow still waits for the whole Build workflow, so a release needs both jobs green.
+    # workflow still waits for the whole Build workflow on main, where the verifier always runs, so a release needs both
+    # jobs green. For pull requests only release ones, and of edits only the rename that makes one.
+    if: >-
+      github.event_name != 'pull_request'
+      || (startsWith(github.event.pull_request.title, 'Release ')
+        && (github.event.action != 'edited'
+          || (github.event.changes.title && !startsWith(github.event.changes.title.from, 'Release '))))
     runs-on: ubuntu-latest
     steps:
       # The verifier downloads full IDEs, which need more room than the runner leaves next to its preinstalled toolchains.

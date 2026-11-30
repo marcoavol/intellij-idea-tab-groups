@@ -148,8 +148,9 @@ if missing, a JDK 21 on the first build.
 ./gradlew verifyPlugin  # IntelliJ Plugin Verifier (oldest and newest supported IDE)
 ```
 
-GitHub Actions runs `test`, `buildPlugin` and `verifyPlugin` on every push to `main` and every pull request
-(`.github/workflows/build.yml`).
+GitHub Actions runs `test` and `buildPlugin` on every push to `main` and every pull request
+(`.github/workflows/build.yml`). The slower `verifyPlugin` runs on every push to `main` and only for pull requests whose
+title starts with `Release ` (also right after a rename to it).
 
 ### Releasing
 1. In a pull request, raise `pluginVersion` in `gradle.properties` and change the tag in the screenshot URLs of the

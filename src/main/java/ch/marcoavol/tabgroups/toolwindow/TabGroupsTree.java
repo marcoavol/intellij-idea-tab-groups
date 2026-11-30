@@ -1,7 +1,11 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
+import com.intellij.openapi.util.registry.Registry;
+import com.intellij.ui.render.RenderingHelper;
+import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
+import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,12 +15,22 @@ import javax.swing.tree.DefaultTreeSelectionModel;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
 import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
+
+import static com.intellij.ui.paint.RectanglePainter.FILL;
 
 /**
  * The tree of the tool window. It differs from a plain tree in how it takes mouse presses, like the tab bar: a click
  * on the action icon (× or pin) only runs the icon, and right or middle clicks do not select the row. Rows get the
- * background colours of the editor tabs.
+ * background colours of the editor tabs, inset like the selection.
+ * <p>
+ * Names are not shortened. Like the Project view, the tree scrolls horizontally if a row is wider than its visible
+ * part. Unlike there, each row ends at the right edge of the visible part, wherever the tree is scrolled to, so the
+ * action icon stays there; a longer name is cut off under it and shown in full on hover
+ * (see {@link TabNamePopup}).
  */
 final class TabGroupsTree extends Tree {
 
@@ -31,6 +45,12 @@ final class TabGroupsTree extends Tree {
         this.fileColors = fileColors;
         setRootVisible(false);
         setShowsRootHandles(true);
+        // As in the Run tool window's test tree: rows end at the right edge of the visible part, also while the tree
+        // scrolls horizontally. The platform's popup with the whole row is off, as it always grows to the right, also
+        // over the edge of the screen; TabNamePopup shows the whole row instead.
+        putClientProperty(RenderingHelper.SHRINK_LONG_RENDERER, true);
+        putClientProperty(RenderingHelper.SHRINK_LONG_SELECTION, true);
+        setExpandableItemsEnabled(false);
         setSelectionModel(new DefaultTreeSelectionModel() {
             @Override
             public void setSelectionPaths(TreePath[] paths) {
@@ -88,5 +108,48 @@ final class TabGroupsTree extends Tree {
     @Override
     public @Nullable Color getFileColorFor(Object object) {
         return object instanceof TabTreeNode node ? fileColors.backgroundOf(node) : null;
+    }
+
+    /** The file colours are painted by {@link #paintFileColorGutter}, not over the whole width of the row. */
+    @Override
+    public @Nullable Color getPathBackground(@NotNull TreePath path, int row) {
+        return null;
+    }
+
+    /**
+     * Paints the file colours with the same space to the left and right edge as the selection, and rounded like it.
+     * Rows next to each other with the same colour are one area, as selected rows are. With the file colours at the
+     * left (registry key ide.file.colors.at.left), as the platform paints them.
+     */
+    @Override
+    protected void paintFileColorGutter(Graphics g) {
+        if (Registry.is("ide.file.colors.at.left")) {
+            super.paintFileColorGutter(g);
+            return;
+        }
+        Rectangle visible = getVisibleRect();
+        int left = visible.x + selectionOffset();
+        int width = visible.width - 2 * selectionOffset();
+        int arc = JBUI.CurrentTheme.Tree.ARC.get();
+        int first = getClosestRowForLocation(visible.x, visible.y);
+        int last = getClosestRowForLocation(visible.x, visible.y + visible.height);
+        for (int row = first; row >= 0 && row <= last; row++) {
+            Color color = getFileColorForRow(row);
+            Rectangle bounds = getRowBounds(row);
+            if (color == null || bounds == null) continue;
+            g.setColor(color);
+            FILL.paint((Graphics2D) g, left, bounds.y, width, bounds.height, arc);
+            if (row > 0 && color.equals(getFileColorForRow(row - 1))) {
+                g.fillRect(left, bounds.y, width, arc);
+            }
+            if (row + 1 < getRowCount() && color.equals(getFileColorForRow(row + 1))) {
+                g.fillRect(left, bounds.y + bounds.height - arc, width, arc);
+            }
+        }
+    }
+
+    /** How far the IDE's tree draws the selection from the left and right edge of its visible part. */
+    static int selectionOffset() {
+        return JBUI.scale(DefaultTreeUI.HORIZONTAL_SELECTION_OFFSET);
     }
 }

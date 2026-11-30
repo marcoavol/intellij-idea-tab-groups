@@ -65,7 +65,9 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
   into a regular tab, as does editing it.
 - Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin).
 - Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).
-- The tooltip shows the file's full path. Typing in the tree starts a speed search over tab and group names.
+- The tooltip shows the file's full path. Hovering a tab whose name is cut off shows its whole row, like the Project
+  view: the **×** stays where it is and the row grows to the left, past the edge of the tool window if needed.
+  Typing in the tree starts a speed search over tab and group names.
 
 ### Groups
 - Groups have an **×** on hover too; it, *Delete*, the *Close* shortcut and **Close Group** in their context menu
@@ -74,6 +76,7 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
   when a parent group or several groups are closed. A pinned group shows a pin instead of the **×** (click it to
   unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
 - A group gets a background colour if all its tabs share it (see *File Colors* below).
+- A group name that does not fit stays cut off; hovering it shows no popup, so the expand arrow stays free.
 
 ### Context menus
 
@@ -103,11 +106,11 @@ While *Tab placement* is *None*, IntelliJ greys out most of the Editor Tabs sett
 | *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Adds the directory to the names of open tabs with the same file name, as in the tab bar. |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
 | *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
-| *Close button position* | Settings → Editor → General → Editor Tabs | *None* hides the **×** of tabs and groups and the modified dot; pins stay. *Left* is shown like *Right*, at the right end of the row. |
+| *Close button position* | Settings → Editor → General → Editor Tabs | Only whether the **×** is shown: *None* hides the **×** of tabs and groups and the modified dot; pins stay. The position is not used; the **×** is always at the right end of the row. |
 | *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
 | *Keep pinned tabs on the left* | Settings → Advanced Settings → Editor Tabs | Whether pinned tabs come first in their group. |
-| *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme. |
+| *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme, with the same space to the edges as the selection. |
 | File status colours | Settings → Version Control → File Status Colors | Tab names are coloured by VCS status, e.g. blue for modified, green for added. |
 | Errors colour | Settings → Editor → Color Scheme → General → Errors and Warnings → Error | Files with errors get a red wavy underline, like in the tab bar. |
 | Keymap: *Close Tab* (by default ⌘W on macOS, Ctrl+F4 on Windows/Linux) | Settings → Keymap | Closes the selected tab, or the closable tabs of the selected group. |

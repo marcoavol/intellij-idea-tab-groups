@@ -75,6 +75,20 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         return tree.getCellRenderer().getTreeCellRendererComponent(tree, value, false, true, false, row, false);
     }
 
+    /** The UI, its indents and each row's level and x, to compare with {@link TabGroupsCellRenderer#maxWidth}. */
+    private String rowGeometry() {
+        StringBuilder geometry = new StringBuilder(tree.getUI().getClass().getName());
+        if (tree.getUI() instanceof BasicTreeUI ui) {
+            geometry.append(" indents ").append(ui.getLeftChildIndent()).append('+').append(ui.getRightChildIndent());
+        }
+        geometry.append(" insets ").append(tree.getInsets()).append(" rows");
+        for (int row = 0; row < tree.getRowCount(); row++) {
+            DefaultMutableTreeNode node = (DefaultMutableTreeNode) tree.getPathForRow(row).getLastPathComponent();
+            geometry.append(" [level ").append(node.getLevel()).append(" x ").append(tree.getRowBounds(row).x).append(']');
+        }
+        return geometry.toString();
+    }
+
     public void testLongRowEndsAtTheRightEdgeOfTheVisibleTree() {
         int visibleWidth = scrollPane.getViewport().getWidth();
         assertTrue("viewport not laid out", visibleWidth > 0);
@@ -86,7 +100,8 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
                         + "), visible width " + visibleWidth + "; rendered again: row width "
                         + rendered.getPreferredSize().width + ", text width "
                         + (text != null ? text.getPreferredSize().width : -1) + ", max row width "
-                        + TabGroupsCellRenderer.maxWidth(tree, tree.getPathForRow(row).getLastPathComponent()),
+                        + TabGroupsCellRenderer.maxWidth(tree, tree.getPathForRow(row).getLastPathComponent())
+                        + "; " + rowGeometry(),
                 bounds.x + bounds.width <= visibleWidth);
     }
 

@@ -3,6 +3,7 @@ package ch.marcoavol.tabgroups.toolwindow;
 import ch.marcoavol.tabgroups.view.TabPlacementListener;
 import ch.marcoavol.tabgroups.view.ViewSwitcher;
 import com.intellij.ide.ui.UISettings;
+import com.intellij.openapi.util.CheckedDisposable;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.wm.ToolWindow;
 import com.intellij.openapi.wm.ToolWindowManager;
@@ -63,9 +64,19 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
         return (TabGroupsPanel) content.getComponent();
     }
 
+    /**
+     * Tells whether the panel gets disposed (Disposer.isDisposed is deprecated); registering it fails if the panel
+     * already is.
+     */
+    private static CheckedDisposable disposalOf(TabGroupsPanel panel) {
+        CheckedDisposable disposal = Disposer.newCheckedDisposable();
+        Disposer.register(panel, disposal);
+        return disposal;
+    }
+
     public void testOpeningWithTabGroupsCreatesTheTree() {
         TabGroupsPanel panel = openWithTabGroups();
-        assertFalse(Disposer.isDisposed(panel));
+        assertFalse(disposalOf(panel).isDisposed());
     }
 
     public void testAddingTheTreeTwiceKeepsOne() {
@@ -75,10 +86,10 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
     }
 
     public void testUseTabBarDisposesTheTree() {
-        TabGroupsPanel panel = openWithTabGroups();
+        CheckedDisposable panel = disposalOf(openWithTabGroups());
         ViewSwitcher.useTabBar(getProject());
         assertEquals(0, toolWindow.getContentManager().getContentCount());
-        assertTrue(Disposer.isDisposed(panel));
+        assertTrue(panel.isDisposed());
     }
 
     public void testUseTabGroupsCreatesTheTreeAgain() {
@@ -87,7 +98,7 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
         ViewSwitcher.useTabGroups(getProject());
         TabGroupsPanel panel = panel();
         assertNotSame(disposed, panel);
-        assertFalse(Disposer.isDisposed(panel));
+        assertFalse(disposalOf(panel).isDisposed());
     }
 
     /**
@@ -95,11 +106,11 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
      * tests is never available, so this checks the tree.
      */
     public void testShowingTheTabBarInTheSettingsDisposesTheTree() {
-        TabGroupsPanel panel = openWithTabGroups();
+        CheckedDisposable panel = disposalOf(openWithTabGroups());
         UISettings.getInstance().setEditorTabPlacement(SwingConstants.TOP);
         new TabPlacementListener().uiSettingsChanged(UISettings.getInstance());
         assertEquals(0, toolWindow.getContentManager().getContentCount());
-        assertTrue(Disposer.isDisposed(panel));
+        assertTrue(panel.isDisposed());
         assertEquals(SwingConstants.TOP, UISettings.getInstance().getEditorTabPlacement());
     }
 
@@ -108,6 +119,6 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
         TabGroupsPanel panel = openWithTabGroups();
         new TabPlacementListener().uiSettingsChanged(UISettings.getInstance());
         assertSame(panel, panel());
-        assertFalse(Disposer.isDisposed(panel));
+        assertFalse(disposalOf(panel).isDisposed());
     }
 }

@@ -78,8 +78,15 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
     public void testLongRowEndsAtTheRightEdgeOfTheVisibleTree() {
         int visibleWidth = scrollPane.getViewport().getWidth();
         assertTrue("viewport not laid out", visibleWidth > 0);
-        Rectangle bounds = tree.getRowBounds(row(LONG_NAME));
-        assertTrue("row ends at " + (bounds.x + bounds.width) + ", visible width " + visibleWidth,
+        int row = row(LONG_NAME);
+        Rectangle bounds = tree.getRowBounds(row);
+        Component rendered = render(row);
+        SimpleColoredComponent text = coloredText(rendered);
+        assertTrue("row ends at " + (bounds.x + bounds.width) + " (x " + bounds.x + ", width " + bounds.width
+                        + "), visible width " + visibleWidth + "; rendered again: row width "
+                        + rendered.getPreferredSize().width + ", text width "
+                        + (text != null ? text.getPreferredSize().width : -1) + ", max row width "
+                        + TabGroupsCellRenderer.maxWidth(tree, tree.getPathForRow(row).getLastPathComponent()),
                 bounds.x + bounds.width <= visibleWidth);
     }
 

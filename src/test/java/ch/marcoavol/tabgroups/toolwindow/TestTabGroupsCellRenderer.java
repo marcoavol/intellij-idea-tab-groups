@@ -24,10 +24,12 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Names are not shortened: the tree scrolls horizontally, the × stays at the right edge of its visible part, and the
- * whole row of a tab is shown on hover if its name is cut off there. Module names are bold, package names are not.
+ * whole row of a tab is shown on hover if its name is cut off there. The top groups are bold: the modules, or the top
+ * packages if not grouped by module.
  */
 public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
@@ -43,6 +45,10 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
     @Override
     protected void setUp() throws Exception {
         super.setUp();
+        createTree(EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE, GroupingRule.FLATTEN));
+    }
+
+    private void createTree(Set<GroupingRule> rules) {
         List<TabEntry> tabs = List.of(
                 new TabEntry("1", null, null, "Main.java", LONG_NAME, "com.example", false, false),
                 new TabEntry("2", null, null, "Util.java", SHORT_NAME, "com.example", false, false),
@@ -50,7 +56,7 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
                 new TabEntry("4", null, null, "Settings.java", SHORT_NAME, LONG_PACKAGE, false, false),
                 new TabEntry(new LightVirtualFile("Short.java", ""), null, null, "Short.java", SHORT_NAME, "com.example",
                         false, false));
-        TabTreeNode root = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE, GroupingRule.FLATTEN));
+        TabTreeNode root = TabTreeBuilder.build(tabs, rules);
         ActionIconHandler actionIcons = new ActionIconHandler(getProject(), new TabCommands(() -> {}));
         FileColors fileColors = new FileColors(getProject(), getTestRootDisposable(), () -> {});
         tree = new TabGroupsTree(new DefaultTreeModel(toSwing(root)), actionIcons, fileColors);
@@ -165,7 +171,11 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
     /** The style of the group label (the first fragment; the second is the file count). */
     private int labelStyle(String label) {
-        SimpleColoredComponent text = coloredText(render(row(label)));
+        return labelStyle(row(label));
+    }
+
+    private int labelStyle(int row) {
+        SimpleColoredComponent text = coloredText(render(row));
         assertNotNull("no text component", text);
         SimpleColoredComponent.ColoredIterator fragments = text.iterator();
         fragments.next();
@@ -196,5 +206,18 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
     public void testPackageNameIsNotBold() {
         assertEquals(0, labelStyle("com.example") & SimpleTextAttributes.STYLE_BOLD);
+    }
+
+    public void testTopPackageNameIsBoldWithoutModules() {
+        createTree(EnumSet.of(GroupingRule.PACKAGE, GroupingRule.FLATTEN));
+        assertTrue((labelStyle("com.example") & SimpleTextAttributes.STYLE_BOLD) != 0);
+    }
+
+    public void testNestedPackageNameIsNotBoldWithoutModules() {
+        createTree(EnumSet.of(GroupingRule.PACKAGE, GroupingRule.FLATTEN));
+        // Groups come before tabs: the first row below the top package is the long package inside it.
+        int nested = row("com.example") + 1;
+        assertEquals(TabTreeNode.Kind.DIRECTORY, TreeNodes.nodeOf(tree.getPathForRow(nested).getLastPathComponent()).getKind());
+        assertEquals(0, labelStyle(nested) & SimpleTextAttributes.STYLE_BOLD);
     }
 }

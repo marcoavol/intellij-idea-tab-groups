@@ -19,6 +19,7 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Tabs…* in the tool window's ⋮ menu.
 - The **×** is shown regardless of the Editor Tabs setting *Close button position*, always at the right end of the
   row.
+- If the tabs are not grouped by module, the top packages are bold, as the modules are otherwise.
 
 ### Fixed
 

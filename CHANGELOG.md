@@ -16,7 +16,8 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and their splits *Window 2 · Editor 1*, … Double click or Enter on one of their tabs brings the window to the
   front.
 - With several editor windows, the tab that each of them shows is marked more faintly than the selection, as the
-  tab bars mark it. The editor window nodes are bold, and a thin line separates the windows.
+  tab bars mark it. The editor window nodes are bold, and a thin line with some space around it separates the
+  windows.
 - Tabs can be sorted by drag and drop in the tool window, like in the tab bar, within their group, also in the flat
   list with all *Group By* options off. With *Sort tabs alphabetically* on, the first drag turns it off and keeps the
   order shown, with a notification to turn it back on.

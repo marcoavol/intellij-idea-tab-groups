@@ -131,6 +131,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             primary.setFilePinned(b, true);
 
             OpenTabs.moveTo(getProject(), new TabDrop.MoveToWindow(List.of(entry(b, primary)), secondary));
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
             assertEquals(List.of(a), primary.getFileList());
             assertTrue(secondary.isFileOpen(b));
             assertTrue(secondary.isFilePinned(b));
@@ -149,6 +150,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
             assertNotNull(secondary);
             OpenTabs.moveTo(getProject(), new TabDrop.MoveToWindow(List.of(entry(a, primary)), secondary));
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
             assertEquals(List.of(b), primary.getFileList());
             assertEquals(List.of(a), secondary.getFileList());
         } finally {

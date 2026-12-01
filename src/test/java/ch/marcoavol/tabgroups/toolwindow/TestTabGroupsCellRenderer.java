@@ -214,10 +214,16 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
     }
 
     public void testNestedPackageNameIsNotBoldWithoutModules() {
-        createTree(EnumSet.of(GroupingRule.PACKAGE, GroupingRule.FLATTEN));
-        // Groups come before tabs: the first row below the top package is the long package inside it.
-        int nested = row("com.example") + 1;
-        assertEquals(TabTreeNode.Kind.DIRECTORY, TreeNodes.nodeOf(tree.getPathForRow(nested).getLastPathComponent()).getKind());
-        assertEquals(0, labelStyle(nested) & SimpleTextAttributes.STYLE_BOLD);
+        // Not flattened, so that packages are nested.
+        createTree(EnumSet.of(GroupingRule.PACKAGE));
+        boolean nested = false;
+        for (int row = 0; row < tree.getRowCount(); row++) {
+            TreePath path = tree.getPathForRow(row);
+            TabTreeNode node = TreeNodes.nodeOf(path.getLastPathComponent());
+            if (node == null || node.getKind() != TabTreeNode.Kind.DIRECTORY || path.getPathCount() == 2) continue;
+            nested = true;
+            assertEquals(node.getLabel(), 0, labelStyle(row) & SimpleTextAttributes.STYLE_BOLD);
+        }
+        assertTrue("no nested package", nested);
     }
 }

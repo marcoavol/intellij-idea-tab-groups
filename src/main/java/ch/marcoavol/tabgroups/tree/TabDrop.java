@@ -5,11 +5,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * What dropping a dragged row of the tree on another row does. A tab can be sorted within its group (without
- * grouping, within its editor window), like in the tab bar. Free of IDE types so that it can be tested without a
- * running platform.
+ * grouping, within its editor window), like in the tab bar, and a tab or group can be moved to another editor window
+ * by dropping it on that window's node. Free of IDE types so that it can be tested without a running platform.
  */
 public sealed interface TabDrop {
 
@@ -31,10 +32,19 @@ public sealed interface TabDrop {
     }
 
     /**
+     * Moves the tabs to the editor window {@code window}, at the end of its tabs.
+     *
+     * @param entries the tabs of the dragged row, all of one other editor window
+     */
+    record MoveToWindow(@NotNull List<TabEntry> entries, @NotNull Object window) implements TabDrop {
+    }
+
+    /**
      * @param sortingAllowed whether tabs can be sorted by hand: not while the IDE keeps them sorted alphabetically
      * @param pinnedFirst    <i>Keep pinned tabs on the left</i>: pinned tabs stay before the others
+     * @param detached       whether a tab is in a detached window, which takes no dropped tabs
      */
-    record Rules(boolean sortingAllowed, boolean pinnedFirst) {
+    record Rules(boolean sortingAllowed, boolean pinnedFirst, @NotNull Predicate<TabEntry> detached) {
     }
 
     /**
@@ -51,7 +61,18 @@ public sealed interface TabDrop {
         if (dragged.getKind() == TabTreeNode.Kind.FILE && over.getKind() == TabTreeNode.Kind.FILE) {
             return sort(source, target, below, rules);
         }
+        if (dragged.getKind() != TabTreeNode.Kind.WINDOW && over.getKind() == TabTreeNode.Kind.WINDOW) {
+            return moveToWindow(source, over, rules);
+        }
         return null;
+    }
+
+    /** Tabs and groups to the node of another editor window, unless that is a detached window. */
+    private static @Nullable MoveToWindow moveToWindow(List<TabTreeNode> source, TabTreeNode window, Rules rules) {
+        List<TabEntry> windowTabs = window.getEntries();
+        if (source.contains(window) || windowTabs.isEmpty() || rules.detached().test(windowTabs.get(0))) return null;
+        List<TabEntry> entries = source.get(source.size() - 1).getEntries();
+        return entries.isEmpty() ? null : new MoveToWindow(entries, windowTabs.get(0).window());
     }
 
     /** Only among the tabs of one group, and with pinned tabs first, only among pinned or among other tabs. */

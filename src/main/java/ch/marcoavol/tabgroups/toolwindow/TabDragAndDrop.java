@@ -7,6 +7,7 @@ import com.intellij.ide.dnd.DnDDragStartBean;
 import com.intellij.ide.dnd.DnDEvent;
 import com.intellij.ide.dnd.DnDSupport;
 import com.intellij.openapi.Disposable;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.options.advanced.AdvancedSettings;
 import com.intellij.openapi.project.Project;
 import com.intellij.ui.awt.RelativeRectangle;
@@ -19,9 +20,10 @@ import java.awt.Point;
 import java.awt.Rectangle;
 
 /**
- * Drag and drop in the tree, like in the tab bar: a tab is dragged to another place in its group, or without grouping
- * in its editor window ({@link TabDrop} decides what a drop does). A line shows where it will land. The order is the
- * IDE's own (see {@link OpenTabs#sort}), so the tab bar follows.
+ * Drag and drop in the tree, like in the tab bar ({@link TabDrop} decides what a drop does): a tab is dragged to
+ * another place in its group, or without grouping in its editor window, and a line shows where it will land; a tab or
+ * group dropped on the node of another editor window moves there, and a frame marks that node. The order and the
+ * windows are the IDE's own (see {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows.
  */
 final class TabDragAndDrop {
 
@@ -55,11 +57,11 @@ final class TabDragAndDrop {
                 .install();
     }
 
-    /** Tabs can be dragged; the dragged object is the path of their row. */
+    /** Tabs and module or directory groups can be dragged; the dragged object is the path of their row. */
     private @Nullable DnDDragStartBean startDrag(@NotNull Point point) {
         TreePath path = tree.getPathForLocation(point.x, point.y);
         TabTreeNode node = path != null ? TreeNodes.nodeOf(path.getLastPathComponent()) : null;
-        return node != null && node.getKind() == TabTreeNode.Kind.FILE ? new DnDDragStartBean(path) : null;
+        return node != null && node.getKind() != TabTreeNode.Kind.WINDOW ? new DnDDragStartBean(path) : null;
     }
 
     /** Shows where the dragged row would land, or that it cannot be dropped there. */
@@ -72,18 +74,32 @@ final class TabDragAndDrop {
         event.setDropPossible(true);
         Rectangle bounds = target.bounds();
         int left = tree.selectionStart();
-        int y = target.below() ? bounds.y + bounds.height - LINE_HEIGHT / 2 : bounds.y - LINE_HEIGHT / 2;
-        event.setHighlighting(new RelativeRectangle(tree, new Rectangle(left, y, tree.selectionEnd() - left, LINE_HEIGHT)),
-                DnDEvent.DropTargetHighlightingType.FILLED_RECTANGLE);
+        int width = tree.selectionEnd() - left;
+        if (target.drop() instanceof TabDrop.Sort) {
+            int y = target.below() ? bounds.y + bounds.height - LINE_HEIGHT / 2 : bounds.y - LINE_HEIGHT / 2;
+            event.setHighlighting(new RelativeRectangle(tree, new Rectangle(left, y, width, LINE_HEIGHT)),
+                    DnDEvent.DropTargetHighlightingType.FILLED_RECTANGLE);
+        } else {
+            event.setHighlighting(new RelativeRectangle(tree, new Rectangle(left, bounds.y, width, bounds.height)),
+                    DnDEvent.DropTargetHighlightingType.RECTANGLE);
+        }
         return true;
     }
 
     private void drop(@NotNull DnDEvent event) {
         Target target = targetOf(event);
         event.hideHighlighter();
-        if (target != null && target.drop() instanceof TabDrop.Sort sort) {
-            ManualTabOrder.sort(project, sort);
-            refresh.run();
+        if (target == null) return;
+        switch (target.drop()) {
+            case TabDrop.Sort sort -> {
+                ManualTabOrder.sort(project, sort);
+                refresh.run();
+            }
+            // Later, as the IDE would open the tabs in a new window if Shift is held during the drop.
+            case TabDrop.MoveToWindow move -> ApplicationManager.getApplication().invokeLater(() -> {
+                OpenTabs.moveTo(project, move);
+                refresh.run();
+            }, project.getDisposed());
         }
     }
 
@@ -101,7 +117,7 @@ final class TabDragAndDrop {
 
     private static TabDrop.Rules rules() {
         return new TabDrop.Rules(ManualTabOrder.isAllowed(),
-                AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST));
+                AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST), OpenTabs::isDetached);
     }
 
     /**

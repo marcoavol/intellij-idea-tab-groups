@@ -15,7 +15,7 @@ import java.util.Set;
 
 public class TestTabDrop extends TestCase {
 
-    private static final TabDrop.Rules FREE = new TabDrop.Rules(true, true);
+    private static final TabDrop.Rules FREE = new TabDrop.Rules(true, true, entry -> false);
     private static final TabOrder TAB_BAR_ORDER = new TabOrder(false, true);
 
     private static final List<TabEntry> FLAT = List.of(
@@ -77,12 +77,39 @@ public class TestTabDrop extends TestCase {
         TabTreeNode root = build(tabs, EnumSet.noneOf(GroupingRule.class));
         assertNull(drop(root, "B.java", "P.java", false, FREE));
         assertEquals(new TabDrop.Sort(tabs.get(2), tabs.get(0), false),
-                drop(root, "B.java", "P.java", false, new TabDrop.Rules(true, false)));
+                drop(root, "B.java", "P.java", false, new TabDrop.Rules(true, false, entry -> false)));
     }
 
     public void testNothingIsSortedWhileTheIdeKeepsTabsSorted() {
         TabTreeNode root = build(FLAT, EnumSet.noneOf(GroupingRule.class));
-        assertNull(drop(root, "A.java", "C.java", true, new TabDrop.Rules(false, true)));
+        assertNull(drop(root, "A.java", "C.java", true, new TabDrop.Rules(false, true, entry -> false)));
+    }
+
+    /** Tabs in two editor windows, "Editor 1" and "Editor 2" ("Window 2" is detached, see {@link #DETACHED}). */
+    private static final List<TabEntry> WINDOWS = List.of(
+            new TabEntry("a", "w1", "Editor 1", "A.java", "app", "com", false, false),
+            new TabEntry("b", "w1", "Editor 1", "B.java", "app", "org", false, false),
+            new TabEntry("c", "w2", "Editor 2", "C.java", "app", "com", false, false),
+            new TabEntry("d", "w3", "Window 2", "D.java", "app", "com", false, false));
+
+    private static final TabDrop.Rules DETACHED = new TabDrop.Rules(true, true, entry -> entry.window().equals("w3"));
+
+    public void testTabOrGroupIsMovedOntoTheNodeOfAnotherEditorWindow() {
+        TabTreeNode root = build(WINDOWS, EnumSet.of(GroupingRule.PACKAGE));
+        assertEquals(new TabDrop.MoveToWindow(List.of(WINDOWS.get(0)), "w2"),
+                drop(root, "A.java", "Editor 2", false, DETACHED));
+        assertEquals("whole group", new TabDrop.MoveToWindow(List.of(WINDOWS.get(1)), "w2"),
+                drop(root, "org", "Editor 2", true, DETACHED));
+        assertEquals("out of a detached window", new TabDrop.MoveToWindow(List.of(WINDOWS.get(3)), "w1"),
+                drop(root, "D.java", "Editor 1", false, DETACHED));
+    }
+
+    public void testTabsAreMovedOnlyOntoTheNodeOfAnotherMainWindowEditor() {
+        TabTreeNode root = build(WINDOWS, EnumSet.of(GroupingRule.PACKAGE));
+        assertNull("own window", drop(root, "A.java", "Editor 1", false, DETACHED));
+        assertNull("detached window", drop(root, "A.java", "Window 2", false, DETACHED));
+        assertNull("group of another window", drop(root, "A.java", "C.java", false, DETACHED));
+        assertNull("windows are not dragged", drop(root, "Editor 1", "Editor 2", false, DETACHED));
     }
 
     public void testSortPutsTheFileNextToTheTarget() {

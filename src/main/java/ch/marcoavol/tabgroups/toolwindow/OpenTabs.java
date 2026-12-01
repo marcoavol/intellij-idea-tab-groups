@@ -6,6 +6,7 @@ import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.WindowNumbers;
 import com.intellij.ide.scratch.RootType;
 import com.intellij.ide.scratch.ScratchFileService;
+import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
@@ -26,7 +27,7 @@ import java.util.WeakHashMap;
 
 /**
  * Reads the open editor tabs of a project (their labels come from {@link TabLabels}) and acts on single tabs (select,
- * close, pin, keep open, sort). Call on the EDT.
+ * close, pin, keep open, sort, move to another editor window). Call on the EDT.
  */
 public final class OpenTabs {
 
@@ -168,6 +169,35 @@ public final class OpenTabs {
                 && sort.target().window() == window) {
             arrange(window, sort.apply(window.getFileList()));
         }
+    }
+
+    /**
+     * Moves the tabs to the other editor window, as dragging them to its tab bar does: each is opened there, unless it
+     * already is, at the place where the IDE opens new tabs, keeps its pin and is closed in its own window. The first
+     * of them is then selected, so that the next file opened from the Project view also goes to that window.
+     * <p>
+     * The IDE's public API opens a file in the current editor window, so the target becomes the current one first. As
+     * it opens a file in a new window while Shift is held, call this outside the event of the drop.
+     */
+    public static void moveTo(@NotNull Project project, @NotNull TabDrop.MoveToWindow move) {
+        if (!(move.window() instanceof EditorWindow target) || target.isDisposed()) return;
+        FileEditorManager manager = FileEditorManager.getInstance(project);
+        VirtualFile first = null;
+        for (TabEntry entry : move.entries()) {
+            if (!(entry.window() instanceof EditorWindow source) || !(entry.file() instanceof VirtualFile file)
+                    || source == target || source.isDisposed() || !source.isFileOpen(file)) continue;
+            if (!target.isFileOpen(file)) {
+                target.setAsCurrentWindow(false);
+                manager.openFile(file, false, false);
+                if (!target.isFileOpen(file)) continue;
+            }
+            if (source.isFilePinned(file)) target.setFilePinned(file, true);
+            source.closeFile(file);
+            if (first == null) first = file;
+        }
+        if (first == null) return;
+        target.setAsCurrentWindow(false);
+        target.setSelectedComposite(first, false);
     }
 
     /**

@@ -2,6 +2,7 @@ package ch.marcoavol.tabgroups;
 
 import ch.marcoavol.tabgroups.toolwindow.OpenTabs;
 import ch.marcoavol.tabgroups.tree.Area;
+import ch.marcoavol.tabgroups.tree.TabDrop;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.ide.scratch.ScratchRootType;
@@ -109,6 +110,63 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
                             TabGroupsBundle.message("toolwindow.editorWindow", 2)),
                     entries.stream().map(TabEntry::windowLabel).toList());
             assertNotSame(entries.get(0).window(), entries.get(1).window());
+        } finally {
+            manager.unsplitAllWindow();
+        }
+    }
+
+    private TabEntry entry(VirtualFile file, EditorWindow window) {
+        return OpenTabs.collect(getProject()).stream()
+                .filter(entry -> entry.file().equals(file) && entry.window() == window).findFirst()
+                .orElseThrow(() -> new AssertionError("no tab for " + file + " in " + window));
+    }
+
+    public void testMovedTabIsOpenedInTheOtherEditorWindowAndKeepsItsPin() {
+        VirtualFile a = open("a.txt");
+        VirtualFile b = open("b.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
+            assertNotNull(secondary);
+            primary.setFilePinned(b, true);
+
+            OpenTabs.moveTo(getProject(), new TabDrop.MoveToWindow(List.of(entry(b, primary)), secondary));
+            assertEquals(List.of(a), primary.getFileList());
+            assertTrue(secondary.isFileOpen(b));
+            assertTrue(secondary.isFilePinned(b));
+            assertSame("the moved tab is selected", secondary, manager.getCurrentWindow());
+            assertEquals(b, secondary.getSelectedFile());
+        } finally {
+            manager.unsplitAllWindow();
+        }
+    }
+
+    public void testTabOpenInBothWindowsIsOnlyClosedInItsOwn() {
+        VirtualFile a = open("a.txt");
+        VirtualFile b = open("b.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
+            assertNotNull(secondary);
+            OpenTabs.moveTo(getProject(), new TabDrop.MoveToWindow(List.of(entry(a, primary)), secondary));
+            assertEquals(List.of(b), primary.getFileList());
+            assertEquals(List.of(a), secondary.getFileList());
+        } finally {
+            manager.unsplitAllWindow();
+        }
+    }
+
+    public void testFileIsOpenedInTheEditorWindowOfTheSelectedTab() {
+        VirtualFile a = open("a.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
+            assertNotNull(secondary);
+            OpenTabs.select(entry(a, primary), false);
+            OpenTabs.select(entry(a, secondary), false);
+            VirtualFile b = open("b.txt");
+            assertTrue(secondary.isFileOpen(b));
+            assertFalse(primary.isFileOpen(b));
         } finally {
             manager.unsplitAllWindow();
         }

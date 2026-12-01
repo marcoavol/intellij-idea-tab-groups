@@ -14,6 +14,8 @@
             are grouped like in the Project view, split editors and detached windows get a node each.</li>
             <li>Close and pin like in the tab bar: close or pin whole groups, close groups above or below,
             and the tab bar's own context menu for tabs.</li>
+            <li>Drag and drop like in the tab bar: sort tabs within their group, and move tabs or whole groups to
+            another editor.</li>
             <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting. The
             Editor Tabs settings it uses are also in <i>Settings › Editor › General › Editor Tabs (Tab Groups)</i>.</li>
         </ul>

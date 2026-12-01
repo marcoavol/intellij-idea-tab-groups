@@ -42,7 +42,8 @@ import java.util.Set;
  *   <li>the × on hover or Delete closes all unpinned tabs of a group, except those of pinned subgroups;</li>
  *   <li>a pinned group shows a pin instead of the ×, which unpins it; a group is unpinned once its last tab closes;</li>
  *   <li>the context menu of a tab is the editor tab bar's own menu, so it offers the same actions;</li>
- *   <li>tabs are sorted by drag and drop within their group (see {@link TabDragAndDrop}).</li>
+ *   <li>tabs are sorted by drag and drop within their group, and tabs and groups are dragged to another editor
+ *   window (see {@link TabDragAndDrop}).</li>
  * </ul>
  * This class puts the parts together and rebuilds the tree: {@link TabGroupsEvents} decides when,
  * {@link TreeState} keeps expansion and selection, {@link FileColors} the colours, {@link ActionIconHandler},

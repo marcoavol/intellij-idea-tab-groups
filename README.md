@@ -85,6 +85,13 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   opened, like for *Next Splitter*. A window without tabs gets no node.
 - Double click or Enter on a tab of a detached window also brings that window to the front; a single click does not,
   so the tree stays visible.
+- Dragging a tab or a module or package group onto the node of another editor window moves its tabs there, like
+  dragging a tab to another tab bar: each tab opens where the IDE opens new tabs, keeps its pin and closes in its own
+  window; the first one is then selected. Only the editor window nodes take drops, not the groups below them, and a
+  detached window does not take any (drag the tab in the tab bar instead), but tabs can be dragged out of it. A
+  window without tabs has no node to drop on.
+- A file opened from the Project view goes to the editor window of the tab last selected in the tree, as the IDE
+  opens it in the current editor window.
 - A window node keeps its collapsed state when an earlier window closes and the labels move up.
 - The tool window stays in the main window: detached windows have no tool windows of their own. Close and group
   actions act within the editor window of the clicked row, also in a detached window.

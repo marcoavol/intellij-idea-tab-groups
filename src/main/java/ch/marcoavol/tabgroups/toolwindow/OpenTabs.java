@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
+import ch.marcoavol.tabgroups.tree.TabDrop;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.WindowNumbers;
 import com.intellij.ide.scratch.RootType;
@@ -12,18 +13,20 @@ import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ProjectFileIndex;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.ui.tabs.JBTabsEx;
 import com.intellij.ui.tabs.TabInfo;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
  * Reads the open editor tabs of a project (their labels come from {@link TabLabels}) and acts on single tabs (select,
- * close, pin, keep open). Call on the EDT.
+ * close, pin, keep open, sort). Call on the EDT.
  */
 public final class OpenTabs {
 
@@ -154,6 +157,37 @@ public final class OpenTabs {
             return window.getTabbedPane().getTabs().findInfo(file);
         }
         return null;
+    }
+
+    /**
+     * Puts the tab right before or after the other tab in their editor window, as dragging it in the tab bar does.
+     * The order is the IDE's own, so the tab bar shows it as well and it is saved with the project.
+     */
+    public static void sort(@NotNull TabDrop.Sort sort) {
+        if (sort.source().window() instanceof EditorWindow window && !window.isDisposed()
+                && sort.target().window() == window) {
+            arrange(window, sort.apply(window.getFileList()));
+        }
+    }
+
+    /**
+     * Makes the order that each editor window shows its own, so that it stays when <i>Sort tabs alphabetically</i> is
+     * turned off. While that is on, the tab bar only shows its tabs sorted and keeps the order they were opened in.
+     */
+    public static void keepShownOrder(@NotNull Project project) {
+        for (EditorWindow window : FileEditorManagerEx.getInstanceEx(project).getWindows()) {
+            arrange(window, window.getFileList());
+        }
+    }
+
+    /** Orders the tabs of the window like {@code files}; tabs that are not in it come last, in their order. */
+    private static void arrange(@NotNull EditorWindow window, @NotNull List<?> files) {
+        if (window.getTabbedPane().getTabs() instanceof JBTabsEx tabs) {
+            tabs.sortTabs(Comparator.comparingInt(info -> {
+                int index = files.indexOf(info.getObject());
+                return index < 0 ? files.size() : index;
+            }));
+        }
     }
 
     /** The current editor window and its selected file. */

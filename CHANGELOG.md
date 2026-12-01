@@ -13,6 +13,9 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Detached editor windows (*Open in New Window*) get their own nodes, *Window 2*, *Window 3*, …, with their own icon,
   and their splits *Window 2 · Editor 1*, … Double click or Enter on one of their tabs brings the window to the
   front.
+- Tabs can be sorted by drag and drop in the tool window, like in the tab bar, within their group, also in the flat
+  list with all *Group By* options off. With *Sort tabs alphabetically* on, the first drag turns it off and keeps the
+  order shown, with a notification to turn it back on.
 
 ### Changed
 
@@ -24,6 +27,8 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   row.
 - If the tabs are not grouped by module, the top packages are bold, as the modules are otherwise.
 - Editor windows get a node only if more than one of them has tabs: an empty split no longer adds a level.
+- Tabs of *External Libraries* and *Scratches and Consoles* are no longer placed after the other tabs of their group;
+  only their groups come after the project's groups. A list without groups is sorted by name only, like the tab bar.
 
 ### Fixed
 
@@ -31,6 +36,7 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   rounder ones.
 - An editor window node keeps its own collapsed state when an earlier window closes, instead of taking over the
   state of the closed one.
+- Dragging a tab in the tab bar shows the new order in the tool window right away.
 
 ## [1.0.10]
 

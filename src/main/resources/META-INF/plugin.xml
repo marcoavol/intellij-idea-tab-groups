@@ -36,6 +36,8 @@
         <!-- Below Editor › General › Editor Tabs: the pages there are sorted by name (see settings.displayName). -->
         <applicationConfigurable parentId="preferences.editor" id="ch.marcoavol.tabgroups.settings" key="settings.displayName"
                                  instance="ch.marcoavol.tabgroups.settings.TabGroupsConfigurable"/>
+        <!-- Offers to turn "Sort tabs alphabetically" back on after a drag turned it off, like the tab bar does. -->
+        <notificationGroup id="Tab Groups" displayType="BALLOON" key="notification.group"/>
     </extensions>
 
     <actions>

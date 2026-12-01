@@ -63,6 +63,11 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 - The tooltip shows the file's full path. Hovering a tab whose name is cut off shows its whole row, like the Project
   view: the **×** stays where it is and the row grows to the left, past the edge of the tool window if needed.
   Typing in the tree starts a speed search over tab and group names.
+- Dragging a tab onto another tab of the same group moves it there, like in the tab bar, which takes over the new
+  order; a line shows where it lands. Tabs stay within their group (see *Multiple windows* for other editor
+  windows) and, with *Keep pinned tabs on the left* on, pinned and unpinned tabs stay apart. With *Sort tabs
+  alphabetically* on, the first drag turns it off, as a drag in the tab bar does: every editor window keeps the order
+  it shows, and a notification offers to turn sorting back on. Drags in the tab bar show in the tree right away.
 
 ### Groups
 - Groups have an **×** on hover too; it, *Delete*, the *Close* shortcut and **Close Group** in their context menu
@@ -117,7 +122,7 @@ settings take effect immediately.
 | *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Adds the directory to the names of open tabs with the same file name, as in the tab bar. |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
 | *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
-| *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. |
+| *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. Dragging a tab in the tree turns it off, like in the tab bar. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
 | *Keep pinned tabs on the left* | Settings → Advanced Settings → Editor Tabs | Whether pinned tabs come first in their group. |
 | *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme, with the same space to the edges as the selection. |

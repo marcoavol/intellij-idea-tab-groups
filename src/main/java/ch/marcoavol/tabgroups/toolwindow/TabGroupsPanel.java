@@ -41,7 +41,8 @@ import java.util.Set;
  *   <li>middle click, the × on hover or Delete closes a tab; the pin icon unpins it;</li>
  *   <li>the × on hover or Delete closes all unpinned tabs of a group, except those of pinned subgroups;</li>
  *   <li>a pinned group shows a pin instead of the ×, which unpins it; a group is unpinned once its last tab closes;</li>
- *   <li>the context menu of a tab is the editor tab bar's own menu, so it offers the same actions.</li>
+ *   <li>the context menu of a tab is the editor tab bar's own menu, so it offers the same actions;</li>
+ *   <li>tabs are sorted by drag and drop within their group (see {@link TabDragAndDrop}).</li>
  * </ul>
  * This class puts the parts together and rebuilds the tree: {@link TabGroupsEvents} decides when,
  * {@link TreeState} keeps expansion and selection, {@link FileColors} the colours, {@link ActionIconHandler},
@@ -64,6 +65,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private final PinCleanup pinCleanup = new PinCleanup();
     /** Refreshes when a preview tab is kept open outside the tree, which sends no event (see PreviewTabWatcher). */
     private final PreviewTabWatcher previewTabWatcher = new PreviewTabWatcher(() -> scheduleRefresh(0));
+    /** Refreshes when tabs are dragged in the tab bar, which sends no event either (see TabBarWatcher). */
+    private final TabBarWatcher tabBarWatcher = new TabBarWatcher(() -> scheduleRefresh(REFRESH_DELAY_MS));
     /** Set when a refresh was skipped because the tool window was hidden; it is done once the tree is shown. */
     private boolean refreshPending;
     private OpenTabsSnapshot openTabs = OpenTabsSnapshot.EMPTY;
@@ -90,6 +93,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         EditSourceOnEnterKeyHandler.install(tree);
         EditSourceOnDoubleClickHandler.install(tree, null);
         TreeSpeedSearch.installOn(tree);
+        TabDragAndDrop.install(project, tree, this, () -> scheduleRefresh(0));
         JScrollPane scrollPane = ScrollPaneFactory.createScrollPane(tree, true);
         setContent(scrollPane);
         // While the tool window is hidden, refreshes are skipped (see refresh); catch up once it is shown again.
@@ -100,6 +104,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         });
 
         Disposer.register(this, previewTabWatcher);
+        Disposer.register(this, tabBarWatcher);
         TabGroupsEvents.subscribe(project, this, () -> openTabs, this::scheduleRefresh,
                 () -> fileColors.update(openTabs.entries()), this::repaintTree);
         refresh();
@@ -137,6 +142,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                 .runReadAction((Computable<List<TabEntry>>) () -> OpenTabs.collect(project));
         openTabs = OpenTabsSnapshot.of(entries);
         previewTabWatcher.watch(entries);
+        tabBarWatcher.watch(entries);
         TabGroupingSettings settings = TabGroupingSettings.getInstance(project);
         Set<GroupingRule> rules = settings.getEnabledRules();
         TabTreeNode root = TabTreeBuilder.build(entries, rules, settings.getPinnedGroups(), tabOrder());

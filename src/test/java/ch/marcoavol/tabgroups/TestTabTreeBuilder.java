@@ -128,6 +128,13 @@ public class TestTabTreeBuilder extends TestCase {
         assertEquals(3, root.getChildren().get(1).getFileCount());
     }
 
+    /** Like the tab bar: tabs of libraries and scratches are not put after the project's tabs. */
+    public void testFlatListIsSortedByNameOnly() {
+        TabTreeNode root = TabTreeBuilder.build(WITH_AREAS, EnumSet.noneOf(GroupingRule.class));
+        assertEquals("[build.gradle.kts, CSV.groovy, Logger.class, Main.java, module-info.java, notes.md, String.java]",
+                labels(root));
+    }
+
     public void testAreaDirectoriesComeAfterProjectOnesAndNoModuleLastWhenGroupingByDirectoryOnly() {
         TabTreeNode root = TabTreeBuilder.build(WITH_AREAS, EnumSet.of(GroupingRule.PACKAGE));
         assertEquals("[a.lang, Extensions/data, java.lang, org.slf4j, /tmp, build.gradle.kts, module-info.java]",

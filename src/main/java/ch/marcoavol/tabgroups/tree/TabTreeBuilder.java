@@ -14,13 +14,13 @@ import java.util.Set;
 
 /**
  * Builds the grouped tree of open tabs: {@code Editor window → Module → Package/Directory → File}.
- * The window level exists only with split editors; module and directory levels only if their
- * {@link GroupingRule} is enabled (like "Group By" in the Changes view). Pinned groups come first among the groups;
- * the tabs are ordered after the Editor Tabs settings (see {@link TabOrder}).
+ * The window level exists only if more than one editor window has tabs (see {@link TabEntry#windowLabel()}); module
+ * and directory levels only if their {@link GroupingRule} is enabled (like "Group By" in the Changes view). Pinned
+ * groups come first among the groups; the tabs are ordered after the Editor Tabs settings (see {@link TabOrder}).
  * Files outside the modules are grouped like the top-level nodes of the Project view: "External Libraries" and
  * "Scratches and Consoles" (see {@link TabEntry#area()}); what the Project view does not show goes to
- * "&lt;no module&gt;". On every level, the project's groups and tabs come first, then those of these areas, and those of
- * no module last.
+ * "&lt;no module&gt;". On every level, the project's groups come first, then those of these areas, and those of no
+ * module last; tabs are not ranked by area.
  *
  * <p>Packages and directories are nested ({@code com › example}), unless {@link GroupingRule#FLATTEN} is on; levels
  * without tabs of their own are then compacted into their only subgroup ({@code com.example}), like
@@ -33,7 +33,7 @@ public final class TabTreeBuilder {
 
     /**
      * Groups before tabs, pinned groups (and with {@link TabOrder#pinnedFirst()} pinned tabs) first, then the project's
-     * groups and tabs, those of the areas and those of no module (see {@link #rank}), each by name. Without
+     * groups, those of the areas and those of no module (see {@link #rank}), each by name. Without
      * {@link TabOrder#alphabetical()}, tabs keep the order in which they were passed in (the sort is stable).
      */
     private static Comparator<TabTreeNode> order(TabOrder tabOrder) {
@@ -57,13 +57,13 @@ public final class TabTreeBuilder {
     }
 
     /**
-     * 0 for groups and tabs of the project's modules (or mixed groups), 1 for those of an area such as
-     * "External Libraries", 2 for groups of no module. Tabs of no module keep their alphabetical place, so that a
-     * list without groups stays sorted by name.
+     * 0 for tabs and for groups of the project's modules (or mixed groups), 1 for groups of an area such as
+     * "External Libraries", 2 for groups of no module. Tabs keep their alphabetical place, like in the tab bar, so
+     * that a list without groups is sorted by name only and the place of a dragged tab matches the tab bar.
      */
     private static int rank(TabTreeNode node) {
-        if (areaOf(node) != null) return 1;
         if (node.getKind() == TabTreeNode.Kind.FILE) return 0;
+        if (areaOf(node) != null) return 1;
         List<TabEntry> entries = node.getEntries();
         boolean noModule = !entries.isEmpty()
                 && entries.stream().allMatch(entry -> entry.area() == null && entry.module() == null);

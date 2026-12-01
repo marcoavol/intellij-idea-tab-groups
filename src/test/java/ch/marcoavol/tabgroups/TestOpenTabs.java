@@ -111,8 +111,14 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
                     entries.stream().map(TabEntry::windowLabel).toList());
             assertNotSame(entries.get(0).window(), entries.get(1).window());
         } finally {
-            manager.unsplitAllWindow();
+            unsplitAll();
         }
+    }
+
+    /** Joins the editor windows again and lets the IDE release the editors of the closed ones before the test ends. */
+    private void unsplitAll() {
+        manager.unsplitAllWindow();
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
     }
 
     private TabEntry entry(VirtualFile file, EditorWindow window) {
@@ -138,7 +144,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             assertSame("the moved tab is selected", secondary, manager.getCurrentWindow());
             assertEquals(b, secondary.getSelectedFile());
         } finally {
-            manager.unsplitAllWindow();
+            unsplitAll();
         }
     }
 
@@ -154,7 +160,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             assertEquals(List.of(b), primary.getFileList());
             assertEquals(List.of(a), secondary.getFileList());
         } finally {
-            manager.unsplitAllWindow();
+            unsplitAll();
         }
     }
 
@@ -170,7 +176,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             assertTrue(secondary.isFileOpen(b));
             assertFalse(primary.isFileOpen(b));
         } finally {
-            manager.unsplitAllWindow();
+            unsplitAll();
         }
     }
 
@@ -186,7 +192,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             assertFalse(OpenTabs.isShown(entry(a, primary)));
             assertTrue(OpenTabs.isShown(entry(a, secondary)));
         } finally {
-            manager.unsplitAllWindow();
+            unsplitAll();
         }
     }
 

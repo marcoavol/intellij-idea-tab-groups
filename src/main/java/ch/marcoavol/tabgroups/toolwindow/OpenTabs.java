@@ -172,12 +172,14 @@ public final class OpenTabs {
     }
 
     /**
-     * Moves the tabs to the other editor window, as dragging them to its tab bar does: each is opened there, unless it
-     * already is, at the place where the IDE opens new tabs, keeps its pin and is closed in its own window. The first
-     * of them is then selected, so that the next file opened from the Project view also goes to that window.
+     * Moves the tabs to the other editor window, as dragging them to its tab bar does: each is closed in its own window
+     * and opened in the target, unless it already is, at the place where the IDE opens new tabs, and keeps its pin. The
+     * first of them is then selected, so that the next file opened from the Project view also goes to that window.
      * <p>
-     * The IDE's public API opens a file in the current editor window, so the target becomes the current one first. As
-     * it opens a file in a new window while Shift is held, call this outside the event of the drop.
+     * The IDE's public API opens a file in the current editor window, so the target becomes the current one first;
+     * but it prefers a window that already shows the file, so the tab is closed in its own window before. A file that is
+     * open in a third window goes there. As the IDE opens a file in a new window while Shift is held, call this outside
+     * the event of the drop.
      */
     public static void moveTo(@NotNull Project project, @NotNull TabDrop.MoveToWindow move) {
         if (!(move.window() instanceof EditorWindow target) || target.isDisposed()) return;
@@ -186,13 +188,14 @@ public final class OpenTabs {
         for (TabEntry entry : move.entries()) {
             if (!(entry.window() instanceof EditorWindow source) || !(entry.file() instanceof VirtualFile file)
                     || source == target || source.isDisposed() || !source.isFileOpen(file)) continue;
+            boolean pinned = source.isFilePinned(file);
+            source.closeFile(file);
             if (!target.isFileOpen(file)) {
                 target.setAsCurrentWindow(false);
                 manager.openFile(file, false, false);
                 if (!target.isFileOpen(file)) continue;
             }
-            if (source.isFilePinned(file)) target.setFilePinned(file, true);
-            source.closeFile(file);
+            if (pinned) target.setFilePinned(file, true);
             if (first == null) first = file;
         }
         if (first == null) return;

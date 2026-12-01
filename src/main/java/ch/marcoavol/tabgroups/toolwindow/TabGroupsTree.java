@@ -4,6 +4,7 @@ import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.openapi.util.registry.Registry;
 import com.intellij.ui.ColorUtil;
+import com.intellij.ui.JBColor;
 import com.intellij.ui.render.RenderingHelper;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
@@ -27,8 +28,8 @@ import static com.intellij.ui.paint.RectanglePainter.FILL;
 /**
  * The tree of the tool window. It differs from a plain tree in how it takes mouse presses, like the tab bar: a click
  * on the action icon (× or pin) only runs the icon, and right or middle clicks do not select the row. Rows get the
- * background colours of the editor tabs, inset like the selection, and with several editor windows, the tab that each
- * of them shows is marked more faintly than the selection.
+ * background colours of the editor tabs, inset like the selection. With several editor windows, the tab that each of
+ * them shows is marked more faintly than the selection, and a thin line separates the windows.
  * <p>
  * Names are not shortened. Like the Project view, the tree scrolls horizontally if a row is wider than its visible
  * part. Unlike there, each row ends at the right edge of the visible part, wherever the tree is scrolled to, so the
@@ -120,6 +121,32 @@ final class TabGroupsTree extends Tree {
     @Override
     public @Nullable Color getPathBackground(@NotNull TreePath path, int row) {
         return null;
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        paintWindowSeparators(g);
+    }
+
+    /**
+     * Draws a thin line above each editor window but the first, over the rows so that the selection does not hide it,
+     * on the border between two rows.
+     */
+    private void paintWindowSeparators(Graphics g) {
+        Rectangle visible = getVisibleRect();
+        int left = selectionStart();
+        int width = selectionEnd() - left;
+        g.setColor(JBColor.border());
+        int first = getClosestRowForLocation(visible.x, visible.y);
+        int last = getClosestRowForLocation(visible.x, visible.y + visible.height);
+        for (int row = Math.max(first, 1); row <= last; row++) {
+            TreePath path = getPathForRow(row);
+            TabTreeNode node = path != null ? TreeNodes.nodeOf(path.getLastPathComponent()) : null;
+            Rectangle bounds = getRowBounds(row);
+            if (node == null || node.getKind() != TabTreeNode.Kind.WINDOW || bounds == null) continue;
+            g.fillRect(left, bounds.y, width, JBUI.scale(1));
+        }
     }
 
     /** Paints the row backgrounds below the rows: the file colours, then the marks of the shown tabs. */

@@ -77,7 +77,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
                 renderFile(this, node.getEntry());
             } else if (node.getKind() != TabTreeNode.Kind.ROOT) {
                 setIcon(groupInfo(node).icon());
-                append(node.getLabel(), isTopGroup(node, value)
+                append(node.getLabel(), isBold(node, value)
                         ? SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES : SimpleTextAttributes.REGULAR_ATTRIBUTES);
                 append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
             }
@@ -95,12 +95,12 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
     }
 
     /**
-     * Whether the node is a group at the top, below the windows if there are any: the modules, or the packages if
-     * the tabs are not grouped by module. Windows themselves are not.
+     * Whether the group is bold: the editor windows, and the groups at the top, below the windows if there are any:
+     * the modules, or the packages if the tabs are not grouped by module.
      */
-    private static boolean isTopGroup(@NotNull TabTreeNode node, Object value) {
+    private static boolean isBold(@NotNull TabTreeNode node, Object value) {
         TabTreeNode parent = value instanceof TreeNode treeNode ? nodeOf(treeNode.getParent()) : null;
-        return node.getKind() != TabTreeNode.Kind.WINDOW && parent != null
+        return parent != null
                 && (parent.getKind() == TabTreeNode.Kind.ROOT || parent.getKind() == TabTreeNode.Kind.WINDOW);
     }
 

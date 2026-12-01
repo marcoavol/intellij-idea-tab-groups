@@ -1,7 +1,5 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
-import ch.marcoavol.tabgroups.view.TabPlacementListener;
-import ch.marcoavol.tabgroups.view.ViewSwitcher;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.util.CheckedDisposable;
 import com.intellij.openapi.util.Disposer;
@@ -15,9 +13,9 @@ import kotlin.Unit;
 import javax.swing.SwingConstants;
 
 /**
- * The tree exists only while the tool window is used: it is created on project open with the tool window active,
- * disposed with all its listeners by "Use Tab Bar" and created again by "Use Tab Groups". Light tests have no tool
- * windows from plugin.xml, so the tool window is registered here.
+ * The tool window is independent of the tab bar: it is available from the start and its tree is created the first
+ * time it is shown, whatever the tab placement. Light tests have no tool windows from plugin.xml, so the tool window
+ * is registered here.
  */
 public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
 
@@ -48,14 +46,9 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
         }
     }
 
-    /** As on project open with the tab bar hidden: the IDE creates the content, which is the tree. */
-    private TabGroupsPanel openWithTabGroups() {
-        UISettings.getInstance().setEditorTabPlacement(UISettings.TABS_NONE);
+    /** As when the IDE shows the tool window for the first time: it creates the content, which is the tree. */
+    private TabGroupsPanel open() {
         new TabGroupsToolWindowFactory().createToolWindowContent(getProject(), toolWindow);
-        return panel();
-    }
-
-    private TabGroupsPanel panel() {
         ContentManager contentManager = toolWindow.getContentManager();
         assertEquals(1, contentManager.getContentCount());
         Content content = contentManager.getContent(0);
@@ -74,51 +67,26 @@ public class TestTabGroupsToolWindowFactory extends BasePlatformTestCase {
         return disposal;
     }
 
-    public void testOpeningWithTabGroupsCreatesTheTree() {
-        TabGroupsPanel panel = openWithTabGroups();
-        assertFalse(disposalOf(panel).isDisposed());
-    }
-
-    public void testAddingTheTreeTwiceKeepsOne() {
-        TabGroupsPanel panel = openWithTabGroups();
-        TabGroupsToolWindowFactory.addPanel(getProject(), toolWindow);
-        assertSame(panel, panel());
-    }
-
-    public void testUseTabBarDisposesTheTree() {
-        CheckedDisposable panel = disposalOf(openWithTabGroups());
-        ViewSwitcher.useTabBar(getProject());
-        assertEquals(0, toolWindow.getContentManager().getContentCount());
-        assertTrue(panel.isDisposed());
-    }
-
-    public void testUseTabGroupsCreatesTheTreeAgain() {
-        TabGroupsPanel disposed = openWithTabGroups();
-        ViewSwitcher.useTabBar(getProject());
-        ViewSwitcher.useTabGroups(getProject());
-        TabGroupsPanel panel = panel();
-        assertNotSame(disposed, panel);
-        assertFalse(disposalOf(panel).isDisposed());
-    }
-
-    /**
-     * Showing the tab bar in Configure Editor Tabs disposes the tree, like "Use Tab Bar". The tool window of light
-     * tests is never available, so this checks the tree.
-     */
-    public void testShowingTheTabBarInTheSettingsDisposesTheTree() {
-        CheckedDisposable panel = disposalOf(openWithTabGroups());
+    public void testIsAvailableWhateverTheTabPlacement() {
+        TabGroupsToolWindowFactory factory = new TabGroupsToolWindowFactory();
         UISettings.getInstance().setEditorTabPlacement(SwingConstants.TOP);
-        new TabPlacementListener().uiSettingsChanged(UISettings.getInstance());
-        assertEquals(0, toolWindow.getContentManager().getContentCount());
-        assertTrue(panel.isDisposed());
-        assertEquals(SwingConstants.TOP, UISettings.getInstance().getEditorTabPlacement());
+        assertTrue(factory.shouldBeAvailable(getProject()));
+        UISettings.getInstance().setEditorTabPlacement(UISettings.TABS_NONE);
+        assertTrue(factory.shouldBeAvailable(getProject()));
     }
 
-    /** With the tab bar hidden, settings changes keep the tree. */
-    public void testOtherSettingsChangesKeepTheTree() {
-        TabGroupsPanel panel = openWithTabGroups();
-        new TabPlacementListener().uiSettingsChanged(UISettings.getInstance());
-        assertSame(panel, panel());
+    public void testShowingCreatesTheTree() {
+        assertFalse(disposalOf(open()).isDisposed());
+    }
+
+    /** Showing or hiding the tab bar leaves the tree as it is. */
+    public void testChangingTheTabPlacementKeepsTheTree() {
+        TabGroupsPanel panel = open();
+        UISettings.getInstance().setEditorTabPlacement(UISettings.TABS_NONE);
+        UISettings.getInstance().fireUISettingsChanged();
+        UISettings.getInstance().setEditorTabPlacement(SwingConstants.TOP);
+        UISettings.getInstance().fireUISettingsChanged();
+        assertEquals(1, toolWindow.getContentManager().getContentCount());
         assertFalse(disposalOf(panel).isDisposed());
     }
 }

@@ -57,9 +57,8 @@ final class ActionIconHandler {
         TabTreeNode node = nodeOf(path.getLastPathComponent());
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return null;
         TabEntry entry = node.getEntry();
-        boolean closeButton = ActionIcons.showsCloseButton();
-        if (entry != null) return entry.pinned() || closeButton ? path : null;
-        return node.isPinned() || closeButton && ActionIcons.hasClosableTabs(node) ? path : null;
+        if (entry != null) return path;
+        return node.isPinned() || ActionIcons.hasClosableTabs(node) ? path : null;
     }
 
     /** Runs the action icon of a row: unpins a pinned tab or group, closes any other tab or the closable tabs of a group. */

@@ -51,7 +51,6 @@ final class ActionIcons {
                     ? IconManager.getInstance().withIconBadge(AllIcons.Actions.PinTab, JBUI.CurrentTheme.IconBadge.INFORMATION)
                     : AllIcons.Actions.PinTab;
         }
-        if (!showsCloseButton()) return EmptyIcon.ICON_16;
         if (hovered) return closeIcon(overAction);
         if (modified) return modifiedIcon();
         return EmptyIcon.ICON_16;
@@ -60,17 +59,8 @@ final class ActionIcons {
     /** @param closable whether the group has closable tabs (see {@link #hasClosableTabs}) */
     static Icon forGroup(@NotNull TabTreeNode group, boolean closable, boolean hovered, boolean overAction) {
         if (group.isPinned()) return AllIcons.Actions.PinTab;
-        if (hovered && showsCloseButton() && closable) return closeIcon(overAction);
+        if (hovered && closable) return closeIcon(overAction);
         return EmptyIcon.ICON_16;
-    }
-
-    /**
-     * <i>Close button position</i> in the Editor Tabs settings is not <i>None</i>. As in the tab bar (see the platform's
-     * {@code EditorTabLabel.isShowTabActions}), with <i>None</i> only pinned tabs and groups keep their action icon,
-     * the pin; the others show neither the × nor the modified dot. <i>Left</i> is treated like <i>Right</i>.
-     */
-    static boolean showsCloseButton() {
-        return UISettings.getInstance().getShowCloseButton();
     }
 
     /** Whether closing the group would close anything, i.e. it has an unpinned tab outside pinned subgroups. */

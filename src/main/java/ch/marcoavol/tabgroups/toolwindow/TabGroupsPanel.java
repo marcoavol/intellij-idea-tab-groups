@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
+import ch.marcoavol.tabgroups.settings.EditorTabOption;
 import ch.marcoavol.tabgroups.settings.GroupingRule;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
 import ch.marcoavol.tabgroups.tree.PinCleanup;
@@ -51,8 +52,6 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     static final int REFRESH_DELAY_MS = 100;
     /** Editing turns a preview tab into a regular one; give the IDE time to do that before refreshing. */
     static final int REFRESH_AFTER_EDIT_DELAY_MS = 300;
-    /** <i>Keep pinned tabs on the left</i> in Settings → Advanced Settings → Editor Tabs. */
-    static final String KEEP_PINNED_TABS_FIRST = "editor.keep.pinned.tabs.on.left";
 
     private final Project project;
     private final DefaultTreeModel model = new DefaultTreeModel(new DefaultMutableTreeNode());
@@ -123,7 +122,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     /** The order of the tabs within their group, after <i>Sort tabs alphabetically</i> and <i>Keep pinned tabs on the left</i>. */
     private static TabOrder tabOrder() {
         return new TabOrder(UISettings.getInstance().getSortTabsAlphabetically(),
-                AdvancedSettings.getBoolean(KEEP_PINNED_TABS_FIRST));
+                AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST));
     }
 
     /** Rebuilds the tree from the open tabs. Skipped while the tool window is hidden, and done once it is shown. */

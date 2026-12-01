@@ -1,0 +1,132 @@
+package ch.marcoavol.tabgroups.settings;
+
+import ch.marcoavol.tabgroups.TabGroupsBundle;
+import com.intellij.ide.ui.UISettings;
+import com.intellij.openapi.options.advanced.AdvancedSettings;
+import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.ui.components.JBCheckBox;
+import com.intellij.util.ui.UIUtil;
+
+import javax.swing.JComponent;
+import java.util.List;
+import java.util.stream.Stream;
+
+/** The settings page shows and changes the IDE's own editor tab settings, not copies of them. */
+public class TestTabGroupsConfigurable extends BasePlatformTestCase {
+
+    private final TabGroupsConfigurable configurable = new TabGroupsConfigurable();
+    private List<Boolean> originalValues;
+    private boolean originalAlwaysKeepSorted;
+    private JComponent component;
+
+    private static List<EditorTabOption> allOptions() {
+        return Stream.of(EditorTabOption.APPEARANCE, EditorTabOption.ORDER, EditorTabOption.OPENING_POLICY)
+                .flatMap(List::stream).toList();
+    }
+
+    @Override
+    protected void setUp() throws Exception {
+        super.setUp();
+        originalValues = allOptions().stream().map(EditorTabOption::get).toList();
+        originalAlwaysKeepSorted = UISettings.getInstance().getAlwaysKeepTabsAlphabeticallySorted();
+        component = configurable.createComponent();
+        configurable.reset();
+    }
+
+    @Override
+    protected void tearDown() throws Exception {
+        try {
+            configurable.disposeUIResources();
+            List<EditorTabOption> options = allOptions();
+            for (int i = 0; i < options.size(); i++) options.get(i).set(originalValues.get(i));
+            UISettings.getInstance().setAlwaysKeepTabsAlphabeticallySorted(originalAlwaysKeepSorted);
+        } catch (Throwable e) {
+            addSuppressedException(e);
+        } finally {
+            super.tearDown();
+        }
+    }
+
+    private JBCheckBox checkBox(String textKey) {
+        String text = TabGroupsBundle.message(textKey);
+        return UIUtil.findComponentsOfType(component, JBCheckBox.class).stream()
+                .filter(checkBox -> text.equals(checkBox.getText()))
+                .findFirst().orElseThrow();
+    }
+
+    public void testShowsEveryOption() {
+        assertEquals(allOptions().size(), UIUtil.findComponentsOfType(component, JBCheckBox.class).size());
+        for (EditorTabOption option : allOptions()) {
+            assertEquals(option.textKey(), option.get(), checkBox(option.textKey()).isSelected());
+        }
+        assertFalse(configurable.isModified());
+    }
+
+    public void testApplyWritesTheIdeSettings() {
+        UISettings settings = UISettings.getInstance();
+        boolean icon = settings.getShowFileIconInTabs();
+        checkBox("settings.showFileIcon").setSelected(!icon);
+        assertTrue(configurable.isModified());
+
+        configurable.apply();
+        assertEquals(!icon, settings.getShowFileIconInTabs());
+        assertFalse(configurable.isModified());
+    }
+
+    /** "Show file extension" is the inverse of the IDE's "hide known extension". */
+    public void testShowFileExtensionIsTheInverseOfHidingIt() {
+        UISettings settings = UISettings.getInstance();
+        settings.setHideKnownExtensionInTabs(true);
+        configurable.reset();
+        assertFalse(checkBox("settings.showFileExtension").isSelected());
+
+        checkBox("settings.showFileExtension").setSelected(true);
+        configurable.apply();
+        assertFalse(settings.getHideKnownExtensionInTabs());
+    }
+
+    public void testKeepPinnedTabsFirstIsTheAdvancedSetting() {
+        boolean keepFirst = AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST);
+        checkBox("settings.keepPinnedTabsFirst").setSelected(!keepFirst);
+        configurable.apply();
+        assertEquals(!keepFirst, AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST));
+    }
+
+    /** Like the Editor Tabs settings: "Always keep sorted" needs sorting, so it is turned off with it. */
+    public void testTurningSortingOffAlsoTurnsOffAlwaysKeepSorted() {
+        UISettings settings = UISettings.getInstance();
+        settings.setSortTabsAlphabetically(true);
+        settings.setAlwaysKeepTabsAlphabeticallySorted(true);
+        configurable.reset();
+
+        checkBox("settings.sortTabsAlphabetically").setSelected(false);
+        configurable.apply();
+        assertFalse(settings.getSortTabsAlphabetically());
+        assertFalse(settings.getAlwaysKeepTabsAlphabeticallySorted());
+    }
+
+    /** A change made elsewhere, e.g. in the Editor Tabs settings, shows up when the page is reset. */
+    public void testResetShowsChangesMadeElsewhere() {
+        UISettings settings = UISettings.getInstance();
+        boolean preview = settings.getOpenInPreviewTabIfPossible();
+        settings.setOpenInPreviewTabIfPossible(!preview);
+        assertFalse("changed elsewhere, not on the page", configurable.isModified());
+
+        configurable.reset();
+        assertEquals(!preview, checkBox("settings.enablePreviewTab").isSelected());
+        assertFalse(configurable.isModified());
+    }
+
+    /** Apply writes only what was changed on the page, so a change made elsewhere meanwhile is kept. */
+    public void testApplyKeepsChangesMadeElsewhere() {
+        UISettings settings = UISettings.getInstance();
+        boolean tooltips = settings.getShowTabsTooltips();
+        boolean icon = settings.getShowFileIconInTabs();
+        settings.setShowTabsTooltips(!tooltips); // elsewhere, after the page was reset
+        checkBox("settings.showFileIcon").setSelected(!icon);
+
+        configurable.apply();
+        assertEquals(!tooltips, settings.getShowTabsTooltips());
+        assertEquals(!icon, settings.getShowFileIconInTabs());
+    }
+}

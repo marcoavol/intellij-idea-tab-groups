@@ -8,13 +8,14 @@
         <b>package/directory</b>, similar to the <i>Group By</i> options of the TODO and Commit/Changes tool windows.
         Language-agnostic: works for any file type the IDE can open.</p>
         <ul>
-            <li>Switch with <i>Use Tab Groups</i> in the editor tabs' ⋮ menu and back with <i>Use Tab Bar</i> in
-            the tool window's ⋮ menu.</li>
+            <li>Available in the sidebar right after the installation, next to the tab bar or instead of it
+            (<i>Tab placement: None</i>).</li>
             <li>Nested packages and directories, or a flat level with <i>Flatten View</i>. Library and scratch files
             are grouped like in the Project view, split editors get a node each.</li>
             <li>Close and pin like in the tab bar: close or pin whole groups, close groups above or below,
             and the tab bar's own context menu for tabs.</li>
-            <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting.</li>
+            <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting. The
+            Editor Tabs settings it uses are also in <i>Settings › Editor › General › Editor Tabs (Tab Groups)</i>.</li>
         </ul>
         <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
         <p>Source code, releases and issues:
@@ -32,26 +33,12 @@
         <projectService serviceImplementation="ch.marcoavol.tabgroups.settings.TabGroupingSettings"/>
         <toolWindow id="TabGroups" anchor="right" icon="/icons/tabGroups.svg" doNotActivateOnStart="true"
                     factoryClass="ch.marcoavol.tabgroups.toolwindow.TabGroupsToolWindowFactory"/>
+        <!-- Below Editor › General › Editor Tabs: the pages there are sorted by name (see settings.displayName). -->
+        <applicationConfigurable parentId="preferences.editor" id="ch.marcoavol.tabgroups.settings" key="settings.displayName"
+                                 instance="ch.marcoavol.tabgroups.settings.TabGroupsConfigurable"/>
     </extensions>
 
-    <applicationListeners>
-        <listener class="ch.marcoavol.tabgroups.view.TabPlacementListener"
-                  topic="com.intellij.ide.ui.UISettingsListener"/>
-    </applicationListeners>
-
-    <projectListeners>
-        <listener class="ch.marcoavol.tabgroups.view.SidebarRemovalListener"
-                  topic="com.intellij.openapi.wm.ex.ToolWindowManagerListener"/>
-    </projectListeners>
-
     <actions>
-        <!-- Shown at the bottom of the editor tabs' "⋮" menu (EditorTabsEntryPoint), in a section of its own. -->
-        <group id="TabGroups.EditorTabsMenu">
-            <separator/>
-            <action id="TabGroups.UseTabGroups" class="ch.marcoavol.tabgroups.actions.UseTabGroupsAction"/>
-            <add-to-group group-id="EditorTabsEntryPoint" anchor="last"/>
-        </group>
-
         <!-- Title action of the Tab Groups tool window. -->
         <group id="TabGroups.GroupBy" popup="true" icon="AllIcons.Actions.GroupBy">
             <action id="TabGroups.GroupByModule"
@@ -82,12 +69,9 @@
         <action id="TabGroups.CloseBelow" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Below"/>
 
         <!-- "⋮" menu of the Tab Groups tool window. The platform always puts these entries above its own (Speed Search,
-             View Mode, ..., Remove from Sidebar). "Configure Editor Tabs..." is the platform's own action from the
-             editor tabs' ⋮ menu. -->
+             View Mode, ..., Remove from Sidebar). -->
         <group id="TabGroups.ToolWindowMenu">
-            <reference ref="ConfigureEditorTabs"/>
-            <separator/>
-            <action id="TabGroups.UseTabBar" class="ch.marcoavol.tabgroups.actions.UseTabBarAction"/>
+            <action id="TabGroups.OpenSettings" class="ch.marcoavol.tabgroups.actions.OpenSettingsAction"/>
             <separator/>
             <action id="TabGroups.KeepOpen" class="ch.marcoavol.tabgroups.actions.KeepOpenAction"/>
         </group>

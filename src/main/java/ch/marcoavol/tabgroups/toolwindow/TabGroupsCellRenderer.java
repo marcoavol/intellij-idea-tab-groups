@@ -21,6 +21,7 @@ import javax.swing.Icon;
 import javax.swing.JLabel;
 import javax.swing.JTree;
 import javax.swing.tree.TreeCellRenderer;
+import javax.swing.tree.TreeNode;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -30,10 +31,11 @@ import java.util.Map;
 import static ch.marcoavol.tabgroups.toolwindow.TreeNodes.nodeOf;
 
 /**
- * Renders group nodes with their file count, module names in bold to tell them apart from packages, and tabs with icon, VCS status color and italics for the preview tab
- * (see {@link TabTextStyle}). Rows get an action icon on the right, like in the tab bar (see {@link ActionIcons}).
- * The space for it is always reserved so the row width does not change on hover. The Editor Tabs settings
- * <i>Show file icon</i>, <i>Show full path on mouse hover</i> and <i>Close button position</i> apply as in the tab bar.
+ * Renders group nodes with their file count, the top groups (modules, or packages if not grouped by module) in bold,
+ * and tabs with icon, VCS status color and italics for the preview tab (see {@link TabTextStyle}). Rows get an action
+ * icon on the right, like in the tab bar (see {@link ActionIcons}). The space for it is always reserved so the row
+ * width does not change on hover. The Editor Tabs settings <i>Show file icon</i> and <i>Show full path on mouse
+ * hover</i> apply as in the tab bar.
  * <p>
  * Names are never shortened. The tree ends each row at the right edge of its visible part (see
  * {@link TabGroupsTree}), so the action icon stays there and long names are cut off under it; the tree scrolls
@@ -75,7 +77,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
                 renderFile(this, node.getEntry());
             } else if (node.getKind() != TabTreeNode.Kind.ROOT) {
                 setIcon(groupInfo(node).icon());
-                append(node.getLabel(), node.getKind() == TabTreeNode.Kind.MODULE
+                append(node.getLabel(), isTopGroup(node, value)
                         ? SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES : SimpleTextAttributes.REGULAR_ATTRIBUTES);
                 append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
             }
@@ -90,6 +92,16 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         this.textColors = textColors;
         action.setBorder(JBUI.Borders.empty(0, ActionIcons.LEFT_GAP, 0, ActionIcons.RIGHT_GAP));
         panel.add(action, BorderLayout.EAST);
+    }
+
+    /**
+     * Whether the node is a group at the top, below the windows if there are any: the modules, or the packages if
+     * the tabs are not grouped by module. Windows themselves are not.
+     */
+    private static boolean isTopGroup(@NotNull TabTreeNode node, Object value) {
+        TabTreeNode parent = value instanceof TreeNode treeNode ? nodeOf(treeNode.getParent()) : null;
+        return node.getKind() != TabTreeNode.Kind.WINDOW && parent != null
+                && (parent.getKind() == TabTreeNode.Kind.ROOT || parent.getKind() == TabTreeNode.Kind.WINDOW);
     }
 
     /** Forgets what was computed for the nodes of the previous tree. */

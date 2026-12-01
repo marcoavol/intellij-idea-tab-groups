@@ -3,6 +3,7 @@ package ch.marcoavol.tabgroups.toolwindow;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
+import com.intellij.openapi.ui.popup.PopupCornerType;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.ui.ScreenUtil;
 import com.intellij.ui.awt.RelativePoint;
@@ -133,6 +134,8 @@ final class TabNamePopup implements Disposable {
                 .setMovable(false)
                 .setShowBorder(false)
                 .setShowShadow(false)
+                // The system rounds the corners of the popup; like a tooltip, they match the tree's selection.
+                .addUserData(PopupCornerType.RoundedTooltip)
                 .setCancelKeyEnabled(false)
                 .setCancelOnClickOutside(true)
                 .setCancelOnWindowDeactivation(true)

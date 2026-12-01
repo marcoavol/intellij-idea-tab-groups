@@ -49,7 +49,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   groups first, then the project's groups, then the areas above, *&lt;no module&gt;* last. Tabs within a group follow
   the Editor Tabs settings: by name with *Sort tabs alphabetically* on, otherwise in the tab bar's order; pinned tabs
   first with *Keep pinned tabs on the left* on.
-- With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
+- With several editor windows, the tree has one top-level node per editor window (see *Multiple windows*).
 - Each group shows the number of its tabs. Collapsed groups stay collapsed while the tree updates.
 
 ### Tabs
@@ -63,6 +63,11 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 - The tooltip shows the file's full path. Hovering a tab whose name is cut off shows its whole row, like the Project
   view: the **×** stays where it is and the row grows to the left, past the edge of the tool window if needed.
   Typing in the tree starts a speed search over tab and group names.
+- Dragging a tab onto another tab of the same group moves it there, like in the tab bar, which takes over the new
+  order; a line shows where it lands. Tabs stay within their group (see *Multiple windows* for other editor
+  windows) and, with *Keep pinned tabs on the left* on, pinned and unpinned tabs stay apart. With *Sort tabs
+  alphabetically* on, the first drag turns it off, as a drag in the tab bar does: every editor window keeps the order
+  it shows, and a notification offers to turn sorting back on. Drags in the tab bar show in the tree right away.
 
 ### Groups
 - Groups have an **×** on hover too; it, *Delete*, the *Close* shortcut and **Close Group** in their context menu
@@ -72,6 +77,29 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
 - A group gets a background colour if all its tabs share it (see *File Colors* below).
 - A group name that does not fit stays cut off; hovering it shows no popup, so the expand arrow stays free.
+
+### Multiple windows
+- As soon as more than one editor window has tabs, each gets a top-level node: the splits of the main window are
+  *Editor 1*, *Editor 2*, …, a detached window (*Open in New Window*) is *Window 2*, *Window 3*, … with its own icon,
+  and the splits of a detached window are *Window 2 · Editor 1*, … The windows come in the order in which they were
+  opened, like for *Next Splitter*. A window without tabs gets no node.
+- Editor window nodes are bold, like the modules below them, and a thin line separates the windows.
+- The tab that each editor window shows is marked more faintly than the selection, as each tab bar marks its own;
+  the selection is the tab of the current editor window, where the IDE opens the next file. A file that is already
+  open in another editor window opens there instead, unless *Prefer existing tab in inactive split pane* is off on
+  the settings page; then it opens in the current one again, e.g. to keep a second copy as a reference.
+- Double click or Enter on a tab of a detached window also brings that window to the front; a single click does not,
+  so the tree stays visible.
+- Dragging a tab or a module or package group onto any row of another editor window moves its tabs there, like
+  dragging a tab to another tab bar; a frame marks that window's rows. Each tab opens where the IDE opens new tabs,
+  keeps its pin and closes in its own window; the first one is then selected. A detached window does not take drops
+  (drag the tab in the tab bar instead), but tabs can be dragged out of it. A window without tabs has no node to
+  drop on.
+- A file opened from the Project view goes to the editor window of the tab last selected in the tree, as the IDE
+  opens it in the current editor window.
+- A window node keeps its collapsed state when an earlier window closes and the labels move up.
+- The tool window stays in the main window: detached windows have no tool windows of their own. Close and group
+  actions act within the editor window of the clicked row, also in a detached window.
 
 ### Context menus
 
@@ -87,13 +115,14 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 - Right and middle clicks act on the clicked row, across its full width, and leave the selection unchanged.
 
 ## Settings
-Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs* (or **Tab Groups Settings…**
-in the tool window's ⋮ menu), brings together the Editor Tabs settings the tool window follows: *Show file icon*,
-*Show file extension*, *Show directory for non-unique file names*, *Mark modified*, *Show full path on mouse hover*,
-*Sort tabs alphabetically*, *Keep pinned tabs first* and *Enable preview tab*. These are not copies: the page shows
-and changes the IDE's own settings, so a change there also applies to the tab bar, and the other way round. They
-apply to the whole IDE. Unlike the Editor Tabs settings, which grey most of them out while *Tab placement* is
-*None*, the page always lets you change them.
+Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs* (or **Tab Groups Settings…** in
+the tool window's ⋮ menu), brings together the Editor Tabs settings the tool window follows: *Show file icon*, *Show
+file extension*, *Show directory for non-unique file names*, *Mark modified*, *Show full path on mouse hover*, *Sort
+tabs alphabetically*, *Keep pinned tabs first*, *Enable preview tab* and *Prefer existing tab in inactive split pane*
+(Advanced Settings: *When navigating to a file, prefer selecting existing tab in inactive split pane*). These are not
+copies: the page shows and changes the IDE's own settings, so a change there also applies to the tab bar, and the
+other way round. They apply to the whole IDE. Unlike the Editor Tabs settings, which grey most of them out while *Tab
+placement* is *None*, the page always lets you change them.
 
 ## IDE settings the tool window follows
 The tool window uses the same settings and sources as the editor tab bar wherever it can. Changes to these
@@ -106,7 +135,7 @@ settings take effect immediately.
 | *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Adds the directory to the names of open tabs with the same file name, as in the tab bar. |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
 | *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
-| *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. |
+| *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. Dragging a tab in the tree turns it off, like in the tab bar. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
 | *Keep pinned tabs on the left* | Settings → Advanced Settings → Editor Tabs | Whether pinned tabs come first in their group. |
 | *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme, with the same space to the edges as the selection. |

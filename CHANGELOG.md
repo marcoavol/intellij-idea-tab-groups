@@ -9,7 +9,19 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Settings › Editor › General › Editor Tabs (Tab Groups), right below Editor Tabs, also opened with *Tab Groups
   Settings…* in the tool window's ⋮ menu: the Editor Tabs settings the tool window follows in one place, IDE-wide.
-  They are the IDE's own settings, not copies, and can be changed there even while *Tab placement* is *None*.
+  Among them *Prefer existing tab in inactive split pane* (Advanced Settings), which decides whether a file opens
+  again in the current editor window or in the one that already shows it. They are the IDE's own settings, not
+  copies, and can be changed there even while *Tab placement* is *None*.
+- Detached editor windows (*Open in New Window*) get their own nodes, *Window 2*, *Window 3*, …, with their own icon,
+  and their splits *Window 2 · Editor 1*, … Double click or Enter on one of their tabs brings the window to the
+  front.
+- With several editor windows, the tab that each of them shows is marked more faintly than the selection, as the
+  tab bars mark it. The editor window nodes are bold, and a thin line separates the windows.
+- Tabs can be sorted by drag and drop in the tool window, like in the tab bar, within their group, also in the flat
+  list with all *Group By* options off. With *Sort tabs alphabetically* on, the first drag turns it off and keeps the
+  order shown, with a notification to turn it back on.
+- Tabs and whole module or package groups can be dragged onto any row of another editor window to move them there,
+  pins included. Detached windows do not take drops yet, but tabs can be dragged out of them.
 
 ### Changed
 
@@ -20,11 +32,17 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The **×** is shown regardless of the Editor Tabs setting *Close button position*, always at the right end of the
   row.
 - If the tabs are not grouped by module, the top packages are bold, as the modules are otherwise.
+- Editor windows get a node only if more than one of them has tabs: an empty split no longer adds a level.
+- Tabs of *External Libraries* and *Scratches and Consoles* are no longer placed after the other tabs of their group;
+  only their groups come after the project's groups. A list without groups is sorted by name only, like the tab bar.
 
 ### Fixed
 
 - The popup with the whole row of a tab that is cut off has the same rounded corners as the selection, no longer
   rounder ones.
+- An editor window node keeps its own collapsed state when an earlier window closes, instead of taking over the
+  state of the closed one.
+- Dragging a tab in the tab bar shows the new order in the tool window right away.
 
 ## [1.0.10]
 

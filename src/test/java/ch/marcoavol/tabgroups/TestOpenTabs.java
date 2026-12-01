@@ -2,6 +2,7 @@ package ch.marcoavol.tabgroups;
 
 import ch.marcoavol.tabgroups.toolwindow.OpenTabs;
 import ch.marcoavol.tabgroups.tree.Area;
+import ch.marcoavol.tabgroups.tree.TabDrop;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.ide.scratch.ScratchRootType;
@@ -110,7 +111,88 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
                     entries.stream().map(TabEntry::windowLabel).toList());
             assertNotSame(entries.get(0).window(), entries.get(1).window());
         } finally {
-            manager.unsplitAllWindow();
+            unsplitAll();
+        }
+    }
+
+    /** Joins the editor windows again and lets the IDE release the editors of the closed ones before the test ends. */
+    private void unsplitAll() {
+        manager.unsplitAllWindow();
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+    }
+
+    private TabEntry entry(VirtualFile file, EditorWindow window) {
+        return OpenTabs.collect(getProject()).stream()
+                .filter(entry -> entry.file().equals(file) && entry.window() == window).findFirst()
+                .orElseThrow(() -> new AssertionError("no tab for " + file + " in " + window));
+    }
+
+    public void testMovedTabIsOpenedInTheOtherEditorWindowAndKeepsItsPin() {
+        VirtualFile a = open("a.txt");
+        VirtualFile b = open("b.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
+            assertNotNull(secondary);
+            primary.setFilePinned(b, true);
+
+            OpenTabs.moveTo(getProject(), new TabDrop.MoveToWindow(List.of(entry(b, primary)), secondary));
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+            assertEquals(List.of(a), primary.getFileList());
+            assertTrue(secondary.isFileOpen(b));
+            assertTrue(secondary.isFilePinned(b));
+            assertSame("the moved tab is selected", secondary, manager.getCurrentWindow());
+            assertEquals(b, secondary.getSelectedFile());
+        } finally {
+            unsplitAll();
+        }
+    }
+
+    public void testTabOpenInBothWindowsIsOnlyClosedInItsOwn() {
+        VirtualFile a = open("a.txt");
+        VirtualFile b = open("b.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
+            assertNotNull(secondary);
+            OpenTabs.moveTo(getProject(), new TabDrop.MoveToWindow(List.of(entry(a, primary)), secondary));
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+            assertEquals(List.of(b), primary.getFileList());
+            assertEquals(List.of(a), secondary.getFileList());
+        } finally {
+            unsplitAll();
+        }
+    }
+
+    public void testFileIsOpenedInTheEditorWindowOfTheSelectedTab() {
+        VirtualFile a = open("a.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
+            assertNotNull(secondary);
+            OpenTabs.select(entry(a, primary), false);
+            OpenTabs.select(entry(a, secondary), false);
+            VirtualFile b = open("b.txt");
+            assertTrue(secondary.isFileOpen(b));
+            assertFalse(primary.isFileOpen(b));
+        } finally {
+            unsplitAll();
+        }
+    }
+
+    public void testEachEditorWindowShowsItsOwnTab() {
+        VirtualFile a = open("a.txt");
+        VirtualFile b = open("b.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
+            assertNotNull(secondary);
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+            assertTrue(OpenTabs.isShown(entry(b, primary)));
+            assertFalse(OpenTabs.isShown(entry(a, primary)));
+            assertTrue(OpenTabs.isShown(entry(a, secondary)));
+        } finally {
+            unsplitAll();
         }
     }
 

@@ -92,6 +92,17 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         assertEquals(!keepFirst, AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST));
     }
 
+    public void testPreferTabInInactiveSplitIsTheAdvancedSetting() {
+        boolean prefer = AdvancedSettings.getBoolean(EditorTabOption.OPEN_IN_INACTIVE_SPLIT);
+        try {
+            checkBox("settings.preferTabInInactiveSplit").setSelected(!prefer);
+            configurable.apply();
+            assertEquals(!prefer, AdvancedSettings.getBoolean(EditorTabOption.OPEN_IN_INACTIVE_SPLIT));
+        } finally {
+            AdvancedSettings.setBoolean(EditorTabOption.OPEN_IN_INACTIVE_SPLIT, prefer);
+        }
+    }
+
     /** Like the Editor Tabs settings: "Always keep sorted" needs sorting, so it is turned off with it. */
     public void testTurningSortingOffAlsoTurnsOffAlwaysKeepSorted() {
         UISettings settings = UISettings.getInstance();

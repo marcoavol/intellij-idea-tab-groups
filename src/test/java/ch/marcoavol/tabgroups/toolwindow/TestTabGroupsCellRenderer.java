@@ -28,8 +28,8 @@ import java.util.Set;
 
 /**
  * Names are not shortened: the tree scrolls horizontally, the × stays at the right edge of its visible part, and the
- * whole row of a tab is shown on hover if its name is cut off there. The top groups are bold: the modules, or the top
- * packages if not grouped by module.
+ * whole row of a tab is shown on hover if its name is cut off there. The editor windows and the top groups are bold:
+ * the modules, or the top packages if not grouped by module.
  */
 public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
 
@@ -49,13 +49,16 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
     }
 
     private void createTree(Set<GroupingRule> rules) {
-        List<TabEntry> tabs = List.of(
+        createTree(rules, List.of(
                 new TabEntry("1", null, null, "Main.java", LONG_NAME, "com.example", false, false),
                 new TabEntry("2", null, null, "Util.java", SHORT_NAME, "com.example", false, false),
                 new TabEntry(new LightVirtualFile(LONG_FILE_NAME, ""), null, null, LONG_FILE_NAME, SHORT_NAME, "com.example", false, false),
                 new TabEntry("4", null, null, "Settings.java", SHORT_NAME, LONG_PACKAGE, false, false),
                 new TabEntry(new LightVirtualFile("Short.java", ""), null, null, "Short.java", SHORT_NAME, "com.example",
-                        false, false));
+                        false, false)));
+    }
+
+    private void createTree(Set<GroupingRule> rules, List<TabEntry> tabs) {
         TabTreeNode root = TabTreeBuilder.build(tabs, rules);
         ActionIconHandler actionIcons = new ActionIconHandler(getProject(), new TabCommands(() -> {}));
         FileColors fileColors = new FileColors(getProject(), getTestRootDisposable(), () -> {});
@@ -201,6 +204,15 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
     }
 
     public void testModuleNameIsBold() {
+        assertTrue((labelStyle(SHORT_NAME) & SimpleTextAttributes.STYLE_BOLD) != 0);
+    }
+
+    public void testEditorWindowAndModuleNamesAreBold() {
+        createTree(EnumSet.of(GroupingRule.MODULE), List.of(
+                new TabEntry("1", "w1", "Editor 1", "Main.java", SHORT_NAME, "com.example", false, false),
+                new TabEntry("2", "w2", "Editor 2", "Util.java", SHORT_NAME, "com.example", false, false)));
+        assertTrue((labelStyle("Editor 1") & SimpleTextAttributes.STYLE_BOLD) != 0);
+        assertTrue((labelStyle("Editor 2") & SimpleTextAttributes.STYLE_BOLD) != 0);
         assertTrue((labelStyle(SHORT_NAME) & SimpleTextAttributes.STYLE_BOLD) != 0);
     }
 

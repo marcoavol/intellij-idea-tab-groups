@@ -22,6 +22,12 @@ public record EditorTabOption(@NotNull @PropertyKey(resourceBundle = "messages.T
     /** <i>Keep pinned tabs on the left</i> in Settings › Advanced Settings › Editor Tabs. */
     public static final String KEEP_PINNED_TABS_FIRST = "editor.keep.pinned.tabs.on.left";
 
+    /**
+     * <i>When navigating to a file, prefer selecting existing tab in inactive split pane</i> in Settings › Advanced
+     * Settings › Editor Tabs: whether a file opens in the editor window that already shows it rather than the current one.
+     */
+    static final String OPEN_IN_INACTIVE_SPLIT = "editor.open.inactive.splitter";
+
     static final List<EditorTabOption> APPEARANCE = List.of(
             new EditorTabOption("settings.showFileIcon",
                     () -> ui().getShowFileIconInTabs(), value -> ui().setShowFileIconInTabs(value)),
@@ -44,7 +50,10 @@ public record EditorTabOption(@NotNull @PropertyKey(resourceBundle = "messages.T
 
     static final List<EditorTabOption> OPENING_POLICY = List.of(
             new EditorTabOption("settings.enablePreviewTab",
-                    () -> ui().getOpenInPreviewTabIfPossible(), value -> ui().setOpenInPreviewTabIfPossible(value)));
+                    () -> ui().getOpenInPreviewTabIfPossible(), value -> ui().setOpenInPreviewTabIfPossible(value)),
+            new EditorTabOption("settings.preferTabInInactiveSplit",
+                    () -> AdvancedSettings.getBoolean(OPEN_IN_INACTIVE_SPLIT),
+                    value -> AdvancedSettings.setBoolean(OPEN_IN_INACTIVE_SPLIT, value)));
 
     boolean get() {
         return getter.getAsBoolean();

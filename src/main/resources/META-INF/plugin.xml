@@ -15,7 +15,7 @@
             <li>Close and pin like in the tab bar: close or pin whole groups, close groups above or below,
             and the tab bar's own context menu for tabs.</li>
             <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting. The
-            Editor Tabs settings it uses are also in <i>Settings › Tools › Tab Groups</i>.</li>
+            Editor Tabs settings it uses are also in <i>Settings › Editor › General › Editor Tabs (Tab Groups)</i>.</li>
         </ul>
         <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
         <p>Source code, releases and issues:
@@ -33,7 +33,8 @@
         <projectService serviceImplementation="ch.marcoavol.tabgroups.settings.TabGroupingSettings"/>
         <toolWindow id="TabGroups" anchor="right" icon="/icons/tabGroups.svg" doNotActivateOnStart="true"
                     factoryClass="ch.marcoavol.tabgroups.toolwindow.TabGroupsToolWindowFactory"/>
-        <applicationConfigurable parentId="tools" id="ch.marcoavol.tabgroups.settings" key="settings.displayName"
+        <!-- Below Editor › General › Editor Tabs: the pages there are sorted by name (see settings.displayName). -->
+        <applicationConfigurable parentId="preferences.editor" id="ch.marcoavol.tabgroups.settings" key="settings.displayName"
                                  instance="ch.marcoavol.tabgroups.settings.TabGroupsConfigurable"/>
     </extensions>
 

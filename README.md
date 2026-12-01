@@ -87,8 +87,8 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 - Right and middle clicks act on the clicked row, across its full width, and leave the selection unchanged.
 
 ## Settings
-Settings → Tools → **Tab Groups** (or **Tab Groups Settings…** in the tool window's ⋮ menu) brings together the
-Editor Tabs settings the tool window follows: *Show file icon*, *Show file extension*, *Show directory for non-unique
+Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs* (or **Tab Groups Settings…**
+in the tool window's ⋮ menu), brings together the Editor Tabs settings the tool window follows: *Show file icon*, *Show file extension*, *Show directory for non-unique
 file names*, *Mark modified*, *Show full path on mouse hover*, *Sort tabs alphabetically*, *Keep pinned tabs first*
 and *Enable preview tab*. These are not copies: the page shows and changes the IDE's own settings, so a change
 there also applies to the tab bar, and the other way round. They apply to the whole IDE. Unlike the Editor Tabs

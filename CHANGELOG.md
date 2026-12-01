@@ -7,8 +7,8 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- Settings › Tools › Tab Groups, also opened with *Tab Groups Settings…* in the tool window's ⋮ menu: the Editor Tabs
-  settings the tool window follows in one place, IDE-wide. They are the IDE's own settings, not copies, and can be
+- Settings › Editor › General › Editor Tabs (Tab Groups), right below Editor Tabs, also opened with *Tab Groups
+  Settings…* in the tool window's ⋮ menu: the Editor Tabs settings the tool window follows in one place, IDE-wide. They are the IDE's own settings, not copies, and can be
   changed there even while *Tab placement* is *None*.
 
 ### Changed

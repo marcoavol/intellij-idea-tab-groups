@@ -18,8 +18,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Settings › Tools › Tab Groups: the IDE's editor tab settings that the tool window follows, in one place
- * (see {@link EditorTabOption}). IDE-wide like those settings, and always editable, unlike the Editor Tabs settings,
+ * Settings › Editor › General › Editor Tabs (Tab Groups): the IDE's editor tab settings that the tool window follows,
+ * in one place (see {@link EditorTabOption}). The IDE sorts the pages there by name (after Auto Import, which is
+ * weighted first), so the name puts it right below Editor Tabs. IDE-wide like those settings, and always editable, unlike the Editor Tabs settings,
  * which grey most of them out while the tab bar is hidden (<i>Tab placement: None</i>).
  */
 public final class TabGroupsConfigurable implements SearchableConfigurable {

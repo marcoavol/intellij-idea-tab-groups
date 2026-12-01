@@ -7,7 +7,8 @@ import com.intellij.openapi.options.ShowSettingsUtil;
 import com.intellij.openapi.project.DumbAware;
 import org.jetbrains.annotations.NotNull;
 
-/** "Tab Groups Settings…" in the tool window's ⋮ menu: opens Settings › Tools › Tab Groups. */
+/** "Tab Groups Settings…" in the tool window's ⋮ menu: opens Settings › Editor › General ›
+ * Editor Tabs (Tab Groups). */
 public final class OpenSettingsAction extends AnAction implements DumbAware {
 
     @Override

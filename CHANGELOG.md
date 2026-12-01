@@ -20,6 +20,11 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The **×** is shown regardless of the Editor Tabs setting *Close button position*, always at the right end of the
   row.
 
+### Fixed
+
+- The popup with the whole row of a tab that is cut off has the same rounded corners as the selection, no longer
+  rounder ones.
+
 ## [1.0.10]
 
 ### Fixed

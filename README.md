@@ -83,6 +83,8 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   *Editor 1*, *Editor 2*, …, a detached window (*Open in New Window*) is *Window 2*, *Window 3*, … with its own icon,
   and the splits of a detached window are *Window 2 · Editor 1*, … The windows come in the order in which they were
   opened, like for *Next Splitter*. A window without tabs gets no node.
+- The tab that each editor window shows is marked more faintly than the selection, as each tab bar marks its own;
+  the selection is the tab of the current editor window, where the IDE opens the next file.
 - Double click or Enter on a tab of a detached window also brings that window to the front; a single click does not,
   so the tree stays visible.
 - Dragging a tab or a module or package group onto any row of another editor window moves its tabs there, like

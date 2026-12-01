@@ -1,7 +1,9 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.openapi.util.registry.Registry;
+import com.intellij.ui.ColorUtil;
 import com.intellij.ui.render.RenderingHelper;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
@@ -25,7 +27,8 @@ import static com.intellij.ui.paint.RectanglePainter.FILL;
 /**
  * The tree of the tool window. It differs from a plain tree in how it takes mouse presses, like the tab bar: a click
  * on the action icon (× or pin) only runs the icon, and right or middle clicks do not select the row. Rows get the
- * background colours of the editor tabs, inset like the selection.
+ * background colours of the editor tabs, inset like the selection, and with several editor windows, the tab that each
+ * of them shows is marked more faintly than the selection.
  * <p>
  * Names are not shortened. Like the Project view, the tree scrolls horizontally if a row is wider than its visible
  * part. Unlike there, each row ends at the right edge of the visible part, wherever the tree is scrolled to, so the
@@ -33,6 +36,9 @@ import static com.intellij.ui.paint.RectanglePainter.FILL;
  * (see {@link TabNamePopup}).
  */
 final class TabGroupsTree extends Tree {
+
+    /** How strongly the tab shown by an editor window is marked, compared with an unfocused selection. */
+    private static final double SHOWN_TAB_ALPHA = 0.5;
 
     private final ActionIconHandler actionIcons;
     private final FileColors fileColors;
@@ -116,17 +122,23 @@ final class TabGroupsTree extends Tree {
         return null;
     }
 
-    /**
-     * Paints the file colours with the same space to the left and right edge as the selection, and rounded like it.
-     * Rows next to each other with the same colour are one area, as selected rows are. With the file colours at the
-     * left (registry key ide.file.colors.at.left), as the platform paints them.
-     */
+    /** Paints the row backgrounds below the rows: the file colours, then the marks of the shown tabs. */
     @Override
     protected void paintFileColorGutter(Graphics g) {
+        // With the file colours at the left (registry key ide.file.colors.at.left), as the platform paints them.
         if (Registry.is("ide.file.colors.at.left")) {
             super.paintFileColorGutter(g);
-            return;
+        } else {
+            paintFileColors(g);
         }
+        paintShownTabs(g);
+    }
+
+    /**
+     * Paints the file colours with the same space to the left and right edge as the selection, and rounded like it.
+     * Rows next to each other with the same colour are one area, as selected rows are.
+     */
+    private void paintFileColors(Graphics g) {
         Rectangle visible = getVisibleRect();
         int left = selectionStart();
         int width = selectionEnd() - left;
@@ -145,6 +157,29 @@ final class TabGroupsTree extends Tree {
             if (row + 1 < getRowCount() && color.equals(getFileColorForRow(row + 1))) {
                 g.fillRect(left, bounds.y + bounds.height - arc, width, arc);
             }
+        }
+    }
+
+    /**
+     * Marks the tab that each editor window shows, as each tab bar marks its own, so that the tree shows what is on the
+     * screen. Only with more than one editor window; the tab of the current one is the selection.
+     */
+    private void paintShownTabs(Graphics g) {
+        Rectangle visible = getVisibleRect();
+        int left = selectionStart();
+        int width = selectionEnd() - left;
+        int arc = JBUI.CurrentTheme.Tree.ARC.get();
+        g.setColor(ColorUtil.withAlpha(JBUI.CurrentTheme.Tree.Selection.background(false), SHOWN_TAB_ALPHA));
+        int first = getClosestRowForLocation(visible.x, visible.y);
+        int last = getClosestRowForLocation(visible.x, visible.y + visible.height);
+        for (int row = first; row >= 0 && row <= last; row++) {
+            TreePath path = getPathForRow(row);
+            TabTreeNode node = path != null ? TreeNodes.nodeOf(path.getLastPathComponent()) : null;
+            TabEntry entry = node != null ? node.getEntry() : null;
+            Rectangle bounds = getRowBounds(row);
+            if (entry == null || entry.windowLabel() == null || isRowSelected(row) || bounds == null
+                    || !OpenTabs.isShown(entry)) continue;
+            FILL.paint((Graphics2D) g, left, bounds.y, width, bounds.height, arc);
         }
     }
 

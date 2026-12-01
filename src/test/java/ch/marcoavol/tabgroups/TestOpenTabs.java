@@ -174,6 +174,22 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         }
     }
 
+    public void testEachEditorWindowShowsItsOwnTab() {
+        VirtualFile a = open("a.txt");
+        VirtualFile b = open("b.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
+            assertNotNull(secondary);
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+            assertTrue(OpenTabs.isShown(entry(b, primary)));
+            assertFalse(OpenTabs.isShown(entry(a, primary)));
+            assertTrue(OpenTabs.isShown(entry(a, secondary)));
+        } finally {
+            manager.unsplitAllWindow();
+        }
+    }
+
     public void testScratchFileIsInScratchesArea() throws Exception {
         VirtualFile scratch = ScratchRootType.getInstance().createScratchFile(getProject(), "scratch.txt",
                 PlainTextLanguage.INSTANCE, "text", ScratchFileService.Option.create_new_always);

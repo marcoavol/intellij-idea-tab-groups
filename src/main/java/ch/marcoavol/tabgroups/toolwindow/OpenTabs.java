@@ -223,6 +223,12 @@ public final class OpenTabs {
         }
     }
 
+    /** Whether the tab is the one its editor window shows, as each tab bar marks its own. */
+    public static boolean isShown(@NotNull TabEntry entry) {
+        return entry.window() instanceof EditorWindow window && !window.isDisposed()
+                && entry.file().equals(window.getSelectedFile());
+    }
+
     /** The current editor window and its selected file. */
     public static boolean isCurrent(@NotNull Project project, @NotNull TabEntry entry) {
         EditorWindow current = FileEditorManagerEx.getInstanceEx(project).getCurrentWindow();

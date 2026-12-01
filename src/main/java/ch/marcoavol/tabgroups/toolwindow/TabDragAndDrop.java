@@ -116,7 +116,10 @@ final class TabDragAndDrop {
         return new Target(drop, drop instanceof TabDrop.MoveToWindow ? windowBounds(path) : bounds, below);
     }
 
-    /** The bounds of the shown rows of the editor window of the row: its node and the rows below it. */
+    /**
+     * The bounds of the shown rows of the editor window of the row, its node and the rows below it, as far as they are
+     * in the visible part of the tree: the frame is drawn above the tool window, which does not cut it off.
+     */
     private @NotNull Rectangle windowBounds(@NotNull TreePath path) {
         TreePath window = path;
         while (window.getPathCount() > 2) window = window.getParentPath();
@@ -126,7 +129,7 @@ final class TabDragAndDrop {
             if (!window.isDescendant(below)) break;
             bounds.add(tree.getPathBounds(below));
         }
-        return bounds;
+        return bounds.intersection(tree.getVisibleRect());
     }
 
     private static TabDrop.Rules rules() {

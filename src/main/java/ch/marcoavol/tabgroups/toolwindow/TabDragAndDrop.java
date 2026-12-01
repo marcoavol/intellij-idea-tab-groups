@@ -22,7 +22,7 @@ import java.awt.Rectangle;
 /**
  * Drag and drop in the tree, like in the tab bar ({@link TabDrop} decides what a drop does): a tab is dragged to
  * another place in its group, or without grouping in its editor window, and a line shows where it will land; a tab or
- * group dropped on the node of another editor window moves there, and a frame marks that node. The order and the
+ * group dropped on any row of another editor window moves there, and a frame marks the rows of that window. The order and the
  * windows are the IDE's own (see {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows.
  */
 final class TabDragAndDrop {
@@ -112,7 +112,21 @@ final class TabDragAndDrop {
         if (bounds == null) return null;
         boolean below = point.y >= bounds.y + bounds.height / 2;
         TabDrop drop = TabDrop.of(TreeNodes.nodesOf(source), TreeNodes.nodesOf(path), below, rules());
-        return drop != null ? new Target(drop, bounds, below) : null;
+        if (drop == null) return null;
+        return new Target(drop, drop instanceof TabDrop.MoveToWindow ? windowBounds(path) : bounds, below);
+    }
+
+    /** The bounds of the shown rows of the editor window of the row: its node and the rows below it. */
+    private @NotNull Rectangle windowBounds(@NotNull TreePath path) {
+        TreePath window = path;
+        while (window.getPathCount() > 2) window = window.getParentPath();
+        Rectangle bounds = new Rectangle(tree.getPathBounds(window));
+        for (int row = tree.getRowForPath(window) + 1; row < tree.getRowCount(); row++) {
+            TreePath below = tree.getPathForRow(row);
+            if (!window.isDescendant(below)) break;
+            bounds.add(tree.getPathBounds(below));
+        }
+        return bounds;
     }
 
     private static TabDrop.Rules rules() {
@@ -121,7 +135,7 @@ final class TabDragAndDrop {
     }
 
     /**
-     * @param bounds the bounds of the row under the mouse
+     * @param bounds the bounds of the row under the mouse, or of all rows of the editor window a tab moves to
      * @param below  whether the drop is below that row
      */
     private record Target(@NotNull TabDrop drop, @NotNull Rectangle bounds, boolean below) {

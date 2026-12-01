@@ -16,7 +16,7 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tabs can be sorted by drag and drop in the tool window, like in the tab bar, within their group, also in the flat
   list with all *Group By* options off. With *Sort tabs alphabetically* on, the first drag turns it off and keeps the
   order shown, with a notification to turn it back on.
-- Tabs and whole module or package groups can be dragged onto the node of another editor window to move them there,
+- Tabs and whole module or package groups can be dragged onto any row of another editor window to move them there,
   pins included. Detached windows do not take drops yet, but tabs can be dragged out of them.
 
 ### Changed

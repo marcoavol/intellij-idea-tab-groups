@@ -94,7 +94,7 @@ public class TestTabDrop extends TestCase {
 
     private static final TabDrop.Rules DETACHED = new TabDrop.Rules(true, true, entry -> entry.window().equals("w3"));
 
-    public void testTabOrGroupIsMovedOntoTheNodeOfAnotherEditorWindow() {
+    public void testTabOrGroupIsMovedOntoAnyRowOfAnotherEditorWindow() {
         TabTreeNode root = build(WINDOWS, EnumSet.of(GroupingRule.PACKAGE));
         assertEquals(new TabDrop.MoveToWindow(List.of(WINDOWS.get(0)), "w2"),
                 drop(root, "A.java", "Editor 2", false, DETACHED));
@@ -102,13 +102,18 @@ public class TestTabDrop extends TestCase {
                 drop(root, "org", "Editor 2", true, DETACHED));
         assertEquals("out of a detached window", new TabDrop.MoveToWindow(List.of(WINDOWS.get(3)), "w1"),
                 drop(root, "D.java", "Editor 1", false, DETACHED));
+        assertEquals("onto a tab of the window", new TabDrop.MoveToWindow(List.of(WINDOWS.get(0)), "w2"),
+                drop(root, "A.java", "C.java", true, DETACHED));
+        assertEquals("onto a group of the window", new TabDrop.MoveToWindow(List.of(WINDOWS.get(3)), "w1"),
+                drop(root, "D.java", "org", false, DETACHED));
     }
 
-    public void testTabsAreMovedOnlyOntoTheNodeOfAnotherMainWindowEditor() {
+    public void testTabsAreMovedOnlyToAnotherMainWindowEditor() {
         TabTreeNode root = build(WINDOWS, EnumSet.of(GroupingRule.PACKAGE));
         assertNull("own window", drop(root, "A.java", "Editor 1", false, DETACHED));
+        assertNull("own window's group", drop(root, "A.java", "org", false, DETACHED));
         assertNull("detached window", drop(root, "A.java", "Window 2", false, DETACHED));
-        assertNull("group of another window", drop(root, "A.java", "C.java", false, DETACHED));
+        assertNull("tab of a detached window", drop(root, "A.java", "D.java", false, DETACHED));
         assertNull("windows are not dragged", drop(root, "Editor 1", "Editor 2", false, DETACHED));
     }
 

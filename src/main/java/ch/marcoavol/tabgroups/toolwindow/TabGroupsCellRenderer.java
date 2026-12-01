@@ -32,10 +32,10 @@ import static ch.marcoavol.tabgroups.toolwindow.TreeNodes.nodeOf;
 
 /**
  * Renders group nodes with their file count, the top groups (modules, or packages if not grouped by module) in bold,
- * and tabs with icon, VCS status color and italics for the preview tab
- * (see {@link TabTextStyle}). Rows get an action icon on the right, like in the tab bar (see {@link ActionIcons}).
- * The space for it is always reserved so the row width does not change on hover. The Editor Tabs settings
- * <i>Show file icon</i> and <i>Show full path on mouse hover</i> apply as in the tab bar.
+ * and tabs with icon, VCS status color and italics for the preview tab (see {@link TabTextStyle}). Rows get an action
+ * icon on the right, like in the tab bar (see {@link ActionIcons}). The space for it is always reserved so the row
+ * width does not change on hover. The Editor Tabs settings <i>Show file icon</i> and <i>Show full path on mouse
+ * hover</i> apply as in the tab bar.
  * <p>
  * Names are never shortened. The tree ends each row at the right edge of its visible part (see
  * {@link TabGroupsTree}), so the action icon stays there and long names are cut off under it; the tree scrolls
@@ -77,7 +77,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
                 renderFile(this, node.getEntry());
             } else if (node.getKind() != TabTreeNode.Kind.ROOT) {
                 setIcon(groupInfo(node).icon());
-                append(node.getLabel(), isTopGroup(value)
+                append(node.getLabel(), isTopGroup(node, value)
                         ? SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES : SimpleTextAttributes.REGULAR_ATTRIBUTES);
                 append("  " + node.getFileCount(), SimpleTextAttributes.GRAYED_ATTRIBUTES);
             }
@@ -98,10 +98,9 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
      * Whether the node is a group at the top, below the windows if there are any: the modules, or the packages if
      * the tabs are not grouped by module. Windows themselves are not.
      */
-    private static boolean isTopGroup(Object value) {
-        TabTreeNode node = nodeOf(value);
+    private static boolean isTopGroup(@NotNull TabTreeNode node, Object value) {
         TabTreeNode parent = value instanceof TreeNode treeNode ? nodeOf(treeNode.getParent()) : null;
-        return node != null && node.getKind() != TabTreeNode.Kind.WINDOW && parent != null
+        return node.getKind() != TabTreeNode.Kind.WINDOW && parent != null
                 && (parent.getKind() == TabTreeNode.Kind.ROOT || parent.getKind() == TabTreeNode.Kind.WINDOW);
     }
 

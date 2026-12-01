@@ -84,7 +84,9 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   and the splits of a detached window are *Window 2 · Editor 1*, … The windows come in the order in which they were
   opened, like for *Next Splitter*. A window without tabs gets no node.
 - The tab that each editor window shows is marked more faintly than the selection, as each tab bar marks its own;
-  the selection is the tab of the current editor window, where the IDE opens the next file.
+  the selection is the tab of the current editor window, where the IDE opens the next file. A file that is already
+  open in another editor window opens there instead, unless *Prefer existing tab in inactive split pane* is off on
+  the settings page; then it opens in the current one again, e.g. to keep a second copy as a reference.
 - Double click or Enter on a tab of a detached window also brings that window to the front; a single click does not,
   so the tree stays visible.
 - Dragging a tab or a module or package group onto any row of another editor window moves its tabs there, like
@@ -112,13 +114,14 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 - Right and middle clicks act on the clicked row, across its full width, and leave the selection unchanged.
 
 ## Settings
-Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs* (or **Tab Groups Settings…**
-in the tool window's ⋮ menu), brings together the Editor Tabs settings the tool window follows: *Show file icon*,
-*Show file extension*, *Show directory for non-unique file names*, *Mark modified*, *Show full path on mouse hover*,
-*Sort tabs alphabetically*, *Keep pinned tabs first* and *Enable preview tab*. These are not copies: the page shows
-and changes the IDE's own settings, so a change there also applies to the tab bar, and the other way round. They
-apply to the whole IDE. Unlike the Editor Tabs settings, which grey most of them out while *Tab placement* is
-*None*, the page always lets you change them.
+Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs* (or **Tab Groups Settings…** in
+the tool window's ⋮ menu), brings together the Editor Tabs settings the tool window follows: *Show file icon*, *Show
+file extension*, *Show directory for non-unique file names*, *Mark modified*, *Show full path on mouse hover*, *Sort
+tabs alphabetically*, *Keep pinned tabs first*, *Enable preview tab* and *Prefer existing tab in inactive split pane*
+(Advanced Settings: *When navigating to a file, prefer selecting existing tab in inactive split pane*). These are not
+copies: the page shows and changes the IDE's own settings, so a change there also applies to the tab bar, and the
+other way round. They apply to the whole IDE. Unlike the Editor Tabs settings, which grey most of them out while *Tab
+placement* is *None*, the page always lets you change them.
 
 ## IDE settings the tool window follows
 The tool window uses the same settings and sources as the editor tab bar wherever it can. Changes to these

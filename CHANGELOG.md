@@ -9,7 +9,9 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Settings › Editor › General › Editor Tabs (Tab Groups), right below Editor Tabs, also opened with *Tab Groups
   Settings…* in the tool window's ⋮ menu: the Editor Tabs settings the tool window follows in one place, IDE-wide.
-  They are the IDE's own settings, not copies, and can be changed there even while *Tab placement* is *None*.
+  Among them *Prefer existing tab in inactive split pane* (Advanced Settings), which decides whether a file opens
+  again in the current editor window or in the one that already shows it. They are the IDE's own settings, not
+  copies, and can be changed there even while *Tab placement* is *None*.
 - Detached editor windows (*Open in New Window*) get their own nodes, *Window 2*, *Window 3*, …, with their own icon,
   and their splits *Window 2 · Editor 1*, … Double click or Enter on one of their tabs brings the window to the
   front.

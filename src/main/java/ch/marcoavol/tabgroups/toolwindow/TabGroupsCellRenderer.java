@@ -25,7 +25,6 @@ import javax.swing.tree.TreeNode;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
@@ -85,15 +84,7 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         }
     };
     private final JLabel action = new JLabel();
-    private final NonOpaquePanel panel = new NonOpaquePanel(new BorderLayout()) {
-        /** At least as high as the theme's rows, as the tree takes each row's height from here, plus the space above. */
-        @Override
-        public Dimension getPreferredSize() {
-            Dimension size = super.getPreferredSize();
-            size.height = Math.max(size.height, JBUI.CurrentTheme.Tree.rowHeight() + getInsets().top);
-            return size;
-        }
-    };
+    private final NonOpaquePanel panel = new NonOpaquePanel(new BorderLayout());
 
     TabGroupsCellRenderer(@NotNull Project project, @NotNull HoverState hover, @NotNull TextColors textColors) {
         this.project = project;
@@ -129,7 +120,6 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         TabTreeNode node = nodeOf(value);
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return textComponent;
         panel.add(textComponent, BorderLayout.CENTER);
-        panel.setBorder(TabGroupsTree.isSeparatedWindow(node, row) ? JBUI.Borders.emptyTop(TabGroupsTree.WINDOW_GAP) : null);
         boolean hovered = row == TreeHoverListener.getHoveredRow(tree);
         action.setForeground(RenderingUtil.getForeground(tree, selected));
         action.setIcon(node.getEntry() != null

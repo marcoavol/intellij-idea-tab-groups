@@ -38,12 +38,6 @@ import static com.intellij.ui.paint.RectanglePainter.FILL;
  */
 final class TabGroupsTree extends Tree {
 
-    /**
-     * Space above each editor window but the first (unscaled), with the line between the windows in its middle. The
-     * renderer adds it to the row (see {@link TabGroupsCellRenderer}).
-     */
-    static final int WINDOW_GAP = 6;
-
     /** How strongly the tab shown by an editor window is marked, compared with an unfocused selection. */
     private static final double SHOWN_TAB_ALPHA = 0.5;
 
@@ -76,13 +70,6 @@ final class TabGroupsTree extends Tree {
             }
         });
         getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
-        // Each row is as high as the renderer makes it, so that editor windows get space above them (WINDOW_GAP).
-        setRowHeight(0);
-    }
-
-    /** Whether the row is an editor window with space and a line above it: every one but the first row. */
-    static boolean isSeparatedWindow(@NotNull TabTreeNode node, int row) {
-        return node.getKind() == TabTreeNode.Kind.WINDOW && row > 0;
     }
 
     /**
@@ -143,8 +130,8 @@ final class TabGroupsTree extends Tree {
     }
 
     /**
-     * Draws a thin line in the space above each editor window but the first, over the rows so that the selection does
-     * not hide it.
+     * Draws a thin line above each editor window but the first, over the rows so that the selection does not hide it,
+     * on the border between two rows.
      */
     private void paintWindowSeparators(Graphics g) {
         Rectangle visible = getVisibleRect();
@@ -153,12 +140,12 @@ final class TabGroupsTree extends Tree {
         g.setColor(JBColor.border());
         int first = getClosestRowForLocation(visible.x, visible.y);
         int last = getClosestRowForLocation(visible.x, visible.y + visible.height);
-        for (int row = first; row >= 0 && row <= last; row++) {
+        for (int row = Math.max(first, 1); row <= last; row++) {
             TreePath path = getPathForRow(row);
             TabTreeNode node = path != null ? TreeNodes.nodeOf(path.getLastPathComponent()) : null;
             Rectangle bounds = getRowBounds(row);
-            if (node == null || !isSeparatedWindow(node, row) || bounds == null) continue;
-            g.fillRect(left, bounds.y + JBUI.scale(WINDOW_GAP) / 2, width, JBUI.scale(1));
+            if (node == null || node.getKind() != TabTreeNode.Kind.WINDOW || bounds == null) continue;
+            g.fillRect(left, bounds.y, width, JBUI.scale(1));
         }
     }
 

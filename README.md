@@ -83,8 +83,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   *Editor 1*, *Editor 2*, …, a detached window (*Open in New Window*) is *Window 2*, *Window 3*, … with its own icon,
   and the splits of a detached window are *Window 2 · Editor 1*, … The windows come in the order in which they were
   opened, like for *Next Splitter*. A window without tabs gets no node.
-- Editor window nodes are bold, like the modules below them, and a thin line with some space around it separates the
-  windows.
+- Editor window nodes are bold, like the modules below them, and a thin line separates the windows.
 - The tab that each editor window shows is marked more faintly than the selection, as each tab bar marks its own;
   the selection is the tab of the current editor window, where the IDE opens the next file. A file that is already
   open in another editor window opens there instead, unless *Prefer existing tab in inactive split pane* is off on

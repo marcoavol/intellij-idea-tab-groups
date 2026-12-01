@@ -12,7 +12,6 @@ import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.SimpleColoredComponent;
 import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
-import com.intellij.util.ui.JBUI;
 
 import javax.swing.JComponent;
 import javax.swing.JScrollPane;
@@ -215,15 +214,6 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         assertTrue((labelStyle("Editor 1") & SimpleTextAttributes.STYLE_BOLD) != 0);
         assertTrue((labelStyle("Editor 2") & SimpleTextAttributes.STYLE_BOLD) != 0);
         assertTrue((labelStyle(SHORT_NAME) & SimpleTextAttributes.STYLE_BOLD) != 0);
-    }
-
-    public void testEditorWindowsButTheFirstHaveSpaceAbove() {
-        createTree(EnumSet.of(GroupingRule.MODULE), List.of(
-                new TabEntry("1", "w1", "Editor 1", "Main.java", SHORT_NAME, "com.example", false, false),
-                new TabEntry("2", "w2", "Editor 2", "Util.java", SHORT_NAME, "com.example", false, false)));
-        int height = tree.getRowBounds(row("Editor 1")).height;
-        assertEquals(height, tree.getRowBounds(row("Main.java")).height);
-        assertEquals(height + JBUI.scale(TabGroupsTree.WINDOW_GAP), tree.getRowBounds(row("Editor 2")).height);
     }
 
     public void testPackageNameIsNotBold() {

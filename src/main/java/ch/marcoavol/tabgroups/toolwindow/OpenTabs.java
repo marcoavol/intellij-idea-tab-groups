@@ -2,6 +2,7 @@ package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.tree.TabEntry;
+import ch.marcoavol.tabgroups.tree.WindowNumbers;
 import com.intellij.ide.scratch.RootType;
 import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
@@ -17,6 +18,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Reads the open editor tabs of a project (their labels come from {@link TabLabels}) and acts on single tabs (select,
@@ -27,14 +30,28 @@ public final class OpenTabs {
     private OpenTabs() {
     }
 
-    /** All tabs of all editor windows (splits); with more than one window, each tab carries its window's label. */
+    /**
+     * Keys of the open editor windows (see {@link TabEntry#windowKey()}). Weak, so a closed window is forgotten; only
+     * used on the EDT.
+     */
+    private static final Map<EditorWindow, String> WINDOW_KEYS = new WeakHashMap<>();
+    private static int lastWindowKey;
+
+    /**
+     * All tabs of all editor windows: the splits of the main window and the detached windows. If more than one of
+     * them has tabs, each tab carries the label of its editor window (see {@link WindowNumbers}).
+     */
     public static @NotNull List<TabEntry> collect(@NotNull Project project) {
         ProjectFileIndex fileIndex = ProjectFileIndex.getInstance(project);
-        EditorWindow[] windows = FileEditorManagerEx.getInstanceEx(project).getWindows();
+        List<EditorWindow> windows = List.of(FileEditorManagerEx.getInstanceEx(project).getWindows());
+        List<WindowNumbers.Position> positions = WindowNumbers.of(windows.stream()
+                .map(window -> window.getOwner().isFloating() ? window.getOwner() : null).toList());
+        boolean windowLevel = windows.stream().filter(window -> !window.getFileList().isEmpty()).count() > 1;
         List<TabEntry> entries = new ArrayList<>();
-        for (int i = 0; i < windows.length; i++) {
-            EditorWindow window = windows[i];
-            String windowLabel = windows.length > 1 ? TabGroupsBundle.message("toolwindow.editorWindow", i + 1) : null;
+        for (int i = 0; i < windows.size(); i++) {
+            EditorWindow window = windows.get(i);
+            String windowLabel = windowLevel ? windowLabel(positions.get(i)) : null;
+            String windowKey = WINDOW_KEYS.computeIfAbsent(window, k -> String.valueOf(++lastWindowKey));
             for (VirtualFile file : window.getFileList()) {
                 EditorComposite composite = window.getComposite(file);
                 if (composite == null || !file.isValid()) continue;
@@ -53,10 +70,24 @@ public final class OpenTabs {
                         composite.isPreview(),
                         composite.isPinned(),
                         TabLabels.areaOf(fileIndex, file, module, scratchRoot),
-                        directory.separator()));
+                        directory.separator(),
+                        windowKey));
             }
         }
         return entries;
+    }
+
+    /** "Editor 2" for a split of the main window, "Window 2" for a detached window, "Window 2 · Editor 1" for its splits. */
+    private static @NotNull String windowLabel(@NotNull WindowNumbers.Position position) {
+        if (!position.detached()) return TabGroupsBundle.message("toolwindow.editorWindow", position.editor());
+        return position.editor() == 0
+                ? TabGroupsBundle.message("toolwindow.detachedWindow", position.window())
+                : TabGroupsBundle.message("toolwindow.detachedEditorWindow", position.window(), position.editor());
+    }
+
+    /** Whether the tab's editor window is a detached window ("Open in New Window"), not part of the main window. */
+    public static boolean isDetached(@NotNull TabEntry entry) {
+        return entry.window() instanceof EditorWindow window && window.getOwner().isFloating();
     }
 
     /** The preview tab of any editor window, if there is one. Cheaper than {@link #collect}: no module lookups. */
@@ -76,12 +107,16 @@ public final class OpenTabs {
         if (composite != null && composite.isPreview()) composite.setPreview(false);
     }
 
-    /** Shows the tab in its editor window, optionally moving the focus to the editor. */
+    /**
+     * Shows the tab in its editor window, optionally moving the focus to the editor; a detached window then also comes
+     * to the front. Its editor window becomes the current one, where the IDE opens the next file.
+     */
     public static void select(@NotNull TabEntry entry, boolean focusEditor) {
         if (!(entry.window() instanceof EditorWindow window) || !(entry.file() instanceof VirtualFile file)) return;
         if (window.isDisposed() || !window.isFileOpen(file)) return;
         window.setAsCurrentWindow(false);
         window.setSelectedComposite(file, focusEditor);
+        if (focusEditor && window.getOwner().isFloating()) window.toFront();
     }
 
     public static void close(@NotNull TabEntry entry) {

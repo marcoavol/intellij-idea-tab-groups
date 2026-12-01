@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param file        the opened file (a {@code VirtualFile} in the IDE, anything in tests)
  * @param window      the editor window (split) that shows the tab (an {@code EditorWindow} in the IDE)
- * @param windowLabel label of the editor window, or {@code null} when there is only one window (no window level)
+ * @param windowLabel label of the editor window, or {@code null} when only one window has tabs (no window level)
  * @param name        the label shown in the tree: the tab bar's title of the file (e.g. {@code build.gradle.kts (app)})
  * @param module      module name, or {@code null} if the file belongs to no module
  * @param directory   package / directory label relative to its root, or empty if the file sits directly in the root
@@ -20,6 +20,8 @@ import org.jetbrains.annotations.Nullable;
  *                    {@code null} for module files and for files the Project view does not show
  * @param directorySeparator separator of the levels in {@code directory}: {@code '.'} for packages, {@code '/'} for
  *                    directories; used to nest the directory groups unless "Flatten View" is on
+ * @param windowKey   identity of the editor window for the tree state: unlike {@code windowLabel}, it stays the same
+ *                    while the window is open, also when another window closes and the labels move up
  */
 public record TabEntry(@NotNull Object file,
                        @Nullable Object window,
@@ -30,7 +32,15 @@ public record TabEntry(@NotNull Object file,
                        boolean preview,
                        boolean pinned,
                        @Nullable Area area,
-                       char directorySeparator) {
+                       char directorySeparator,
+                       @Nullable String windowKey) {
+
+    /** A tab whose editor window is identified by its label. */
+    public TabEntry(@NotNull Object file, @Nullable Object window, @Nullable String windowLabel, @NotNull String name,
+                    @Nullable String module, @NotNull String directory, boolean preview, boolean pinned,
+                    @Nullable Area area, char directorySeparator) {
+        this(file, window, windowLabel, name, module, directory, preview, pinned, area, directorySeparator, windowLabel);
+    }
 
     /** A tab whose directory is a package ({@code '.'} as separator). */
     public TabEntry(@NotNull Object file, @Nullable Object window, @Nullable String windowLabel, @NotNull String name,

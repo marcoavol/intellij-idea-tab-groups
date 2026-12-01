@@ -11,7 +11,7 @@
             <li>Available in the sidebar right after the installation, next to the tab bar or instead of it
             (<i>Tab placement: None</i>).</li>
             <li>Nested packages and directories, or a flat level with <i>Flatten View</i>. Library and scratch files
-            are grouped like in the Project view, split editors get a node each.</li>
+            are grouped like in the Project view, split editors and detached windows get a node each.</li>
             <li>Close and pin like in the tab bar: close or pin whole groups, close groups above or below,
             and the tab bar's own context menu for tabs.</li>
             <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting. The

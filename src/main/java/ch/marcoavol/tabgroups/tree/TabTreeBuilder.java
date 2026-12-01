@@ -106,8 +106,9 @@ public final class TabTreeBuilder {
             String window = "";
             String pinKey = "";
             if (entry.windowLabel() != null) {
-                window = "w:" + entry.windowLabel();
-                parent = groupFor(groups, window, parent, TabTreeNode.Kind.WINDOW, entry.windowLabel(), null, pinnedGroups);
+                window = "w:" + entry.windowKey();
+                parent = groups.computeIfAbsent(window,
+                        k -> addChild(root, TabTreeNode.window(entry.windowLabel(), entry.windowKey())));
             }
             // Areas get their own keys, so their groups never merge with a module or package of the project.
             Area area = entry.area();
@@ -193,14 +194,19 @@ public final class TabTreeBuilder {
 
     private static TabTreeNode groupFor(Map<String, TabTreeNode> groups, String key, TabTreeNode parent,
                                         TabTreeNode.Kind kind, String label, String pinKey, Set<String> pinnedGroups) {
-        return groups.computeIfAbsent(key, k -> {
-            TabTreeNode group = TabTreeNode.group(kind, label, pinKey, pinKey != null && pinnedGroups.contains(pinKey));
-            parent.mutableChildren().add(group);
-            return group;
-        });
+        return groups.computeIfAbsent(key, k -> addChild(parent,
+                TabTreeNode.group(kind, label, pinKey, pinKey != null && pinnedGroups.contains(pinKey))));
     }
 
-    /** Windows keep the order in which they were passed in (their on-screen order), so they are not re-sorted. */
+    private static TabTreeNode addChild(TabTreeNode parent, TabTreeNode child) {
+        parent.mutableChildren().add(child);
+        return child;
+    }
+
+    /**
+     * Windows keep the order in which they were passed in, so they are not re-sorted: the IDE's order, in which the
+     * windows were created (also for "Next Splitter"), not their place on the screen.
+     */
     private static void sort(TabTreeNode node, Comparator<TabTreeNode> order) {
         if (node.getKind() != TabTreeNode.Kind.ROOT || node.getChildren().stream().noneMatch(
                 child -> child.getKind() == TabTreeNode.Kind.WINDOW)) {

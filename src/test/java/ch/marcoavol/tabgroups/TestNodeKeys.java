@@ -45,4 +45,18 @@ public class TestNodeKeys extends TestCase {
         assertFalse(NodeKeys.of(List.of(root, window1, window1.getChildren().get(0)))
                 .equals(NodeKeys.of(List.of(root, window2, window2.getChildren().get(0)))));
     }
+
+    /** When "Editor 1" closes, "Editor 2" becomes "Editor 1"; it keeps its own state, not the closed window's. */
+    public void testEditorWindowIsKeyedByItsWindowKeyNotItsLabel() {
+        TabEntry before = new TabEntry("a", "w2", "Editor 2", "A.java", "app", "", false, false, null, '.', "2");
+        TabEntry after = new TabEntry("a", "w2", "Editor 1", "A.java", "app", "", false, false, null, '.', "2");
+        TabEntry closedWindow = new TabEntry("a", "w1", "Editor 1", "A.java", "app", "", false, false, null, '.', "1");
+        assertEquals(windowKey(before), windowKey(after));
+        assertFalse(windowKey(closedWindow).equals(windowKey(after)));
+    }
+
+    private static String windowKey(TabEntry entry) {
+        TabTreeNode root = TabTreeBuilder.build(List.of(entry), EnumSet.noneOf(GroupingRule.class));
+        return NodeKeys.of(List.of(root, root.getChildren().get(0)));
+    }
 }

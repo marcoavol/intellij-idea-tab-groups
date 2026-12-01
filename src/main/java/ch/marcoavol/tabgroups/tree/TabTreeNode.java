@@ -19,27 +19,33 @@ public final class TabTreeNode {
     private final TabEntry entry;
     private final String pinKey;
     private final boolean pinned;
+    private final String windowKey;
     private final List<TabTreeNode> children = new ArrayList<>();
 
     private TabTreeNode(@NotNull Kind kind, @NotNull String label, @Nullable TabEntry entry,
-                        @Nullable String pinKey, boolean pinned) {
+                        @Nullable String pinKey, boolean pinned, @Nullable String windowKey) {
         this.kind = kind;
         this.label = label;
         this.entry = entry;
         this.pinKey = pinKey;
         this.pinned = pinned;
+        this.windowKey = windowKey;
     }
 
     static TabTreeNode root() {
-        return new TabTreeNode(Kind.ROOT, "", null, null, false);
+        return new TabTreeNode(Kind.ROOT, "", null, null, false, null);
+    }
+
+    static TabTreeNode window(@NotNull String label, @Nullable String windowKey) {
+        return new TabTreeNode(Kind.WINDOW, label, null, null, false, windowKey);
     }
 
     static TabTreeNode group(@NotNull Kind kind, @NotNull String label, @Nullable String pinKey, boolean pinned) {
-        return new TabTreeNode(kind, label, null, pinKey, pinned);
+        return new TabTreeNode(kind, label, null, pinKey, pinned, null);
     }
 
     static TabTreeNode file(@NotNull TabEntry entry) {
-        return new TabTreeNode(Kind.FILE, entry.name(), entry, null, false);
+        return new TabTreeNode(Kind.FILE, entry.name(), entry, null, false, null);
     }
 
     public @NotNull Kind getKind() {
@@ -69,6 +75,11 @@ public final class TabTreeNode {
      */
     public @Nullable String getPinKey() {
         return pinKey;
+    }
+
+    /** Identity of an editor window node (see {@link TabEntry#windowKey()}); {@code null} for other nodes. */
+    public @Nullable String getWindowKey() {
+        return windowKey;
     }
 
     /** Whether this is a pinned group. Pinning a group does not change the pinned state of its tabs. */

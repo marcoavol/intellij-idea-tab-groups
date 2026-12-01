@@ -18,7 +18,8 @@ final class GroupIcons {
 
     static Icon of(@NotNull TabTreeNode node) {
         return switch (node.getKind()) {
-            case WINDOW -> AllIcons.Actions.SplitVertically;
+            case WINDOW -> OpenTabs.isDetached(node.getEntries().get(0))
+                    ? AllIcons.Actions.MoveToWindow : AllIcons.Actions.SplitVertically;
             case MODULE -> moduleIcon(node);
             default -> directoryIcon(node);
         };

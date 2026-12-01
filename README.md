@@ -49,7 +49,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   groups first, then the project's groups, then the areas above, *&lt;no module&gt;* last. Tabs within a group follow
   the Editor Tabs settings: by name with *Sort tabs alphabetically* on, otherwise in the tab bar's order; pinned tabs
   first with *Keep pinned tabs on the left* on.
-- With split editors, the tree has one top-level node per editor window (*Editor 1*, *Editor 2*, …).
+- With several editor windows, the tree has one top-level node per editor window (see *Multiple windows*).
 - Each group shows the number of its tabs. Collapsed groups stay collapsed while the tree updates.
 
 ### Tabs
@@ -72,6 +72,17 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
 - A group gets a background colour if all its tabs share it (see *File Colors* below).
 - A group name that does not fit stays cut off; hovering it shows no popup, so the expand arrow stays free.
+
+### Multiple windows
+- As soon as more than one editor window has tabs, each gets a top-level node: the splits of the main window are
+  *Editor 1*, *Editor 2*, …, a detached window (*Open in New Window*) is *Window 2*, *Window 3*, … with its own icon,
+  and the splits of a detached window are *Window 2 · Editor 1*, … The windows come in the order in which they were
+  opened, like for *Next Splitter*. A window without tabs gets no node.
+- Double click or Enter on a tab of a detached window also brings that window to the front; a single click does not,
+  so the tree stays visible.
+- A window node keeps its collapsed state when an earlier window closes and the labels move up.
+- The tool window stays in the main window: detached windows have no tool windows of their own. Close and group
+  actions act within the editor window of the clicked row, also in a detached window.
 
 ### Context menus
 

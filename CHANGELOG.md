@@ -10,6 +10,9 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Settings › Editor › General › Editor Tabs (Tab Groups), right below Editor Tabs, also opened with *Tab Groups
   Settings…* in the tool window's ⋮ menu: the Editor Tabs settings the tool window follows in one place, IDE-wide.
   They are the IDE's own settings, not copies, and can be changed there even while *Tab placement* is *None*.
+- Detached editor windows (*Open in New Window*) get their own nodes, *Window 2*, *Window 3*, …, with their own icon,
+  and their splits *Window 2 · Editor 1*, … Double click or Enter on one of their tabs brings the window to the
+  front.
 
 ### Changed
 
@@ -20,11 +23,14 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The **×** is shown regardless of the Editor Tabs setting *Close button position*, always at the right end of the
   row.
 - If the tabs are not grouped by module, the top packages are bold, as the modules are otherwise.
+- Editor windows get a node only if more than one of them has tabs: an empty split no longer adds a level.
 
 ### Fixed
 
 - The popup with the whole row of a tab that is cut off has the same rounded corners as the selection, no longer
   rounder ones.
+- An editor window node keeps its own collapsed state when an earlier window closes, instead of taking over the
+  state of the closed one.
 
 ## [1.0.10]
 

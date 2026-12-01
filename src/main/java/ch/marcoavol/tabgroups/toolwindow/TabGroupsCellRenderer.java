@@ -33,7 +33,7 @@ import static ch.marcoavol.tabgroups.toolwindow.TreeNodes.nodeOf;
  * Renders group nodes with their file count, module names in bold to tell them apart from packages, and tabs with icon, VCS status color and italics for the preview tab
  * (see {@link TabTextStyle}). Rows get an action icon on the right, like in the tab bar (see {@link ActionIcons}).
  * The space for it is always reserved so the row width does not change on hover. The Editor Tabs settings
- * <i>Show file icon</i>, <i>Show full path on mouse hover</i> and <i>Close button position</i> apply as in the tab bar.
+ * <i>Show file icon</i> and <i>Show full path on mouse hover</i> apply as in the tab bar.
  * <p>
  * Names are never shortened. The tree ends each row at the right edge of its visible part (see
  * {@link TabGroupsTree}), so the action icon stays there and long names are cut off under it; the tree scrolls

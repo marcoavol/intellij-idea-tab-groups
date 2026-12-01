@@ -1,6 +1,6 @@
 # Tab Groups – IntelliJ IDEA plugin
 
-Replaces the editor tab bar with a **Tab Groups** tool window that shows the open tabs as a tree, grouped by
+Adds a **Tab Groups** tool window that shows the open tabs as a tree, grouped by
 **module** and **package/directory**, like the *Group By* options in the TODO and Commit/Changes tool windows.
 Language-agnostic: it works for any file the IDE can open.
 
@@ -21,21 +21,15 @@ The IDE then reports new versions like any other plugin update. To install them 
 then Settings → **Plugins** → ⚙ → **Install Plugin from Disk…** Plugins installed this way get no update
 notifications.
 
-To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below).
+After the installation, the **Tab Groups** tool window is in the right sidebar. Like any tool window, it can be
+moved, hidden or removed from the sidebar (and shown again with *View › Tool Windows › Tab Groups*).
 
-## Switching between tab bar and Tab Groups
-- Editor tabs' **⋮** menu → **Use Tab Groups**: hides the tab bar (*Tab placement: None*) and shows the
-  **Tab Groups** tool window at the same position. A tab bar at the top maps to the right, since tool windows
-  cannot dock at the top.
-- Tool window **⋮** menu → **Use Tab Bar**: hides the tool window and shows the tab bar at the tool window's
-  current position. *Remove from Sidebar* in the same menu does the same, so the tabs never disappear.
-- Choosing a *Tab placement* other than *None* in the Editor Tabs settings also hides the tool window; the tab bar
-  stays where it was placed. The tab bar and the tool window are never shown together.
-- The tool window's **⋮** menu also has the platform's **Configure Editor Tabs…**, which opens the Editor Tabs
-  settings (see below), and **Keep Tab Open** for the preview tab.
-- The tab placement is an IDE-wide setting, so the switch applies to all open projects. While the tab bar is used,
-  the tool window is unavailable and has no sidebar button, and its tree is disposed with all its listeners, so the
-  plugin does nothing in the background.
+## Tab bar and Tab Groups
+- The tool window is independent of the editor tab bar: both can be used side by side. To use only the tool window,
+  hide the tab bar with *Tab placement: None* in the Editor Tabs settings.
+- Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below), and **Keep Tab Open**
+  turns the preview tab into a regular tab.
+- While the tool window is hidden, its tree is not updated; it catches up as soon as it is shown.
 
 ## The Tab Groups tool window
 
@@ -64,6 +58,7 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
 - The preview tab is shown in italics; double-clicking it or **Keep Tab Open** in the tool window's ⋮ menu turns it
   into a regular tab, as does editing it.
 - Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin).
+  The **×** and the pin are always at the right end of the row.
 - Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).
 - The tooltip shows the file's full path. Hovering a tab whose name is cut off shows its whole row, like the Project
   view: the **×** stays where it is and the row grows to the left, past the edge of the tool window if needed.
@@ -91,22 +86,25 @@ To start, choose **Use Tab Groups** in the editor tabs' **⋮** menu (see below)
   **Pin Group** / **Unpin Group**. Pinned groups stay open with all of these, like pinned tabs.
 - Right and middle clicks act on the clicked row, across its full width, and leave the selection unchanged.
 
+## Settings
+Settings → Tools → **Tab Groups** (or **Tab Groups Settings…** in the tool window's ⋮ menu) brings together the
+Editor Tabs settings the tool window follows: *Show file icon*, *Show file extension*, *Show directory for non-unique
+file names*, *Mark modified*, *Show full path on mouse hover*, *Sort tabs alphabetically*, *Keep pinned tabs first*
+and *Enable preview tab*. These are not copies: the page shows and changes the IDE's own settings, so a change
+there also applies to the tab bar, and the other way round. They apply to the whole IDE. Unlike the Editor Tabs
+settings, which grey most of them out while *Tab placement* is *None*, the page always lets you change them.
+
 ## IDE settings the tool window follows
 The tool window uses the same settings and sources as the editor tab bar wherever it can. Changes to these
 settings take effect immediately.
 
-While *Tab placement* is *None*, IntelliJ greys out most of the Editor Tabs settings. To change them, set
-*Tab placement* to any position, change the settings, then set it back to *None*.
-
 | Setting | Where | Effect in Tab Groups |
 |---|---|---|
-| *Tab placement* | Settings → Editor → General → Editor Tabs | Set by **Use Tab Groups** / **Use Tab Bar**; decides where the tool window or tab bar appears (see above). |
 | *Show file icon* | Settings → Editor → General → Editor Tabs | Whether tabs show their file icon. |
 | *Show file extension* | Settings → Editor → General → Editor Tabs | When off, tab names are shown without their extension. |
 | *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Adds the directory to the names of open tabs with the same file name, as in the tab bar. |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
 | *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
-| *Close button position* | Settings → Editor → General → Editor Tabs | Only whether the **×** is shown: *None* hides the **×** of tabs and groups and the modified dot; pins stay. The position is not used; the **×** is always at the right end of the row. |
 | *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
 | *Keep pinned tabs on the left* | Settings → Advanced Settings → Editor Tabs | Whether pinned tabs come first in their group. |
@@ -131,8 +129,8 @@ IntelliJ-based IDEs should work as well; it is verified against IntelliJ IDEA on
 ## Privacy
 The installed plugin uses only the IntelliJ Platform and bundles no libraries. It has no network access and no
 telemetry, reads only file names, paths and modules the IDE already knows (never file contents), and stores its
-settings locally: the grouping options and pinned groups per project in `.idea/workspace.xml`. The view switch
-changes only the IDE's own *Tab placement* setting.
+settings locally: the grouping options and pinned groups per project in `.idea/workspace.xml`. The settings page
+changes only the IDE's own Editor Tabs settings.
 
 ## Development
 

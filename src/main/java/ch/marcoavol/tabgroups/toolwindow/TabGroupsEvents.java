@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
-import static ch.marcoavol.tabgroups.toolwindow.TabGroupsPanel.KEEP_PINNED_TABS_FIRST;
+import static ch.marcoavol.tabgroups.settings.EditorTabOption.KEEP_PINNED_TABS_FIRST;
 import static ch.marcoavol.tabgroups.toolwindow.TabGroupsPanel.REFRESH_AFTER_EDIT_DELAY_MS;
 import static ch.marcoavol.tabgroups.toolwindow.TabGroupsPanel.REFRESH_DELAY_MS;
 

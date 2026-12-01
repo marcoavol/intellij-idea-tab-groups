@@ -5,6 +5,21 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Settings › Tools › Tab Groups, also opened with *Tab Groups Settings…* in the tool window's ⋮ menu: the Editor Tabs
+  settings the tool window follows in one place, IDE-wide. They are the IDE's own settings, not copies, and can be
+  changed there even while *Tab placement* is *None*.
+
+### Changed
+
+- The tool window no longer replaces the tab bar: it is available in the sidebar right after the installation and
+  can be used next to the tab bar. To use only the tool window, set *Tab placement* to *None* in the Editor Tabs
+  settings; an existing *None* is kept. *Use Tab Groups* and *Use Tab Bar* are gone, and so is *Configure Editor
+  Tabs…* in the tool window's ⋮ menu.
+- The **×** is shown regardless of the Editor Tabs setting *Close button position*, always at the right end of the
+  row.
+
 ## [1.0.10]
 
 ### Fixed

@@ -115,8 +115,15 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         }
     }
 
-    /** Joins the editor windows again and lets the IDE release the editors of the closed ones before the test ends. */
+    /**
+     * Closes the tabs of all editor windows, which also joins the windows again, and lets the IDE release their editors
+     * before the test ends. Joining the windows with their tabs still open could leave the editor of a split unreleased
+     * now and then, which failed the test.
+     */
     private void unsplitAll() {
+        for (EditorWindow window : manager.getWindows()) {
+            for (VirtualFile file : window.getFileList()) window.closeFile(file);
+        }
         manager.unsplitAllWindow();
         PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
     }

@@ -155,6 +155,23 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         assertFalse(configurable.isModified());
     }
 
+    /**
+     * When the page is shown again, e.g. after <i>Enable preview tab</i> was applied on the Editor Tabs page of the
+     * same dialog, it shows the new values, but keeps what was changed on it.
+     */
+    public void testShowingThePageAgainShowsChangesMadeElsewhere() {
+        UISettings settings = UISettings.getInstance();
+        boolean preview = settings.getOpenInPreviewTabIfPossible();
+        boolean icon = settings.getShowFileIconInTabs();
+        checkBox("settings.showFileIcon").setSelected(!icon);
+        settings.setOpenInPreviewTabIfPossible(!preview); // elsewhere
+
+        configurable.showChangesMadeElsewhere();
+        assertEquals(!preview, checkBox("settings.enablePreviewTab").isSelected());
+        assertEquals("changed here, so kept", !icon, checkBox("settings.showFileIcon").isSelected());
+        assertTrue(configurable.isModified());
+    }
+
     /** Apply writes only what was changed on the page, so a change made elsewhere meanwhile is kept. */
     public void testApplyKeepsChangesMadeElsewhere() {
         UISettings settings = UISettings.getInstance();

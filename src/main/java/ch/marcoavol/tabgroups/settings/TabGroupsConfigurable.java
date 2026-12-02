@@ -20,6 +20,7 @@ import org.jetbrains.annotations.PropertyKey;
 import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -77,7 +78,15 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         startSection(form, "settings.group.changelists")
                 .addComponent(new ComponentPanelBuilder(saveTabs)
                         .withComment(TabGroupsBundle.message("settings.saveTabsPerChangelist.comment")).createPanel());
-        return form.addComponentFillVertically(new JPanel(), 0).getPanel();
+        JPanel panel = form.addComponentFillVertically(new JPanel(), 0).getPanel();
+        // The dialog resets a page only when it is first shown, so a change applied on the Editor Tabs page
+        // afterwards would not show up here when switching back.
+        panel.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && panel.isShowing()) {
+                showChangesMadeElsewhere();
+            }
+        });
+        return panel;
     }
 
     /** Adds the section title; what is added to the form afterwards is indented below it. */
@@ -171,6 +180,12 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         saveTabsPerChangelist.reset();
     }
 
+    /** Shows the current value of every setting not changed on this page, keeping the changes made here. */
+    void showChangesMadeElsewhere() {
+        editorTabSettings.forEach(Binding::showChangeMadeElsewhere);
+        saveTabsPerChangelist.showChangeMadeElsewhere();
+    }
+
     @Override
     public void disposeUIResources() {
         editorTabSettings.clear();
@@ -211,6 +226,10 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         void reset() {
             shown = setting.get();
             setControl.accept(shown);
+        }
+
+        void showChangeMadeElsewhere() {
+            if (!isChangedHere()) reset();
         }
     }
 }

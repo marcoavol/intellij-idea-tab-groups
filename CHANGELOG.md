@@ -3,6 +3,15 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0]
+
+### Added
+
+- Save and restore tabs per changelist, in Settings › Editor › General › Editor Tabs (Tab Groups), off by default.
+  Activating another changelist saves the open tabs, with pinned tabs and pinned groups, for the previous one and
+  restores those saved for the activated one, or starts with no tabs. Deleting the changelist or turning the setting
+  off forgets the saved tabs. Stored locally per project in `.idea/workspace.xml`.
+
 ## [1.1.0]
 
 ### Added

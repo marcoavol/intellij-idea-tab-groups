@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups.settings;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
+import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.options.advanced.AdvancedSettings;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
@@ -40,6 +41,7 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
             List<EditorTabOption> options = allOptions();
             for (int i = 0; i < options.size(); i++) options.get(i).set(originalValues.get(i));
             UISettings.getInstance().setAlwaysKeepTabsAlphabeticallySorted(originalAlwaysKeepSorted);
+            ChangelistTabsSettings.getInstance().setEnabled(false);
         } catch (Throwable e) {
             addSuppressedException(e);
         } finally {
@@ -55,7 +57,8 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
     }
 
     public void testShowsEveryOption() {
-        assertEquals(allOptions().size(), UIUtil.findComponentsOfType(component, JBCheckBox.class).size());
+        assertEquals("the editor tab options and saving tabs per changelist", allOptions().size() + 1,
+                UIUtil.findComponentsOfType(component, JBCheckBox.class).size());
         for (EditorTabOption option : allOptions()) {
             assertEquals(option.textKey(), option.get(), checkBox(option.textKey()).isSelected());
         }
@@ -139,5 +142,16 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         configurable.apply();
         assertEquals(!tooltips, settings.getShowTabsTooltips());
         assertEquals(!icon, settings.getShowFileIconInTabs());
+    }
+
+    public void testSavingTabsPerChangelistIsThePluginsOwnSetting() {
+        ChangelistTabsSettings settings = ChangelistTabsSettings.getInstance();
+        assertFalse(checkBox("settings.saveTabsPerChangelist").isSelected());
+
+        checkBox("settings.saveTabsPerChangelist").setSelected(true);
+        assertTrue(configurable.isModified());
+        configurable.apply();
+        assertTrue(settings.isEnabled());
+        assertFalse(configurable.isModified());
     }
 }

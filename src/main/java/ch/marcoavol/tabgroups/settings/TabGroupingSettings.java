@@ -81,6 +81,13 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
         if (state.pinnedGroups.removeAll(pinKeys)) fireChanged();
     }
 
+    /** Replaces the pinned groups, e.g. with those saved for a changelist. */
+    public void setPinnedGroups(@NotNull Set<String> pinKeys) {
+        if (state.pinnedGroups.equals(pinKeys)) return;
+        state.pinnedGroups = new LinkedHashSet<>(pinKeys);
+        fireChanged();
+    }
+
     public @NotNull Set<String> getPinnedGroups() {
         return Collections.unmodifiableSet(state.pinnedGroups);
     }

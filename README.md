@@ -124,6 +124,22 @@ copies: the page shows and changes the IDE's own settings, so a change there als
 other way round. They apply to the whole IDE. Unlike the Editor Tabs settings, which grey most of them out while *Tab
 placement* is *None*, the page always lets you change them.
 
+### Tabs per changelist
+*Save and restore tabs per changelist* on the same page (off by default) gives each changelist its own tabs:
+activating another changelist saves the open tabs for the previous one, with pinned tabs and pinned groups, and
+restores those saved for the activated one, or starts with no tabs if it has none. The setting applies to the whole
+IDE; the tabs are saved per project.
+- Deleting a changelist forgets its saved tabs, and turning the setting off forgets all of them. To start a
+  changelist afresh, close its tabs.
+- Changelists are found by their ID, so renaming one keeps its tabs. Moved or renamed files stay in the saved tabs;
+  deleted ones are skipped.
+- The preview tab and tabs without a file (e.g. diffs) are not saved. Tabs of detached editor windows (*Open in New
+  Window*) are restored in the main window, and the saved editor windows go to the splits that are open, by
+  position: further ones go to the last split.
+- Changelists linked to a task of *Tools › Tasks & Contexts* already restore the IDE's own saved context; use one or
+  the other for such changelists.
+- Not available while changelists are turned off, e.g. when Git's staging area is used.
+
 ## IDE settings the tool window follows
 The tool window uses the same settings and sources as the editor tab bar wherever it can. Changes to these
 settings take effect immediately.
@@ -159,8 +175,9 @@ IntelliJ-based IDEs should work as well; it is verified against IntelliJ IDEA on
 ## Privacy
 The installed plugin uses only the IntelliJ Platform and bundles no libraries. It has no network access and no
 telemetry, reads only file names, paths and modules the IDE already knows (never file contents), and stores its
-settings locally: the grouping options and pinned groups per project in `.idea/workspace.xml`. The settings page
-changes only the IDE's own Editor Tabs settings.
+settings locally: the grouping options, pinned groups and the tabs saved per changelist per project in
+`.idea/workspace.xml`, and whether tabs are saved per changelist in the IDE's options directory (`tabGroups.xml`, not
+synced with Settings Sync). The settings page otherwise changes only the IDE's own Editor Tabs settings.
 
 ## Development
 

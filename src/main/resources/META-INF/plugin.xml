@@ -18,12 +18,14 @@
             another editor.</li>
             <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting. The
             Editor Tabs settings it uses are also in <i>Settings › Editor › General › Editor Tabs (Tab Groups)</i>.</li>
+            <li>Optionally saves the open tabs and pinned groups per changelist and restores them when the changelist
+            is activated again.</li>
         </ul>
         <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
         <p>Source code, releases and issues:
         <a href="https://github.com/marcoavol/intellij-idea-tab-groups">GitHub</a>.</p>
-        <p><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.1.0/docs/screenshots/group-by.png" width="400" height="348" hspace="8"
-        alt="Group By menu of the Tab Groups tool window"> <img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.1.0/docs/screenshots/group-context-menu.png"
+        <p><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.0/docs/screenshots/group-by.png" width="400" height="348" hspace="8"
+        alt="Group By menu of the Tab Groups tool window"> <img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.0/docs/screenshots/group-context-menu.png"
         width="400" height="348" hspace="8" alt="Context menu of a group"></p>
     ]]></description>
 
@@ -41,6 +43,14 @@
         <!-- Offers to turn "Sort tabs alphabetically" back on after a drag turned it off, like the tab bar does. -->
         <notificationGroup id="Tab Groups" displayType="BALLOON" key="notification.group"/>
     </extensions>
+
+    <projectListeners>
+        <!-- Save and restore the tabs per changelist (see ChangelistTabs), only while the setting is on. -->
+        <listener class="ch.marcoavol.tabgroups.changelist.ChangelistListener"
+                  topic="com.intellij.openapi.vcs.changes.ChangeListListener"/>
+        <listener class="ch.marcoavol.tabgroups.changelist.MovedFilesListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </projectListeners>
 
     <actions>
         <!-- Title action of the Tab Groups tool window. -->

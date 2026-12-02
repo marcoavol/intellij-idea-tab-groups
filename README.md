@@ -123,7 +123,8 @@ sections as on *Editor Tabs*, and adds the plugin's own setting:
   Settings: *Keep pinned tabs on the left*).
 - **Opening Policy:** *Enable preview tab*, *Prefer existing tab in inactive split pane* (Advanced Settings: *When
   navigating to a file, prefer selecting existing tab in inactive split pane*).
-- **Closing Policy:** *Tab limit*, *When tabs exceed the limit*, *When the current tab is closed, activate*.
+- **Closing Policy:** *Tab limit*. The rest of it, *When tabs exceed the limit* and *When the current tab is closed,
+  activate*, is only on the Editor Tabs page (the IDE offers no public API for it); a link leads there.
 - **Changelists:** *Save and restore tabs per changelist*, the plugin's own setting (see below).
 
 The Editor Tabs settings are not copies: the page shows and changes the IDE's own settings, so a change there also

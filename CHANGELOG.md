@@ -8,8 +8,13 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - More of the Editor Tabs settings that the tool window follows on the plugin's settings page: *Open new tabs at the
-  end* and the *Closing Policy* (*Tab limit*, *When tabs exceed the limit*, *When the current tab is closed,
-  activate*).
+  end* and *Tab limit*, with a link to the Editor Tabs page for the rest of the *Closing Policy*.
+- The settings on the plugin's settings page are indented under their section titles, like on the Editor Tabs page.
+
+### Fixed
+
+- The plugin's settings page and the Editor Tabs and Advanced Settings pages now show each other's changes after
+  *Apply* in the same Settings dialog. Before, a page shown earlier kept the old value, and *OK* could write it back.
 
 ### Removed
 

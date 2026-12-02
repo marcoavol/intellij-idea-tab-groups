@@ -9,7 +9,6 @@ import com.intellij.openapi.options.ex.ConfigurableVisitor;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.ui.JBIntSpinner;
 import com.intellij.ui.components.JBCheckBox;
-import com.intellij.ui.components.JBRadioButton;
 import com.intellij.util.ui.UIUtil;
 
 import javax.swing.JComponent;
@@ -23,8 +22,6 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
     private List<Boolean> originalValues;
     private boolean originalAlwaysKeepSorted;
     private int originalTabLimit;
-    private boolean originalCloseUnchangedFirst;
-    private TabToActivate originalTabToActivate;
     private JComponent component;
 
     private static List<EditorTabOption> allOptions() {
@@ -39,8 +36,6 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         UISettings settings = UISettings.getInstance();
         originalAlwaysKeepSorted = settings.getAlwaysKeepTabsAlphabeticallySorted();
         originalTabLimit = settings.getEditorTabLimit();
-        originalCloseUnchangedFirst = settings.getState().getCloseNonModifiedFilesFirst();
-        originalTabToActivate = TabToActivate.get();
         component = configurable.createComponent();
         configurable.reset();
     }
@@ -54,8 +49,6 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
             UISettings settings = UISettings.getInstance();
             settings.setAlwaysKeepTabsAlphabeticallySorted(originalAlwaysKeepSorted);
             settings.setEditorTabLimit(originalTabLimit);
-            settings.getState().setCloseNonModifiedFilesFirst(originalCloseUnchangedFirst);
-            originalTabToActivate.set();
             ChangelistTabsSettings.getInstance().setEnabled(false);
         } catch (Throwable e) {
             addSuppressedException(e);
@@ -68,13 +61,6 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         String text = TabGroupsBundle.message(textKey);
         return UIUtil.findComponentsOfType(component, JBCheckBox.class).stream()
                 .filter(checkBox -> text.equals(checkBox.getText()))
-                .findFirst().orElseThrow();
-    }
-
-    private JBRadioButton radioButton(String textKey) {
-        String text = TabGroupsBundle.message(textKey);
-        return UIUtil.findComponentsOfType(component, JBRadioButton.class).stream()
-                .filter(radioButton -> text.equals(radioButton.getText()))
                 .findFirst().orElseThrow();
     }
 
@@ -207,36 +193,6 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         configurable.apply();
         assertEquals(originalTabLimit + 1, settings.getEditorTabLimit());
         assertFalse(configurable.isModified());
-    }
-
-    public void testWhichTabsToCloseAtTheLimitIsTheIdeSetting() {
-        UISettings settings = UISettings.getInstance();
-        settings.getState().setCloseNonModifiedFilesFirst(false);
-        configurable.reset();
-        assertTrue(radioButton("settings.closeUnused").isSelected());
-
-        radioButton("settings.closeUnchanged").setSelected(true);
-        configurable.apply();
-        assertTrue(settings.getState().getCloseNonModifiedFilesFirst());
-    }
-
-    /** Two IDE settings: the most recently opened tab wins over the tab on the right, and neither means the left one. */
-    public void testTabToActivateOnCloseIsTheIdeSetting() {
-        UISettings settings = UISettings.getInstance();
-        settings.setActiveRightEditorOnClose(true);
-        settings.getState().setActiveMruEditorOnClose(true);
-        configurable.reset();
-        assertTrue(radioButton("settings.activateMostRecentTab").isSelected());
-
-        radioButton("settings.activateRightTab").setSelected(true);
-        configurable.apply();
-        assertEquals(TabToActivate.RIGHT, TabToActivate.get());
-        assertFalse(settings.getState().getActiveMruEditorOnClose());
-
-        radioButton("settings.activateLeftTab").setSelected(true);
-        configurable.apply();
-        assertFalse(settings.getActiveRightEditorOnClose());
-        assertFalse(settings.getState().getActiveMruEditorOnClose());
     }
 
     /**

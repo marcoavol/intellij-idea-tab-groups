@@ -11,33 +11,28 @@ import com.intellij.openapi.ui.panel.ComponentPanelBuilder;
 import com.intellij.openapi.util.registry.Registry;
 import com.intellij.ui.JBIntSpinner;
 import com.intellij.ui.TitledSeparator;
+import com.intellij.ui.components.ActionLink;
 import com.intellij.ui.components.JBCheckBox;
-import com.intellij.ui.components.JBLabel;
-import com.intellij.ui.components.JBRadioButton;
-import com.intellij.ui.components.panels.VerticalLayout;
 import com.intellij.util.ui.FormBuilder;
-import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.PropertyKey;
 
-import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
  * Settings › Editor › General › Editor Tabs (Tab Groups): the IDE's editor tab settings that the tool window follows,
- * in one place (see {@link EditorTabOption}, {@link TabToActivate}), and the plugin's own setting to save the tabs per
- * changelist (see {@link ChangelistTabsSettings}). The IDE sorts the pages there by name (after Auto Import, which is
- * weighted first), so the name puts it right below Editor Tabs. IDE-wide like those settings, and always editable,
- * unlike the Editor Tabs settings, which grey most of them out while the tab bar is hidden (<i>Tab placement: None</i>).
+ * in one place (see {@link EditorTabOption}), and the plugin's own setting to save the tabs per changelist (see
+ * {@link ChangelistTabsSettings}). The IDE sorts the pages there by name (after Auto Import, which is weighted first),
+ * so the name puts it right below Editor Tabs. IDE-wide like those settings, and always editable, unlike the Editor
+ * Tabs settings, which grey most of them out while the tab bar is hidden (<i>Tab placement: None</i>).
  */
 public final class TabGroupsConfigurable implements SearchableConfigurable {
 
@@ -45,16 +40,14 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     private static final String ID = "ch.marcoavol.tabgroups.settings";
 
     /**
-     * The pages of the Settings dialog with the same settings: <i>Editor Tabs</i> and <i>Advanced Settings</i>. Their
-     * ids are not public API, but only used to find the pages; if one is not found, nothing happens. A test
-     * checks that the IDE still has them.
+     * The ids of the <i>Editor Tabs</i> and <i>Advanced Settings</i> pages of the Settings dialog, which have the same
+     * settings. They are not public API, but only used to find the pages; if one is not found, nothing happens. A
+     * test checks that the IDE still has them.
      */
-    static final List<String> PAGES_SHARING_SETTINGS = List.of("editor.preferences.tabs", "advanced.settings");
+    static final String EDITOR_TABS_PAGE = "editor.preferences.tabs";
+    static final List<String> PAGES_SHARING_SETTINGS = List.of(EDITOR_TABS_PAGE, "advanced.settings");
 
-    /**
-     * The indent of the settings under their section title, and of choices under their label, as in the Kotlin UI DSL
-     * of the Editor Tabs settings.
-     */
+    /** The indent of the settings under their section title, as in the Kotlin UI DSL of the Editor Tabs settings. */
     private static final int INDENT = 20;
 
     /** The IDE's editor tab settings on this page: a change also applies to the tab bar, so it fires a UI settings change. */
@@ -90,7 +83,6 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                 .addComponent(new ComponentPanelBuilder(saveTabs)
                         .withComment(TabGroupsBundle.message("settings.saveTabsPerChangelist.comment")).createPanel());
         JPanel panel = form.addComponentFillVertically(new JPanel(), 0).getPanel();
-        component = panel;
         // The dialog resets a page only when it is first shown, so a change applied on the Editor Tabs page
         // afterwards would not show up here when switching back.
         panel.addHierarchyListener(event -> {
@@ -98,6 +90,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                 showChangesMadeElsewhere();
             }
         });
+        component = panel;
         return panel;
     }
 
@@ -120,49 +113,31 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         }
     }
 
-    /** Like the Closing Policy of the Editor Tabs settings, which also applies to the tabs closed in the tool window. */
+    /**
+     * The <i>Tab limit</i> of the Closing Policy, which also applies to the tabs in the tool window, and a link to
+     * the Editor Tabs page for the rest of it: which tabs to close at the limit and which tab to activate when the
+     * current one is closed are not public API.
+     */
     private void addClosingPolicy(@NotNull FormBuilder form) {
         UISettings ui = UISettings.getInstance();
         JBIntSpinner tabLimit = new JBIntSpinner(ui.getEditorTabLimit(), 1,
                 Math.max(10, Registry.intValue("ide.max.editor.tabs", 100)));
         editorTabSettings.add(new Binding<>(ui::getEditorTabLimit, ui::setEditorTabLimit,
                 tabLimit::getNumber, tabLimit::setNumber));
-
-        JBRadioButton closeUnchanged = new JBRadioButton(TabGroupsBundle.message("settings.closeUnchanged"));
-        JBRadioButton closeUnused = new JBRadioButton(TabGroupsBundle.message("settings.closeUnused"));
-        editorTabSettings.add(new Binding<>(ui.getState()::getCloseNonModifiedFilesFirst,
-                ui.getState()::setCloseNonModifiedFilesFirst, closeUnchanged::isSelected,
-                first -> (first ? closeUnchanged : closeUnused).setSelected(true)));
-
-        Map<TabToActivate, JBRadioButton> tabToActivate = new EnumMap<>(TabToActivate.class);
-        for (TabToActivate tab : TabToActivate.values()) {
-            tabToActivate.put(tab, new JBRadioButton(TabGroupsBundle.message(tab.textKey())));
-        }
-        editorTabSettings.add(new Binding<>(TabToActivate::get, TabToActivate::set,
-                () -> tabToActivate.entrySet().stream().filter(entry -> entry.getValue().isSelected())
-                        .map(Map.Entry::getKey).findFirst().orElse(TabToActivate.LEFT),
-                tab -> tabToActivate.get(tab).setSelected(true)));
-
         startSection(form, "settings.group.closingPolicy")
                 .addLabeledComponent(TabGroupsBundle.message("settings.tabLimit"), tabLimit)
-                .addComponent(choices("settings.whenTabsExceedTheLimit", List.of(closeUnchanged, closeUnused)))
-                .addComponent(choices("settings.whenTheCurrentTabIsClosed", List.copyOf(tabToActivate.values())));
+                .addComponent(new ActionLink(TabGroupsBundle.message("settings.moreClosingPolicy"),
+                        event -> showEditorTabsPage()));
     }
 
-    /** A label with its radio buttons below it, indented. */
-    private static @NotNull JPanel choices(@NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String labelKey,
-                                           @NotNull List<JBRadioButton> buttons) {
-        JPanel panel = new JPanel(new VerticalLayout(0));
-        panel.add(new JBLabel(TabGroupsBundle.message(labelKey)));
-        ButtonGroup group = new ButtonGroup();
-        for (JBRadioButton button : buttons) {
-            group.add(button);
-            JPanel indented = new JPanel(new VerticalLayout(0));
-            indented.setBorder(JBUI.Borders.emptyLeft(INDENT));
-            indented.add(button);
-            panel.add(indented);
-        }
-        return panel;
+    private void showEditorTabsPage() {
+        Settings dialog = settingsDialog();
+        if (dialog != null) dialog.select(dialog.find(EDITOR_TABS_PAGE));
+    }
+
+    /** The open Settings dialog of this page, if any. */
+    private @Nullable Settings settingsDialog() {
+        return component == null ? null : Settings.KEY.getData(DataManager.getInstance().getDataContext(component));
     }
 
     @Override
@@ -196,7 +171,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
      * those changes are not lost.
      */
     private @NotNull List<Configurable> unchangedPagesSharingSettings() {
-        Settings dialog = component == null ? null : Settings.KEY.getData(DataManager.getInstance().getDataContext(component));
+        Settings dialog = settingsDialog();
         if (dialog == null) return List.of();
         return PAGES_SHARING_SETTINGS.stream()
                 .map(id -> dialog.getConfigurableWithInitializedUiComponent(id, false))

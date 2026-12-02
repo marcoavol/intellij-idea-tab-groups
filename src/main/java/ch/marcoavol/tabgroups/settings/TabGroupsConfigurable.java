@@ -20,6 +20,7 @@ import org.jetbrains.annotations.PropertyKey;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import java.awt.event.ActionListener;
 import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -124,10 +125,10 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                 Math.max(10, Registry.intValue("ide.max.editor.tabs", 100)));
         editorTabSettings.add(new Binding<>(ui::getEditorTabLimit, ui::setEditorTabLimit,
                 tabLimit::getNumber, tabLimit::setNumber));
+        ActionListener showEditorTabsPage = event -> showEditorTabsPage();
         startSection(form, "settings.group.closingPolicy")
                 .addLabeledComponent(TabGroupsBundle.message("settings.tabLimit"), tabLimit)
-                .addComponent(new ActionLink(TabGroupsBundle.message("settings.moreClosingPolicy"),
-                        event -> showEditorTabsPage()));
+                .addComponent(new ActionLink(TabGroupsBundle.message("settings.moreClosingPolicy"), showEditorTabsPage));
     }
 
     private void showEditorTabsPage() {

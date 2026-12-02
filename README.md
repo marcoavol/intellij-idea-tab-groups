@@ -25,6 +25,9 @@ After the installation, the **Tab Groups** tool window is in the right sidebar. 
 moved, hidden or removed from the sidebar (and shown again with *View › Tool Windows › Tab Groups*).
 
 ## Tab bar and Tab Groups
+
+<img src="docs/screenshots/options-menu.png" width="456" alt="The tool window's ⋮ menu with Tab Groups Settings… at the top, above the platform's own entries Speed Search, View Mode, Move to, Resize and Remove from Sidebar.">
+
 - The tool window is independent of the editor tab bar: both can be used side by side. To use only the tool window,
   hide the tab bar with *Tab placement: None* in the Editor Tabs settings.
 - Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below).
@@ -34,7 +37,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ### Grouping
 
-<img src="docs/screenshots/group-by.png" width="436" alt="Tab Groups tool window with the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package, including External Libraries.">
+<img src="docs/screenshots/group-by.png" width="456" alt="Tab Groups tool window with the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package, including External Libraries.">
 
 - Tool window title → **Group By** → **Module** / **Package / Directory** (combinable, saved per project).
   Without either, the tabs are a flat list.

@@ -1,13 +1,13 @@
 package ch.marcoavol.tabgroups.changelist;
 
-import ch.marcoavol.tabgroups.EditorWindows;
+import ch.marcoavol.tabgroups.EditorSplits;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.FileEditorManagerTestCase;
+import com.intellij.testFramework.PlatformTestUtil;
 
-import javax.swing.SwingConstants;
 import java.util.List;
 import java.util.Set;
 
@@ -17,14 +17,8 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
     private VirtualFile open(String path) {
         VirtualFile file = myFixture.addFileToProject(path, "text").getVirtualFile();
         manager.openFile(file, true);
-        EditorWindows.awaitEditors(manager);
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
         return file;
-    }
-
-    /** Restores the snapshot and waits for the editors of its tabs, so that the next restore can close them. */
-    private void restore(TabSnapshot snapshot) {
-        TabSwitcher.restore(getProject(), snapshot);
-        EditorWindows.awaitEditors(manager);
     }
 
     private List<VirtualFile> openFiles() {
@@ -41,10 +35,10 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         List<VirtualFile> order = window.getFileList(); // pinned tabs may come first
         TabSnapshot snapshot = TabSwitcher.capture(getProject());
 
-        restore(new TabSnapshot());
+        TabSwitcher.restore(getProject(), new TabSnapshot());
         assertEmpty(openFiles());
 
-        restore(snapshot);
+        TabSwitcher.restore(getProject(), snapshot);
         window = manager.getCurrentWindow();
         assertEquals(order, window.getFileList());
         assertTrue(window.getComposite(b).isPinned());
@@ -59,10 +53,10 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         TabSnapshot snapshot = TabSwitcher.capture(getProject());
         assertEquals(Set.of("|m:app"), snapshot.pinnedGroups);
 
-        restore(new TabSnapshot());
+        TabSwitcher.restore(getProject(), new TabSnapshot());
         assertEmpty(settings.getPinnedGroups());
 
-        restore(snapshot);
+        TabSwitcher.restore(getProject(), snapshot);
         assertEquals(Set.of("|m:app"), settings.getPinnedGroups());
     }
 
@@ -70,10 +64,10 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         VirtualFile a = open("A.txt");
         VirtualFile b = open("B.txt");
         TabSnapshot snapshot = TabSwitcher.capture(getProject());
-        restore(new TabSnapshot());
+        TabSwitcher.restore(getProject(), new TabSnapshot());
         WriteAction.runAndWait(() -> b.delete(this));
 
-        restore(snapshot);
+        TabSwitcher.restore(getProject(), snapshot);
         assertEquals(List.of(a), openFiles());
     }
 
@@ -81,24 +75,24 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         VirtualFile a = open("A.txt");
         VirtualFile b = myFixture.addFileToProject("B.txt", "text").getVirtualFile();
         try {
-            EditorWindow secondary = manager.getCurrentWindow().split(SwingConstants.VERTICAL, true, b, false);
-            assertNotNull(secondary);
+            EditorWindow secondary = EditorSplits.split(manager.getCurrentWindow(), b);
             secondary.closeFile(a);
             TabSnapshot snapshot = TabSwitcher.capture(getProject());
             assertEquals(2, snapshot.windows.size());
 
-            restore(snapshot);
+            TabSwitcher.restore(getProject(), snapshot);
             EditorWindow[] windows = manager.getWindows();
             assertEquals(2, windows.length);
             assertEquals(List.of(a), windows[0].getFileList());
             assertEquals(List.of(b), windows[1].getFileList());
 
-            restore(new TabSnapshot());
+            TabSwitcher.restore(getProject(), new TabSnapshot());
             assertEquals("the splits go with their tabs", 1, manager.getWindows().length);
-            restore(snapshot);
+            TabSwitcher.restore(getProject(), snapshot);
             assertEquals(List.of(a, b), manager.getWindows()[0].getFileList());
         } finally {
-            EditorWindows.closeAllAndUnsplit(manager);
+            EditorSplits.unsplitAll(manager);
         }
     }
+
 }

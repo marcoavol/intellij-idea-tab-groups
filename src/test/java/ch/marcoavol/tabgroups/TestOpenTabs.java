@@ -18,7 +18,6 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.FileEditorManagerTestCase;
 import com.intellij.testFramework.PlatformTestUtil;
 
-import javax.swing.SwingConstants;
 import java.util.List;
 
 /** {@link OpenTabs} against a real editor manager: reading the tabs and acting on single tabs. */
@@ -102,8 +101,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         VirtualFile file = open("a.txt");
         EditorWindow primary = manager.getCurrentWindow();
         try {
-            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, file, false);
-            assertNotNull(secondary);
+            EditorWindow secondary = EditorSplits.split(primary, file);
             List<TabEntry> entries = OpenTabs.collect(getProject());
             assertEquals(2, entries.size());
             assertEquals(List.of(TabGroupsBundle.message("toolwindow.editorWindow", 1),
@@ -111,7 +109,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
                     entries.stream().map(TabEntry::windowLabel).toList());
             assertNotSame(entries.get(0).window(), entries.get(1).window());
         } finally {
-            EditorWindows.closeAllAndUnsplit(manager);
+            EditorSplits.unsplitAll(manager);
         }
     }
 
@@ -126,8 +124,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         VirtualFile b = open("b.txt");
         EditorWindow primary = manager.getCurrentWindow();
         try {
-            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
-            assertNotNull(secondary);
+            EditorWindow secondary = EditorSplits.split(primary, a);
             primary.setFilePinned(b, true);
 
             OpenTabs.moveTo(getProject(), new TabDrop.MoveToWindow(List.of(entry(b, primary)), secondary));
@@ -138,7 +135,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             assertSame("the moved tab is selected", secondary, manager.getCurrentWindow());
             assertEquals(b, secondary.getSelectedFile());
         } finally {
-            EditorWindows.closeAllAndUnsplit(manager);
+            EditorSplits.unsplitAll(manager);
         }
     }
 
@@ -147,14 +144,13 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         VirtualFile b = open("b.txt");
         EditorWindow primary = manager.getCurrentWindow();
         try {
-            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
-            assertNotNull(secondary);
+            EditorWindow secondary = EditorSplits.split(primary, a);
             OpenTabs.moveTo(getProject(), new TabDrop.MoveToWindow(List.of(entry(a, primary)), secondary));
             PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
             assertEquals(List.of(b), primary.getFileList());
             assertEquals(List.of(a), secondary.getFileList());
         } finally {
-            EditorWindows.closeAllAndUnsplit(manager);
+            EditorSplits.unsplitAll(manager);
         }
     }
 
@@ -162,15 +158,14 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         VirtualFile a = open("a.txt");
         EditorWindow primary = manager.getCurrentWindow();
         try {
-            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
-            assertNotNull(secondary);
+            EditorWindow secondary = EditorSplits.split(primary, a);
             OpenTabs.select(entry(a, primary), false);
             OpenTabs.select(entry(a, secondary), false);
             VirtualFile b = open("b.txt");
             assertTrue(secondary.isFileOpen(b));
             assertFalse(primary.isFileOpen(b));
         } finally {
-            EditorWindows.closeAllAndUnsplit(manager);
+            EditorSplits.unsplitAll(manager);
         }
     }
 
@@ -179,14 +174,13 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         VirtualFile b = open("b.txt");
         EditorWindow primary = manager.getCurrentWindow();
         try {
-            EditorWindow secondary = primary.split(SwingConstants.VERTICAL, true, a, false);
-            assertNotNull(secondary);
+            EditorWindow secondary = EditorSplits.split(primary, a);
             PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
             assertTrue(OpenTabs.isShown(entry(b, primary)));
             assertFalse(OpenTabs.isShown(entry(a, primary)));
             assertTrue(OpenTabs.isShown(entry(a, secondary)));
         } finally {
-            EditorWindows.closeAllAndUnsplit(manager);
+            EditorSplits.unsplitAll(manager);
         }
     }
 

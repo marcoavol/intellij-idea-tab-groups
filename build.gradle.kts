@@ -64,6 +64,17 @@ intellijPlatform {
     }
 }
 
+// The tests against a newer IntelliJ IDEA than the one the plugin is compiled against, for the weekly check of new
+// releases (.github/workflows/new-ide.yml): ./gradlew testNewIde -PnewIdeVersion=<version>
+intellijPlatformTesting {
+    testIde {
+        register("testNewIde") {
+            version = providers.gradleProperty("newIdeVersion")
+            testFramework(TestFrameworkType.Platform)
+        }
+    }
+}
+
 val githubRepositoryUrl = "https://github.com/marcoavol/intellij-idea-tab-groups"
 
 // https://github.com/JetBrains/gradle-changelog-plugin
@@ -73,7 +84,7 @@ changelog {
 }
 
 tasks {
-    test {
+    withType<Test> {
         // Show the assertion messages and stack traces of failed tests in the build output, e.g. in CI.
         testLogging {
             exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

@@ -3,12 +3,13 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.2.1]
 
 ### Added
 
-- The *Closing Policy* of the Editor Tabs settings on the plugin's settings page as well: *Tab limit*, *When tabs
-  exceed the limit* and *When the current tab is closed, activate*.
+- More of the Editor Tabs settings that the tool window follows on the plugin's settings page: *Open new tabs at the
+  end* and the *Closing Policy* (*Tab limit*, *When tabs exceed the limit*, *When the current tab is closed,
+  activate*).
 
 ### Removed
 

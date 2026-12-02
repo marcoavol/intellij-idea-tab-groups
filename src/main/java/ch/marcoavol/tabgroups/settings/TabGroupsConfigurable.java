@@ -5,35 +5,48 @@ import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.options.SearchableConfigurable;
 import com.intellij.openapi.ui.panel.ComponentPanelBuilder;
+import com.intellij.openapi.util.registry.Registry;
+import com.intellij.ui.JBIntSpinner;
 import com.intellij.ui.TitledSeparator;
 import com.intellij.ui.components.JBCheckBox;
+import com.intellij.ui.components.JBLabel;
+import com.intellij.ui.components.JBRadioButton;
+import com.intellij.ui.components.panels.VerticalLayout;
 import com.intellij.util.ui.FormBuilder;
+import com.intellij.util.ui.JBUI;
+import com.intellij.util.ui.UI;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.PropertyKey;
 
+import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Settings › Editor › General › Editor Tabs (Tab Groups): the IDE's editor tab settings that the tool window follows,
- * in one place (see {@link EditorTabOption}), and the plugin's own setting to save the tabs per changelist (see
- * {@link ChangelistTabsSettings}). The IDE sorts the pages there by name (after Auto Import, which is weighted
- * first), so the name puts it right below Editor Tabs. IDE-wide like those settings, and always editable, unlike the
- * Editor Tabs settings, which grey most of them out while the tab bar is hidden (<i>Tab placement: None</i>).
+ * in one place (see {@link EditorTabOption}, {@link TabToActivate}), and the plugin's own setting to save the tabs per
+ * changelist (see {@link ChangelistTabsSettings}). The IDE sorts the pages there by name (after Auto Import, which is
+ * weighted first), so the name puts it right below Editor Tabs. IDE-wide like those settings, and always editable,
+ * unlike the Editor Tabs settings, which grey most of them out while the tab bar is hidden (<i>Tab placement: None</i>).
  */
 public final class TabGroupsConfigurable implements SearchableConfigurable {
 
     /** Same as the {@code id} in plugin.xml. */
     private static final String ID = "ch.marcoavol.tabgroups.settings";
 
-    private final Map<EditorTabOption, JBCheckBox> checkBoxes = new LinkedHashMap<>();
-    /** The values at the last {@link #reset()}, to tell what was changed on this page. */
-    private final Map<EditorTabOption, Boolean> shownValues = new HashMap<>();
-    private JBCheckBox saveTabsPerChangelist;
+    /** The indent of the choices under their label, as in the Kotlin UI DSL of the Editor Tabs settings. */
+    private static final int CHOICES_INDENT = 20;
+
+    /** The IDE's editor tab settings on this page: a change also applies to the tab bar, so it fires a UI settings change. */
+    private final List<Binding<?>> editorTabSettings = new ArrayList<>();
+    private Binding<Boolean> saveTabsPerChangelist;
 
     @Override
     public @NotNull String getId() {
@@ -47,16 +60,20 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
 
     @Override
     public @NotNull JComponent createComponent() {
-        checkBoxes.clear();
-        shownValues.clear();
+        editorTabSettings.clear();
         FormBuilder form = FormBuilder.createFormBuilder()
                 .addComponent(ComponentPanelBuilder.createCommentComponent(TabGroupsBundle.message("settings.shared"), true));
         addSection(form, "settings.group.appearance", EditorTabOption.APPEARANCE);
         addSection(form, "settings.group.order", EditorTabOption.ORDER);
         addSection(form, "settings.group.openingPolicy", EditorTabOption.OPENING_POLICY);
-        saveTabsPerChangelist = new JBCheckBox(TabGroupsBundle.message("settings.saveTabsPerChangelist"));
+        addClosingPolicy(form);
+
+        JBCheckBox saveTabs = new JBCheckBox(TabGroupsBundle.message("settings.saveTabsPerChangelist"));
+        ChangelistTabsSettings changelistTabs = ChangelistTabsSettings.getInstance();
+        saveTabsPerChangelist = new Binding<>(changelistTabs::isEnabled, changelistTabs::setEnabled,
+                saveTabs::isSelected, saveTabs::setSelected);
         form.addComponent(new TitledSeparator(TabGroupsBundle.message("settings.group.changelists")))
-                .addComponent(new ComponentPanelBuilder(saveTabsPerChangelist)
+                .addComponent(new ComponentPanelBuilder(saveTabs)
                         .withComment(TabGroupsBundle.message("settings.saveTabsPerChangelist.comment")).createPanel());
         return form.addComponentFillVertically(new JPanel(), 0).getPanel();
     }
@@ -67,15 +84,60 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         form.addComponent(new TitledSeparator(TabGroupsBundle.message(titleKey)));
         for (EditorTabOption option : options) {
             JBCheckBox checkBox = new JBCheckBox(TabGroupsBundle.message(option.textKey()));
-            checkBoxes.put(option, checkBox);
+            editorTabSettings.add(new Binding<>(option::get, option::set, checkBox::isSelected, checkBox::setSelected));
             form.addComponent(checkBox);
         }
     }
 
+    /** Like the Closing Policy of the Editor Tabs settings, which also applies to the tabs closed in the tool window. */
+    private void addClosingPolicy(@NotNull FormBuilder form) {
+        UISettings ui = UISettings.getInstance();
+        JBIntSpinner tabLimit = new JBIntSpinner(ui.getEditorTabLimit(), 1,
+                Math.max(10, Registry.intValue("ide.max.editor.tabs", 100)));
+        editorTabSettings.add(new Binding<>(ui::getEditorTabLimit, ui::setEditorTabLimit,
+                tabLimit::getNumber, tabLimit::setNumber));
+
+        JBRadioButton closeUnchanged = new JBRadioButton(TabGroupsBundle.message("settings.closeUnchanged"));
+        JBRadioButton closeUnused = new JBRadioButton(TabGroupsBundle.message("settings.closeUnused"));
+        editorTabSettings.add(new Binding<>(ui.getState()::getCloseNonModifiedFilesFirst,
+                ui.getState()::setCloseNonModifiedFilesFirst, closeUnchanged::isSelected,
+                first -> (first ? closeUnchanged : closeUnused).setSelected(true)));
+
+        Map<TabToActivate, JBRadioButton> tabToActivate = new EnumMap<>(TabToActivate.class);
+        for (TabToActivate tab : TabToActivate.values()) {
+            tabToActivate.put(tab, new JBRadioButton(TabGroupsBundle.message(tab.textKey())));
+        }
+        editorTabSettings.add(new Binding<>(TabToActivate::get, TabToActivate::set,
+                () -> tabToActivate.entrySet().stream().filter(entry -> entry.getValue().isSelected())
+                        .map(Map.Entry::getKey).findFirst().orElse(TabToActivate.LEFT),
+                tab -> tabToActivate.get(tab).setSelected(true)));
+
+        form.addComponent(new TitledSeparator(TabGroupsBundle.message("settings.group.closingPolicy")))
+                .addComponent(UI.PanelFactory.panel(tabLimit).withLabel(TabGroupsBundle.message("settings.tabLimit"))
+                        .resizeX(false).createPanel())
+                .addComponent(choices("settings.whenTabsExceedTheLimit", List.of(closeUnchanged, closeUnused)))
+                .addComponent(choices("settings.whenTheCurrentTabIsClosed", List.copyOf(tabToActivate.values())));
+    }
+
+    /** A label with its radio buttons below it, indented. */
+    private static @NotNull JPanel choices(@NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String labelKey,
+                                           @NotNull List<JBRadioButton> buttons) {
+        JPanel panel = new JPanel(new VerticalLayout(0));
+        panel.add(new JBLabel(TabGroupsBundle.message(labelKey)));
+        ButtonGroup group = new ButtonGroup();
+        for (JBRadioButton button : buttons) {
+            group.add(button);
+            JPanel indented = new JPanel(new VerticalLayout(0));
+            indented.setBorder(JBUI.Borders.emptyLeft(CHOICES_INDENT));
+            indented.add(button);
+            panel.add(indented);
+        }
+        return panel;
+    }
+
     @Override
     public boolean isModified() {
-        return checkBoxes.keySet().stream().anyMatch(this::isChangedHere)
-                || saveTabsPerChangelist.isSelected() != ChangelistTabsSettings.getInstance().isEnabled();
+        return editorTabSettings.stream().anyMatch(Binding::isChangedHere) || saveTabsPerChangelist.isChangedHere();
     }
 
     /**
@@ -85,35 +147,61 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     @Override
     public void apply() {
         boolean editorTabsChanged = false;
-        for (Map.Entry<EditorTabOption, JBCheckBox> entry : checkBoxes.entrySet()) {
-            if (!isChangedHere(entry.getKey())) continue;
-            entry.getKey().set(entry.getValue().isSelected());
-            editorTabsChanged = true;
+        for (Binding<?> setting : editorTabSettings) {
+            editorTabsChanged |= setting.apply();
         }
         if (editorTabsChanged) UISettings.getInstance().fireUISettingsChanged();
-        ChangelistTabsSettings.getInstance().setEnabled(saveTabsPerChangelist.isSelected());
+        saveTabsPerChangelist.apply();
         reset();
     }
 
     /** Shows the current values, also after they were changed elsewhere, e.g. in the Editor Tabs settings. */
     @Override
     public void reset() {
-        checkBoxes.forEach((option, checkBox) -> {
-            boolean value = option.get();
-            shownValues.put(option, value);
-            checkBox.setSelected(value);
-        });
-        saveTabsPerChangelist.setSelected(ChangelistTabsSettings.getInstance().isEnabled());
-    }
-
-    private boolean isChangedHere(@NotNull EditorTabOption option) {
-        return checkBoxes.get(option).isSelected() != shownValues.getOrDefault(option, option.get());
+        editorTabSettings.forEach(Binding::reset);
+        saveTabsPerChangelist.reset();
     }
 
     @Override
     public void disposeUIResources() {
-        checkBoxes.clear();
-        shownValues.clear();
+        editorTabSettings.clear();
         saveTabsPerChangelist = null;
+    }
+
+    /**
+     * A setting and the control that shows it on this page, with the value shown at the last {@link #reset()}: the
+     * setting counts as changed here only if the control no longer shows that value.
+     */
+    private static final class Binding<T> {
+        private final Supplier<T> setting;
+        private final Consumer<T> setSetting;
+        private final Supplier<T> control;
+        private final Consumer<T> setControl;
+        private T shown;
+
+        Binding(@NotNull Supplier<T> setting, @NotNull Consumer<T> setSetting,
+                @NotNull Supplier<T> control, @NotNull Consumer<T> setControl) {
+            this.setting = setting;
+            this.setSetting = setSetting;
+            this.control = control;
+            this.setControl = setControl;
+            this.shown = setting.get();
+        }
+
+        boolean isChangedHere() {
+            return !Objects.equals(control.get(), shown);
+        }
+
+        /** Writes the control's value to the setting if it was changed here, and tells whether it was. */
+        boolean apply() {
+            if (!isChangedHere()) return false;
+            setSetting.accept(control.get());
+            return true;
+        }
+
+        void reset() {
+            shown = setting.get();
+            setControl.accept(shown);
+        }
     }
 }

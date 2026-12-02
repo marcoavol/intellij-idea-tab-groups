@@ -5,6 +5,11 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The *Closing Policy* of the Editor Tabs settings on the plugin's settings page as well: *Tab limit*, *When tabs
+  exceed the limit* and *When the current tab is closed, activate*.
+
 ### Removed
 
 - *Keep Tab Open* in the tool window's ⋮ menu. Double-click the preview tab instead, as before.

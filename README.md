@@ -116,8 +116,9 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs* (or **Tab Groups Settings…** in
 the tool window's ⋮ menu), brings together the Editor Tabs settings the tool window follows: *Show file icon*, *Show
 file extension*, *Show directory for non-unique file names*, *Mark modified*, *Show full path on mouse hover*, *Sort
-tabs alphabetically*, *Keep pinned tabs first*, *Enable preview tab* and *Prefer existing tab in inactive split pane*
-(Advanced Settings: *When navigating to a file, prefer selecting existing tab in inactive split pane*). These are not
+tabs alphabetically*, *Keep pinned tabs first*, *Enable preview tab*, *Prefer existing tab in inactive split pane*
+(Advanced Settings: *When navigating to a file, prefer selecting existing tab in inactive split pane*) and the *Closing
+Policy* (*Tab limit*, *When tabs exceed the limit*, *When the current tab is closed, activate*). These are not
 copies: the page shows and changes the IDE's own settings, so a change there also applies to the tab bar, and the
 other way round. They apply to the whole IDE. Unlike the Editor Tabs settings, which grey most of them out while *Tab
 placement* is *None*, the page always lets you change them.
@@ -151,6 +152,8 @@ settings take effect immediately.
 | *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
 | *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. Dragging a tab in the tree turns it off, like in the tab bar. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
+| *Tab limit*, *When tabs exceed the limit* | Settings → Editor → General → Editor Tabs | Opening more tabs than the limit in an editor window closes tabs there, which then leave the tree as well. |
+| *When the current tab is closed, activate* | Settings → Editor → General → Editor Tabs | Which tab is selected when the selected tab is closed, also from the tree. |
 | *Keep pinned tabs on the left* | Settings → Advanced Settings → Editor Tabs | Whether pinned tabs come first in their group. |
 | *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme, with the same space to the edges as the selection. |
 | File status colours | Settings → Version Control → File Status Colors | Tab names are coloured by VCS status, e.g. blue for modified, green for added. |

@@ -41,18 +41,22 @@ public class TestChangelistTabs extends BasePlatformTestCase {
         return snapshot;
     }
 
+    private boolean hasSavedTabs(String changelistId) {
+        return tabs.getState().snapshots.containsKey(changelistId);
+    }
+
     public void testForgetsOneChangelist() {
         save("one");
         save("two");
         tabs.forget("one");
-        assertFalse(tabs.hasSavedTabs("one"));
-        assertTrue(tabs.hasSavedTabs("two"));
+        assertFalse(hasSavedTabs("one"));
+        assertTrue(hasSavedTabs("two"));
     }
 
     public void testTurningTheSettingOffForgetsEverything() {
         save("one");
         settings.setEnabled(false);
-        assertFalse(tabs.hasSavedTabs("one"));
+        assertFalse(hasSavedTabs("one"));
     }
 
     /** Tabs saved before the setting was turned off in another project's window are not loaded. */
@@ -61,7 +65,7 @@ public class TestChangelistTabs extends BasePlatformTestCase {
         state.snapshots.put("one", new TabSnapshot());
         settings.setEnabled(false);
         tabs.loadState(state);
-        assertFalse(tabs.hasSavedTabs("one"));
+        assertFalse(hasSavedTabs("one"));
     }
 
     public void testSavedTabsFollowARenamedFile() throws Exception {

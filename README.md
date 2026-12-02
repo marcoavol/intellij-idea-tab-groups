@@ -129,8 +129,8 @@ placement* is *None*, the page always lets you change them.
 activating another changelist saves the open tabs for the previous one, with pinned tabs and pinned groups, and
 restores those saved for the activated one, or starts with no tabs if it has none. The setting applies to the whole
 IDE; the tabs are saved per project.
-- **Forget Saved Tabs** in the context menu of a changelist in the Commit tool window forgets its saved tabs. Deleting
-  the changelist forgets them too, and turning the setting off forgets all of them.
+- Deleting a changelist forgets its saved tabs, and turning the setting off forgets all of them. To start a
+  changelist afresh, close its tabs.
 - Changelists are found by their ID, so renaming one keeps its tabs. Moved or renamed files stay in the saved tabs;
   deleted ones are skipped.
 - The preview tab and tabs without a file (e.g. diffs) are not saved. Tabs of detached editor windows (*Open in New

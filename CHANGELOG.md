@@ -9,9 +9,8 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Save and restore tabs per changelist, in Settings › Editor › General › Editor Tabs (Tab Groups), off by default.
   Activating another changelist saves the open tabs, with pinned tabs and pinned groups, for the previous one and
-  restores those saved for the activated one, or starts with no tabs. *Forget Saved Tabs* in a changelist's context
-  menu in the Commit tool window forgets its saved tabs; deleting the changelist or turning the setting off does too.
-  Stored locally per project in `.idea/workspace.xml`.
+  restores those saved for the activated one, or starts with no tabs. Deleting the changelist or turning the setting
+  off forgets the saved tabs. Stored locally per project in `.idea/workspace.xml`.
 
 ## [1.1.0]
 

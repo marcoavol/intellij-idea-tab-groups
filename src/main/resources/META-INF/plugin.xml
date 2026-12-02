@@ -89,10 +89,5 @@
             <separator/>
             <action id="TabGroups.KeepOpen" class="ch.marcoavol.tabgroups.actions.KeepOpenAction"/>
         </group>
-
-        <!-- Context menu of changelists in the Commit tool window, next to the platform's own changelist actions. -->
-        <action id="TabGroups.ForgetSavedTabs" class="ch.marcoavol.tabgroups.actions.ForgetSavedTabsAction">
-            <add-to-group group-id="ChangesViewPopupMenu" anchor="after" relative-to-action="ChangesView.Rename"/>
-        </action>
     </actions>
 </idea-plugin>

@@ -49,11 +49,7 @@ public final class ChangelistTabs implements PersistentStateComponent<Changelist
         TabSwitcher.restore(project, saved != null ? saved : new TabSnapshot());
     }
 
-    public boolean hasSavedTabs(@NotNull String changelistId) {
-        return state.snapshots.containsKey(changelistId);
-    }
-
-    public void forget(@NotNull String changelistId) {
+    void forget(@NotNull String changelistId) {
         state.snapshots.remove(changelistId);
     }
 

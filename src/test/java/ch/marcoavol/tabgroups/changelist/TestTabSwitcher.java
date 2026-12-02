@@ -1,5 +1,6 @@
 package ch.marcoavol.tabgroups.changelist;
 
+import ch.marcoavol.tabgroups.EditorSplits;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
@@ -7,7 +8,6 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.FileEditorManagerTestCase;
 import com.intellij.testFramework.PlatformTestUtil;
 
-import javax.swing.SwingConstants;
 import java.util.List;
 import java.util.Set;
 
@@ -75,8 +75,7 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         VirtualFile a = open("A.txt");
         VirtualFile b = myFixture.addFileToProject("B.txt", "text").getVirtualFile();
         try {
-            EditorWindow secondary = manager.getCurrentWindow().split(SwingConstants.VERTICAL, true, b, false);
-            assertNotNull(secondary);
+            EditorWindow secondary = EditorSplits.split(manager.getCurrentWindow(), b);
             secondary.closeFile(a);
             TabSnapshot snapshot = TabSwitcher.capture(getProject());
             assertEquals(2, snapshot.windows.size());
@@ -92,20 +91,8 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
             TabSwitcher.restore(getProject(), snapshot);
             assertEquals(List.of(a, b), manager.getWindows()[0].getFileList());
         } finally {
-            unsplitAll();
+            EditorSplits.unsplitAll(manager);
         }
     }
 
-    /**
-     * Closes the tabs of all editor windows, which also joins the windows again, and lets the IDE release their editors
-     * before the test ends, as in {@code TestOpenTabs}: joining the windows with their tabs still open could leave the
-     * editor of a split unreleased now and then.
-     */
-    private void unsplitAll() {
-        for (EditorWindow window : manager.getWindows()) {
-            for (VirtualFile file : window.getFileList()) window.closeFile(file);
-        }
-        manager.unsplitAllWindow();
-        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
-    }
 }

@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups.settings;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
+import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.options.SearchableConfigurable;
 import com.intellij.openapi.ui.panel.ComponentPanelBuilder;
@@ -19,9 +20,10 @@ import java.util.Map;
 
 /**
  * Settings › Editor › General › Editor Tabs (Tab Groups): the IDE's editor tab settings that the tool window follows,
- * in one place (see {@link EditorTabOption}). The IDE sorts the pages there by name (after Auto Import, which is
- * weighted first), so the name puts it right below Editor Tabs. IDE-wide like those settings, and always editable, unlike the Editor Tabs settings,
- * which grey most of them out while the tab bar is hidden (<i>Tab placement: None</i>).
+ * in one place (see {@link EditorTabOption}), and the plugin's own setting to save the tabs per changelist (see
+ * {@link ChangelistTabsSettings}). The IDE sorts the pages there by name (after Auto Import, which is weighted
+ * first), so the name puts it right below Editor Tabs. IDE-wide like those settings, and always editable, unlike the
+ * Editor Tabs settings, which grey most of them out while the tab bar is hidden (<i>Tab placement: None</i>).
  */
 public final class TabGroupsConfigurable implements SearchableConfigurable {
 
@@ -31,6 +33,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     private final Map<EditorTabOption, JBCheckBox> checkBoxes = new LinkedHashMap<>();
     /** The values at the last {@link #reset()}, to tell what was changed on this page. */
     private final Map<EditorTabOption, Boolean> shownValues = new HashMap<>();
+    private JBCheckBox saveTabsPerChangelist;
 
     @Override
     public @NotNull String getId() {
@@ -51,6 +54,10 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         addSection(form, "settings.group.appearance", EditorTabOption.APPEARANCE);
         addSection(form, "settings.group.order", EditorTabOption.ORDER);
         addSection(form, "settings.group.openingPolicy", EditorTabOption.OPENING_POLICY);
+        saveTabsPerChangelist = new JBCheckBox(TabGroupsBundle.message("settings.saveTabsPerChangelist"));
+        form.addComponent(new TitledSeparator(TabGroupsBundle.message("settings.group.changelists")))
+                .addComponent(new ComponentPanelBuilder(saveTabsPerChangelist)
+                        .withComment(TabGroupsBundle.message("settings.saveTabsPerChangelist.comment")).createPanel());
         return form.addComponentFillVertically(new JPanel(), 0).getPanel();
     }
 
@@ -67,7 +74,8 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
 
     @Override
     public boolean isModified() {
-        return checkBoxes.keySet().stream().anyMatch(this::isChangedHere);
+        return checkBoxes.keySet().stream().anyMatch(this::isChangedHere)
+                || saveTabsPerChangelist.isSelected() != ChangelistTabsSettings.getInstance().isEnabled();
     }
 
     /**
@@ -76,11 +84,14 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
      */
     @Override
     public void apply() {
-        if (!isModified()) return;
-        checkBoxes.forEach((option, checkBox) -> {
-            if (isChangedHere(option)) option.set(checkBox.isSelected());
-        });
-        UISettings.getInstance().fireUISettingsChanged();
+        boolean editorTabsChanged = false;
+        for (Map.Entry<EditorTabOption, JBCheckBox> entry : checkBoxes.entrySet()) {
+            if (!isChangedHere(entry.getKey())) continue;
+            entry.getKey().set(entry.getValue().isSelected());
+            editorTabsChanged = true;
+        }
+        if (editorTabsChanged) UISettings.getInstance().fireUISettingsChanged();
+        ChangelistTabsSettings.getInstance().setEnabled(saveTabsPerChangelist.isSelected());
         reset();
     }
 
@@ -92,6 +103,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
             shownValues.put(option, value);
             checkBox.setSelected(value);
         });
+        saveTabsPerChangelist.setSelected(ChangelistTabsSettings.getInstance().isEnabled());
     }
 
     private boolean isChangedHere(@NotNull EditorTabOption option) {
@@ -102,5 +114,6 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     public void disposeUIResources() {
         checkBoxes.clear();
         shownValues.clear();
+        saveTabsPerChangelist = null;
     }
 }

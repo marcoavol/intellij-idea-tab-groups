@@ -1,0 +1,117 @@
+package ch.marcoavol.tabgroups.changelist;
+
+import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
+import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
+import com.intellij.openapi.fileEditor.impl.EditorComposite;
+import com.intellij.openapi.fileEditor.impl.EditorWindow;
+import com.intellij.openapi.project.Project;
+import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.openapi.vfs.VirtualFileManager;
+import com.intellij.openapi.vfs.newvfs.NewVirtualFile;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Saves the open tabs of a project into a {@link TabSnapshot} and replaces them with the tabs of another. Call on the
+ * EDT.
+ *
+ * <p>Only public API is used, so the layout of the splits is not restored: the saved windows go to the windows of the
+ * main frame by index, and the tabs of further ones to the last. Floating windows ("Open in New Window") are closed;
+ * their tabs are saved with the first window.
+ */
+final class TabSwitcher {
+
+    private TabSwitcher() {
+    }
+
+    static @NotNull TabSnapshot capture(@NotNull Project project) {
+        FileEditorManagerEx manager = FileEditorManagerEx.getInstanceEx(project);
+        TabSnapshot snapshot = new TabSnapshot();
+        List<EditorWindow> mainWindows = mainWindows(manager);
+        for (EditorWindow window : mainWindows) snapshot.windows.add(tabsOf(window));
+        for (EditorWindow window : manager.getWindows()) {
+            if (!window.getOwner().isFloating()) continue;
+            if (snapshot.windows.isEmpty()) snapshot.windows.add(new TabSnapshot.WindowTabs());
+            TabSnapshot.WindowTabs first = snapshot.windows.get(0);
+            TabSnapshot.WindowTabs floating = tabsOf(window);
+            first.tabs.addAll(floating.tabs);
+            first.pinnedTabs.addAll(floating.pinnedTabs);
+        }
+        snapshot.currentWindow = Math.max(0, mainWindows.indexOf(manager.getCurrentWindow()));
+        snapshot.pinnedGroups.addAll(TabGroupingSettings.getInstance(project).getPinnedGroups());
+        return snapshot;
+    }
+
+    /** The tabs of a window, without the preview tab and without tabs that cannot be found again by URL. */
+    private static TabSnapshot.WindowTabs tabsOf(EditorWindow window) {
+        TabSnapshot.WindowTabs tabs = new TabSnapshot.WindowTabs();
+        for (VirtualFile file : window.getFileList()) {
+            EditorComposite composite = window.getComposite(file);
+            if (composite == null || composite.isPreview() || !isRestorable(file)) continue;
+            tabs.tabs.add(file.getUrl());
+            if (composite.isPinned()) tabs.pinnedTabs.add(file.getUrl());
+            if (file.equals(window.getSelectedFile())) tabs.selectedTab = file.getUrl();
+        }
+        return tabs;
+    }
+
+    /** Files in a file system, unlike those that only exist in memory, e.g. of a diff. */
+    private static boolean isRestorable(VirtualFile file) {
+        return file instanceof NewVirtualFile;
+    }
+
+    /**
+     * Closes all tabs and opens those of the snapshot. Files that no longer exist are skipped. The pinned groups are
+     * replaced last, once the tabs are open, so that no group loses its pin because its tabs were briefly closed.
+     */
+    static void restore(@NotNull Project project, @NotNull TabSnapshot snapshot) {
+        FileEditorManagerEx manager = FileEditorManagerEx.getInstanceEx(project);
+        closeAll(manager, Math.max(1, snapshot.windows.size()));
+        List<EditorWindow> windows = mainWindows(manager);
+        for (int i = 0; i < snapshot.windows.size(); i++) {
+            EditorWindow window = windows.isEmpty() ? null : windows.get(Math.min(i, windows.size() - 1));
+            open(manager, window, snapshot.windows.get(i));
+        }
+        windows = mainWindows(manager);
+        if (!windows.isEmpty()) windows.get(Math.min(snapshot.currentWindow, windows.size() - 1)).setAsCurrentWindow(false);
+        TabGroupingSettings.getInstance(project).setPinnedGroups(snapshot.pinnedGroups);
+    }
+
+    /**
+     * Closes the tabs of all windows. The first {@code keep} windows of the main frame stay, empty, for the saved
+     * tabs; the others are closed with their last tab, as usual.
+     */
+    private static void closeAll(FileEditorManagerEx manager, int keep) {
+        List<EditorWindow> mainWindows = mainWindows(manager);
+        for (EditorWindow window : manager.getWindows()) {
+            int index = mainWindows.indexOf(window);
+            boolean stays = index >= 0 && index < keep;
+            for (VirtualFile file : window.getFileList()) window.closeFile(file, !stays);
+        }
+    }
+
+    /**
+     * Opens the tabs in {@code window}, or in the current window if there is none yet (no tab was ever opened), in
+     * the saved order, then pins and selects them as saved.
+     */
+    private static void open(FileEditorManagerEx manager, @Nullable EditorWindow window, TabSnapshot.WindowTabs tabs) {
+        VirtualFileManager files = VirtualFileManager.getInstance();
+        if (window != null) window.setAsCurrentWindow(false);
+        for (String url : tabs.tabs) {
+            VirtualFile file = files.findFileByUrl(url);
+            if (file == null || !file.isValid()) continue;
+            manager.openFile(file, false, false);
+            if (window == null) window = manager.getCurrentWindow();
+            if (window != null && tabs.pinnedTabs.contains(url)) window.setFilePinned(file, true);
+        }
+        VirtualFile selected = tabs.selectedTab != null ? files.findFileByUrl(tabs.selectedTab) : null;
+        if (window != null && selected != null && window.isFileOpen(selected)) window.setSelectedComposite(selected, false);
+    }
+
+    private static List<EditorWindow> mainWindows(FileEditorManagerEx manager) {
+        return Arrays.stream(manager.getWindows()).filter(window -> !window.getOwner().isFloating()).toList();
+    }
+}

@@ -2,8 +2,11 @@ package ch.marcoavol.tabgroups.settings;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings;
+import com.intellij.ide.DataManager;
 import com.intellij.ide.ui.UISettings;
+import com.intellij.openapi.options.Configurable;
 import com.intellij.openapi.options.SearchableConfigurable;
+import com.intellij.openapi.options.ex.Settings;
 import com.intellij.openapi.ui.panel.ComponentPanelBuilder;
 import com.intellij.openapi.util.registry.Registry;
 import com.intellij.ui.JBIntSpinner;
@@ -42,6 +45,12 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     private static final String ID = "ch.marcoavol.tabgroups.settings";
 
     /**
+     * The pages of the Settings dialog with the same settings: <i>Editor Tabs</i> and <i>Advanced Settings</i>. Their
+     * ids are not public API, but only used to find the pages; if one is not found, nothing happens.
+     */
+    private static final List<String> PAGES_SHARING_SETTINGS = List.of("editor.preferences.tabs", "advanced.settings");
+
+    /**
      * The indent of the settings under their section title, and of choices under their label, as in the Kotlin UI DSL
      * of the Editor Tabs settings.
      */
@@ -50,6 +59,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     /** The IDE's editor tab settings on this page: a change also applies to the tab bar, so it fires a UI settings change. */
     private final List<Binding<?>> editorTabSettings = new ArrayList<>();
     private Binding<Boolean> saveTabsPerChangelist;
+    private JPanel component;
 
     @Override
     public @NotNull String getId() {
@@ -79,6 +89,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                 .addComponent(new ComponentPanelBuilder(saveTabs)
                         .withComment(TabGroupsBundle.message("settings.saveTabsPerChangelist.comment")).createPanel());
         JPanel panel = form.addComponentFillVertically(new JPanel(), 0).getPanel();
+        component = panel;
         // The dialog resets a page only when it is first shown, so a change applied on the Editor Tabs page
         // afterwards would not show up here when switching back.
         panel.addHierarchyListener(event -> {
@@ -164,13 +175,32 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
      */
     @Override
     public void apply() {
+        List<Configurable> pagesToUpdate = unchangedPagesSharingSettings();
         boolean editorTabsChanged = false;
         for (Binding<?> setting : editorTabSettings) {
             editorTabsChanged |= setting.apply();
         }
-        if (editorTabsChanged) UISettings.getInstance().fireUISettingsChanged();
+        if (editorTabsChanged) {
+            UISettings.getInstance().fireUISettingsChanged();
+            pagesToUpdate.forEach(Configurable::reset);
+        }
         saveTabsPerChangelist.apply();
         reset();
+    }
+
+    /**
+     * The pages of the open Settings dialog with the same settings that were already shown and have no changes of
+     * their own. The dialog resets a page only when it is first shown, so after an apply here they would still show
+     * the old values, and OK would write those back. Pages with changes of their own are left as they are, so
+     * those changes are not lost.
+     */
+    private @NotNull List<Configurable> unchangedPagesSharingSettings() {
+        Settings dialog = component == null ? null : Settings.KEY.getData(DataManager.getInstance().getDataContext(component));
+        if (dialog == null) return List.of();
+        return PAGES_SHARING_SETTINGS.stream()
+                .map(id -> dialog.getConfigurableWithInitializedUiComponent(id, false))
+                .filter(page -> page != null && !page.isModified())
+                .toList();
     }
 
     /** Shows the current values, also after they were changed elsewhere, e.g. in the Editor Tabs settings. */
@@ -190,6 +220,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     public void disposeUIResources() {
         editorTabSettings.clear();
         saveTabsPerChangelist = null;
+        component = null;
     }
 
     /**

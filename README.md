@@ -191,11 +191,18 @@ if missing, a JDK 21 on the first build.
 ./gradlew test          # run tests
 ./gradlew buildPlugin   # ZIP in build/distributions
 ./gradlew verifyPlugin  # IntelliJ Plugin Verifier (oldest and newest supported IDE)
+./gradlew testNewIde -PnewIdeVersion=2026.2  # run tests in a newer IDE than the one compiled against
 ```
 
 GitHub Actions runs `test` and `buildPlugin` on every push to `main` and every pull request
 (`.github/workflows/build.yml`). The slower `verifyPlugin` runs on every push to `main` and only for pull requests whose
 title starts with `Release ` (also right after a rename to it).
+
+Every Monday, `.github/workflows/new-ide.yml` runs the tests and the Plugin Verifier against the latest IntelliJ IDEA
+release, so a new release that breaks the plugin is noticed without a push. If the check fails, the workflow opens an
+issue *Not compatible with IntelliJ IDEA <version>*. As the plugin sets no `until-build`, a passing check needs no
+change and no release. Start it by hand under *Actions › New IDE › Run workflow*, also to re-enable it after GitHub
+paused it for 60 days without activity in the repository.
 
 ### Releasing
 1. In a pull request, raise `pluginVersion` in `gradle.properties` and change the tag in the screenshot URLs of the

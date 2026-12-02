@@ -46,9 +46,10 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
 
     /**
      * The pages of the Settings dialog with the same settings: <i>Editor Tabs</i> and <i>Advanced Settings</i>. Their
-     * ids are not public API, but only used to find the pages; if one is not found, nothing happens.
+     * ids are not public API, but only used to find the pages; if one is not found, nothing happens. A test
+     * checks that the IDE still has them.
      */
-    private static final List<String> PAGES_SHARING_SETTINGS = List.of("editor.preferences.tabs", "advanced.settings");
+    static final List<String> PAGES_SHARING_SETTINGS = List.of("editor.preferences.tabs", "advanced.settings");
 
     /**
      * The indent of the settings under their section title, and of choices under their label, as in the Kotlin UI DSL

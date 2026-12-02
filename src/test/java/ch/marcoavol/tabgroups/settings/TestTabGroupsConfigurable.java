@@ -4,6 +4,8 @@ import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.options.advanced.AdvancedSettings;
+import com.intellij.openapi.options.ex.ConfigurableExtensionPointUtil;
+import com.intellij.openapi.options.ex.ConfigurableVisitor;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.ui.JBIntSpinner;
 import com.intellij.ui.components.JBCheckBox;
@@ -235,5 +237,16 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         configurable.apply();
         assertFalse(settings.getActiveRightEditorOnClose());
         assertFalse(settings.getState().getActiveMruEditorOnClose());
+    }
+
+    /**
+     * The pages updated after an apply are found by their ids, which are not public API: this fails if the IDE no
+     * longer has a page with one of them, as the Settings dialog finds them.
+     */
+    public void testTheIdeHasThePagesSharingTheSettings() {
+        var groups = List.of(ConfigurableExtensionPointUtil.getConfigurableGroup(getProject(), true));
+        for (String id : TabGroupsConfigurable.PAGES_SHARING_SETTINGS) {
+            assertNotNull(id, ConfigurableVisitor.findById(id, groups));
+        }
     }
 }

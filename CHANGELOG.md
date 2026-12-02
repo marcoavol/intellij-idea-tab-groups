@@ -9,7 +9,8 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - More of the Editor Tabs settings that the tool window follows on the plugin's settings page: *Open new tabs at the
   end* and *Tab limit*, with a link to the Editor Tabs page for the rest of the *Closing Policy*.
-- The settings on the plugin's settings page are indented under their section titles, like on the Editor Tabs page.
+- The plugin's settings page is laid out like the Editor Tabs page: same section names, indents and spacing, *Open
+  new tabs at the end* under *Opening Policy*. *Keep pinned tabs first* is now *Sort pinned tabs first*.
 
 ### Fixed
 

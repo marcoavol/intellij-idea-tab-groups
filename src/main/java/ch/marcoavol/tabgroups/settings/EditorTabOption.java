@@ -44,13 +44,13 @@ public record EditorTabOption(@NotNull @PropertyKey(resourceBundle = "messages.T
     static final List<EditorTabOption> ORDER = List.of(
             new EditorTabOption("settings.sortTabsAlphabetically",
                     () -> ui().getSortTabsAlphabetically(), EditorTabOption::setSortTabsAlphabetically),
-            new EditorTabOption("settings.openTabsAtTheEnd",
-                    () -> ui().getOpenTabsAtTheEnd(), value -> ui().setOpenTabsAtTheEnd(value)),
-            new EditorTabOption("settings.keepPinnedTabsFirst",
+            new EditorTabOption("settings.sortPinnedTabsFirst",
                     () -> AdvancedSettings.getBoolean(KEEP_PINNED_TABS_FIRST),
                     value -> AdvancedSettings.setBoolean(KEEP_PINNED_TABS_FIRST, value)));
 
     static final List<EditorTabOption> OPENING_POLICY = List.of(
+            new EditorTabOption("settings.openTabsAtTheEnd",
+                    () -> ui().getOpenTabsAtTheEnd(), value -> ui().setOpenTabsAtTheEnd(value)),
             new EditorTabOption("settings.enablePreviewTab",
                     () -> ui().getOpenInPreviewTabIfPossible(), value -> ui().setOpenInPreviewTabIfPossible(value)),
             new EditorTabOption("settings.preferTabInInactiveSplit",

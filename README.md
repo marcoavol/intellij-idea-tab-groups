@@ -115,13 +115,13 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 ## Settings
 Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or **Tab Groups Settings…** in
 the tool window's ⋮ menu. The page brings together the Editor Tabs settings that the tool window follows, in the same
-sections as on *Editor Tabs*, and adds the plugin's own setting:
+sections and spacing as on *Editor Tabs*, and adds the plugin's own setting:
 
-- **Tab Appearance:** *Show file icon*, *Show file extension*, *Show directory for non-unique file names*, *Mark
+- **Appearance:** *Show file icon*, *Show file extension*, *Show directory for non-unique file names*, *Mark
   modified*, *Show full path on mouse hover*.
-- **Tab Order:** *Sort tabs alphabetically*, *Open new tabs at the end*, *Keep pinned tabs first* (Advanced
-  Settings: *Keep pinned tabs on the left*).
-- **Opening Policy:** *Enable preview tab*, *Prefer existing tab in inactive split pane* (Advanced Settings: *When
+- **Tab Order:** *Sort tabs alphabetically*, *Sort pinned tabs first* (Advanced Settings: *Keep pinned tabs on the
+  left*).
+- **Opening Policy:** *Open new tabs at the end*, *Enable preview tab*, *Prefer existing tab in inactive split pane* (Advanced Settings: *When
   navigating to a file, prefer selecting existing tab in inactive split pane*).
 - **Closing Policy:** *Tab limit*. The rest of it, *When tabs exceed the limit* and *When the current tab is closed,
   activate*, is only on the Editor Tabs page (the IDE offers no public API for it); a link leads there.

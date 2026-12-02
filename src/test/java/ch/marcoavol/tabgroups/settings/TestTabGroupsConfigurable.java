@@ -102,7 +102,7 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
 
     public void testKeepPinnedTabsFirstIsTheAdvancedSetting() {
         boolean keepFirst = AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST);
-        checkBox("settings.keepPinnedTabsFirst").setSelected(!keepFirst);
+        checkBox("settings.sortPinnedTabsFirst").setSelected(!keepFirst);
         configurable.apply();
         assertEquals(!keepFirst, AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST));
     }

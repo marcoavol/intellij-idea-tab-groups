@@ -9,9 +9,9 @@ import com.intellij.openapi.options.SearchableConfigurable;
 import com.intellij.openapi.options.ex.Settings;
 import com.intellij.openapi.ui.panel.ComponentPanelBuilder;
 import com.intellij.openapi.util.registry.Registry;
+import com.intellij.ui.HyperlinkLabel;
 import com.intellij.ui.JBIntSpinner;
 import com.intellij.ui.TitledSeparator;
-import com.intellij.ui.components.ActionLink;
 import com.intellij.ui.components.JBCheckBox;
 import com.intellij.util.ui.FormBuilder;
 import org.jetbrains.annotations.NotNull;
@@ -20,7 +20,6 @@ import org.jetbrains.annotations.PropertyKey;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import java.awt.event.ActionListener;
 import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +49,8 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
 
     /** The indent of the settings under their section title, as in the Kotlin UI DSL of the Editor Tabs settings. */
     private static final int INDENT = 20;
+    /** The space above a section title, like the medium gap above a group in the Kotlin UI DSL. */
+    private static final int SECTION_GAP = 20;
 
     /** The IDE's editor tab settings on this page: a change also applies to the tab bar, so it fires a UI settings change. */
     private final List<Binding<?>> editorTabSettings = new ArrayList<>();
@@ -99,7 +100,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     private static @NotNull FormBuilder startSection(@NotNull FormBuilder form,
                                                      @NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String titleKey) {
         return form.setFormLeftIndent(0)
-                .addComponent(new TitledSeparator(TabGroupsBundle.message(titleKey)))
+                .addComponent(new TitledSeparator(TabGroupsBundle.message(titleKey)), SECTION_GAP)
                 .setFormLeftIndent(INDENT);
     }
 
@@ -125,10 +126,12 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                 Math.max(10, Registry.intValue("ide.max.editor.tabs", 100)));
         editorTabSettings.add(new Binding<>(ui::getEditorTabLimit, ui::setEditorTabLimit,
                 tabLimit::getNumber, tabLimit::setNumber));
-        ActionListener showEditorTabsPage = event -> showEditorTabsPage();
+        HyperlinkLabel moreClosingPolicy = new HyperlinkLabel();
+        moreClosingPolicy.setTextWithHyperlink(TabGroupsBundle.message("settings.moreClosingPolicy"));
+        moreClosingPolicy.addHyperlinkListener(event -> showEditorTabsPage());
         startSection(form, "settings.group.closingPolicy")
                 .addLabeledComponent(TabGroupsBundle.message("settings.tabLimit"), tabLimit)
-                .addComponent(new ActionLink(TabGroupsBundle.message("settings.moreClosingPolicy"), showEditorTabsPage));
+                .addComponent(moreClosingPolicy);
     }
 
     private void showEditorTabsPage() {

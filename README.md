@@ -104,7 +104,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ### Context menus
 
-<img src="docs/screenshots/group-context-menu.png" width="436" alt="Context menu of a module group: Pin Group, then Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups and Close Unmodified Tabs in Group.">
+<img src="docs/screenshots/group-context-menu.png" width="456" alt="Context menu of a module group: Pin Group, then Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups and Close Unmodified Tabs in Group.">
 
 - Right-clicking a tab opens the tab bar's own context menu for that tab, without selecting it (Close, Close Others,
   Close All, Pin, Split, Move to …, entries of other plugins, …). Only *Close All to the Left/Right* is replaced by

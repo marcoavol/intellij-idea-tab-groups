@@ -26,7 +26,7 @@
         <a href="https://github.com/marcoavol/intellij-idea-tab-groups">GitHub</a>.</p>
         <p><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.1/docs/screenshots/group-by.png" width="400" height="298" hspace="8"
         alt="Group By menu of the Tab Groups tool window"> <img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.1/docs/screenshots/group-context-menu.png"
-        width="400" height="348" hspace="8" alt="Context menu of a group"></p>
+        width="400" height="298" hspace="8" alt="Context menu of a group"></p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

@@ -86,8 +86,6 @@
              View Mode, ..., Remove from Sidebar). -->
         <group id="TabGroups.ToolWindowMenu">
             <action id="TabGroups.OpenSettings" class="ch.marcoavol.tabgroups.actions.OpenSettingsAction"/>
-            <separator/>
-            <action id="TabGroups.KeepOpen" class="ch.marcoavol.tabgroups.actions.KeepOpenAction"/>
         </group>
     </actions>
 </idea-plugin>

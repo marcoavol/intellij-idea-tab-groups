@@ -3,6 +3,12 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Removed
+
+- *Keep Tab Open* in the tool window's ⋮ menu. Double-click the preview tab instead, as before.
+
 ## [1.2.0]
 
 ### Added

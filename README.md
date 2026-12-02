@@ -27,8 +27,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 ## Tab bar and Tab Groups
 - The tool window is independent of the editor tab bar: both can be used side by side. To use only the tool window,
   hide the tab bar with *Tab placement: None* in the Editor Tabs settings.
-- Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below), and **Keep Tab Open**
-  turns the preview tab into a regular tab.
+- Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below).
 - While the tool window is hidden, its tree is not updated; it catches up as soon as it is shown.
 
 ## The Tab Groups tool window
@@ -55,8 +54,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 ### Tabs
 - The tree follows the current editor. A single click shows a tab and keeps the focus in the tree; double click or
   Enter opens it for good.
-- The preview tab is shown in italics; double-clicking it or **Keep Tab Open** in the tool window's ⋮ menu turns it
-  into a regular tab, as does editing it.
+- The preview tab is shown in italics; double-clicking it turns it into a regular tab, as does editing it.
 - Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin).
   The **×** and the pin are always at the right end of the row.
 - Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).

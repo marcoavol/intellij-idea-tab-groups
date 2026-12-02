@@ -1,0 +1,79 @@
+# Checks once a week whether the plugin still works in the latest IntelliJ IDEA release: the tests run in it and the
+# Plugin Verifier checks it. The plugin has no until-build, so it is already installable in every new release and nothing
+# needs to be raised or released when the check passes. If it fails, the workflow opens an issue for that release, so
+# GitHub notifies the maintainer. Also runs by hand (Actions › New IDE › Run workflow) and for pull requests that change
+# this workflow. Development only: nothing of this ends up in the plugin. Uses only the workflow's own GITHUB_TOKEN.
+name: New IDE
+
+on:
+  schedule:
+    # Mondays, 06:00 UTC.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths: [ .github/workflows/new-ide.yml ]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Test and verify in the latest IntelliJ IDEA
+    runs-on: ubuntu-latest
+    steps:
+      # The verifier and the tests download full IDEs, which need more room than the runner leaves next to its
+      # preinstalled toolchains.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Look up the latest IntelliJ IDEA release
+        run: |
+          version=$(curl -fsSL 'https://data.services.jetbrains.com/products/releases?code=IIU&latest=true&type=release' \
+            | jq -r '.IIU[0].version')
+          echo "Latest IntelliJ IDEA release: $version"
+          echo "IDE_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Test in the latest release
+        id: test
+        run: ./gradlew testNewIde -PnewIdeVersion="$IDE_VERSION" --continue
+      # Runs even after failed tests, so the issue tells both results. Checks the oldest and the latest release.
+      - name: Verify against the oldest and latest release
+        id: verify
+        if: ${{ !cancelled() }}
+        run: ./gradlew verifyPlugin
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-ide-reports
+          path: |
+            build/reports/tests
+            build/reports/pluginVerifier
+      # One issue per release: none if an open one exists already, e.g. from last week's run.
+      - name: Open an issue
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEST: ${{ steps.test.outcome }}
+          VERIFY: ${{ steps.verify.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Not compatible with IntelliJ IDEA $IDE_VERSION"
+          if gh issue list --state open --search "\"$title\" in:title" --json title --jq '.[].title' | grep -qxF "$title"; then
+            echo "Issue \"$title\" is already open."
+            exit 0
+          fi
+          gh issue create --title "$title" --body "$(printf '%s\n' \
+            "The weekly check against the latest IntelliJ IDEA release ($IDE_VERSION) failed." \
+            "" \
+            "- Tests: $TEST" \
+            "- Plugin Verifier: $VERIFY" \
+            "" \
+            "Details and reports: $RUN_URL")"

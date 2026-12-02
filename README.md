@@ -113,6 +113,9 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 - Right and middle clicks act on the clicked row, across its full width, and leave the selection unchanged.
 
 ## Settings
+
+<img src="docs/screenshots/settings.png" width="600" alt="Settings page Editor Tabs (Tab Groups) with the sections Appearance, Tab Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
+
 Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or **Tab Groups Settings…** in
 the tool window's ⋮ menu. The page brings together the Editor Tabs settings that the tool window follows, in the same
 sections and spacing as on *Editor Tabs*, and adds the plugin's own setting:

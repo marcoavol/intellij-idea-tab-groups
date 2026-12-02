@@ -11,15 +11,29 @@ import com.intellij.openapi.project.ProjectManager;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Whether the tabs are saved and restored per changelist, IDE-wide. Stored locally only (no settings sync); the
- * tabs themselves are stored per project (see {@link ChangelistTabs}).
+ * Whether the tabs are saved and restored per changelist, and what happens to them when all files of a changelist are
+ * moved to another one, IDE-wide. Stored locally only (no settings sync); the tabs themselves are stored per project
+ * (see {@link ChangelistTabs}).
  */
 @Service(Service.Level.APP)
 @State(name = "TabGroupsChangelistTabsSettings", storages = @Storage(value = "tabGroups.xml", roamingType = RoamingType.DISABLED))
 public final class ChangelistTabsSettings implements PersistentStateComponent<ChangelistTabsSettings.State> {
 
+    /** What happens to the tabs of a changelist when <i>Move to Another Changelist</i> moved all its files. */
+    public enum MoveChoice {
+        /** Asks with a notification (see {@link MovedTabsNotification}). */
+        ASK,
+        /** Adds the tabs to those of the other changelist. */
+        ADD,
+        /** Replaces the tabs of the other changelist with them. */
+        REPLACE,
+        /** Leaves the tabs of both changelists as they are. */
+        KEEP_SEPARATE
+    }
+
     public static final class State {
         public boolean enabled = false;
+        public MoveChoice moveChoice = MoveChoice.ASK;
     }
 
     private State state = new State();
@@ -41,6 +55,14 @@ public final class ChangelistTabsSettings implements PersistentStateComponent<Ch
             ChangelistTabs tabs = project.getServiceIfCreated(ChangelistTabs.class);
             if (tabs != null) tabs.forgetAll();
         }
+    }
+
+    public @NotNull MoveChoice getMoveChoice() {
+        return state.moveChoice;
+    }
+
+    public void setMoveChoice(@NotNull MoveChoice moveChoice) {
+        state.moveChoice = moveChoice;
     }
 
     @Override

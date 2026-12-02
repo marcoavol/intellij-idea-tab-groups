@@ -19,13 +19,13 @@
             <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting. The
             Editor Tabs settings it uses are also in <i>Settings › Editor › General › Editor Tabs (Tab Groups)</i>.</li>
             <li>Optionally saves the open tabs and pinned groups per changelist and restores them when the changelist
-            is activated again.</li>
+            is activated again. When all files of a changelist are moved to another one, its tabs can go with them.</li>
         </ul>
         <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
         <p>Source code, releases and issues:
         <a href="https://github.com/marcoavol/intellij-idea-tab-groups">GitHub</a>.</p>
-        <p><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.1/docs/screenshots/group-by.png" width="400" height="298" hspace="8"
-        alt="Group By menu of the Tab Groups tool window"> <img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.1/docs/screenshots/group-context-menu.png"
+        <p><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.3.0/docs/screenshots/group-by.png" width="400" height="298" hspace="8"
+        alt="Group By menu of the Tab Groups tool window"> <img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.3.0/docs/screenshots/group-context-menu.png"
         width="400" height="298" hspace="8" alt="Context menu of a group"></p>
     ]]></description>
 
@@ -40,7 +40,8 @@
         <!-- Below Editor › General › Editor Tabs: the pages there are sorted by name (see settings.displayName). -->
         <applicationConfigurable parentId="preferences.editor" id="ch.marcoavol.tabgroups.settings" key="settings.displayName"
                                  instance="ch.marcoavol.tabgroups.settings.TabGroupsConfigurable"/>
-        <!-- Offers to turn "Sort tabs alphabetically" back on after a drag turned it off, like the tab bar does. -->
+        <!-- Offers to turn "Sort tabs alphabetically" back on after a drag turned it off, like the tab bar does, and
+             asks what happens to the tabs of a changelist whose files were all moved to another one. -->
         <notificationGroup id="Tab Groups" displayType="BALLOON" key="notification.group"/>
     </extensions>
 
@@ -51,6 +52,12 @@
         <listener class="ch.marcoavol.tabgroups.changelist.MovedFilesListener"
                   topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
     </projectListeners>
+
+    <applicationListeners>
+        <!-- Detects "Move to Another Changelist" (see ChangelistMoves), only while the tabs are saved per changelist. -->
+        <listener class="ch.marcoavol.tabgroups.changelist.MoveActionListener"
+                  topic="com.intellij.openapi.actionSystem.ex.AnActionListener"/>
+    </applicationListeners>
 
     <actions>
         <!-- Title action of the Tab Groups tool window. -->

@@ -2,6 +2,7 @@ package ch.marcoavol.tabgroups.settings;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings;
+import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings.MoveChoice;
 import com.intellij.ide.DataManager;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.options.Configurable;
@@ -13,23 +14,31 @@ import com.intellij.ui.HyperlinkLabel;
 import com.intellij.ui.JBIntSpinner;
 import com.intellij.ui.TitledSeparator;
 import com.intellij.ui.components.JBCheckBox;
+import com.intellij.ui.components.JBLabel;
+import com.intellij.ui.components.JBRadioButton;
+import com.intellij.ui.components.panels.VerticalLayout;
 import com.intellij.util.ui.FormBuilder;
+import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.PropertyKey;
 
+import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Settings › Editor › General › Editor Tabs (Tab Groups): the IDE's editor tab settings that the tool window follows,
- * in one place (see {@link EditorTabOption}), and the plugin's own setting to save the tabs per changelist (see
+ * in one place (see {@link EditorTabOption}), and the plugin's own settings to save the tabs per changelist (see
  * {@link ChangelistTabsSettings}). The IDE sorts the pages there by name (after Auto Import, which is weighted first),
  * so the name puts it right below Editor Tabs. IDE-wide like those settings, and always editable, unlike the Editor
  * Tabs settings, which grey most of them out while the tab bar is hidden (<i>Tab placement: None</i>).
@@ -54,7 +63,8 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
 
     /** The IDE's editor tab settings on this page: a change also applies to the tab bar, so it fires a UI settings change. */
     private final List<Binding<?>> editorTabSettings = new ArrayList<>();
-    private Binding<Boolean> saveTabsPerChangelist;
+    /** The plugin's own settings. */
+    private final List<Binding<?>> changelistSettings = new ArrayList<>();
     private JPanel component;
 
     @Override
@@ -70,20 +80,14 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     @Override
     public @NotNull JComponent createComponent() {
         editorTabSettings.clear();
+        changelistSettings.clear();
         FormBuilder form = FormBuilder.createFormBuilder()
                 .addComponent(ComponentPanelBuilder.createCommentComponent(TabGroupsBundle.message("settings.shared"), true));
         addCheckBoxes(form, "settings.group.appearance", EditorTabOption.APPEARANCE);
         addCheckBoxes(form, "settings.group.order", EditorTabOption.ORDER);
         addCheckBoxes(form, "settings.group.openingPolicy", EditorTabOption.OPENING_POLICY);
         addClosingPolicy(form);
-
-        JBCheckBox saveTabs = new JBCheckBox(TabGroupsBundle.message("settings.saveTabsPerChangelist"));
-        ChangelistTabsSettings changelistTabs = ChangelistTabsSettings.getInstance();
-        saveTabsPerChangelist = new Binding<>(changelistTabs::isEnabled, changelistTabs::setEnabled,
-                saveTabs::isSelected, saveTabs::setSelected);
-        startSection(form, "settings.group.changelists")
-                .addComponent(new ComponentPanelBuilder(saveTabs)
-                        .withComment(TabGroupsBundle.message("settings.saveTabsPerChangelist.comment")).createPanel());
+        addChangelists(form);
         JPanel panel = form.addComponentFillVertically(new JPanel(), 0).getPanel();
         // The dialog resets a page only when it is first shown, so a change applied on the Editor Tabs page
         // afterwards would not show up here when switching back.
@@ -134,6 +138,57 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                 .addComponent(moreClosingPolicy);
     }
 
+    /**
+     * Whether the tabs are saved per changelist, and what happens to them when all files of a changelist are moved to
+     * another one, which only matters while they are saved.
+     */
+    private void addChangelists(@NotNull FormBuilder form) {
+        ChangelistTabsSettings settings = ChangelistTabsSettings.getInstance();
+        JBCheckBox saveTabs = new JBCheckBox(TabGroupsBundle.message("settings.saveTabsPerChangelist"));
+        changelistSettings.add(new Binding<>(settings::isEnabled, settings::setEnabled,
+                saveTabs::isSelected, saveTabs::setSelected));
+
+        JBLabel moveLabel = new JBLabel(TabGroupsBundle.message("settings.moveTabs"));
+        JPanel moveChoices = new JPanel(new VerticalLayout(0));
+        moveChoices.setBorder(JBUI.Borders.emptyLeft(INDENT));
+        ButtonGroup group = new ButtonGroup();
+        Map<MoveChoice, JBRadioButton> buttons = new EnumMap<>(MoveChoice.class);
+        for (MoveChoice choice : MoveChoice.values()) {
+            JBRadioButton button = new JBRadioButton(moveChoiceText(choice));
+            group.add(button);
+            moveChoices.add(button);
+            buttons.put(choice, button);
+        }
+        moveChoices.add(ComponentPanelBuilder.createCommentComponent(
+                TabGroupsBundle.message("settings.moveTabs.comment"), true));
+        changelistSettings.add(new Binding<>(settings::getMoveChoice, settings::setMoveChoice,
+                () -> buttons.entrySet().stream().filter(entry -> entry.getValue().isSelected())
+                        .map(Map.Entry::getKey).findFirst().orElse(MoveChoice.ASK),
+                choice -> buttons.get(choice).setSelected(true)));
+
+        Runnable enableMoveChoices = () -> {
+            moveLabel.setEnabled(saveTabs.isSelected());
+            buttons.values().forEach(button -> button.setEnabled(saveTabs.isSelected()));
+        };
+        saveTabs.addItemListener(event -> enableMoveChoices.run());
+        enableMoveChoices.run();
+
+        startSection(form, "settings.group.changelists")
+                .addComponent(new ComponentPanelBuilder(saveTabs)
+                        .withComment(TabGroupsBundle.message("settings.saveTabsPerChangelist.comment")).createPanel())
+                .addComponent(moveLabel)
+                .addComponent(moveChoices);
+    }
+
+    private static @NotNull String moveChoiceText(@NotNull MoveChoice choice) {
+        return switch (choice) {
+            case ASK -> TabGroupsBundle.message("settings.moveTabs.ask");
+            case ADD -> TabGroupsBundle.message("settings.moveTabs.add");
+            case REPLACE -> TabGroupsBundle.message("settings.moveTabs.replace");
+            case KEEP_SEPARATE -> TabGroupsBundle.message("settings.moveTabs.keepSeparate");
+        };
+    }
+
     private void showEditorTabsPage() {
         Settings dialog = settingsDialog();
         if (dialog != null) dialog.select(dialog.find(EDITOR_TABS_PAGE));
@@ -146,7 +201,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
 
     @Override
     public boolean isModified() {
-        return editorTabSettings.stream().anyMatch(Binding::isChangedHere) || saveTabsPerChangelist.isChangedHere();
+        return Stream.concat(editorTabSettings.stream(), changelistSettings.stream()).anyMatch(Binding::isChangedHere);
     }
 
     /**
@@ -164,7 +219,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
             UISettings.getInstance().fireUISettingsChanged();
             pagesToUpdate.forEach(Configurable::reset);
         }
-        saveTabsPerChangelist.apply();
+        changelistSettings.forEach(Binding::apply);
         reset();
     }
 
@@ -187,19 +242,19 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     @Override
     public void reset() {
         editorTabSettings.forEach(Binding::reset);
-        saveTabsPerChangelist.reset();
+        changelistSettings.forEach(Binding::reset);
     }
 
     /** Shows the current value of every setting not changed on this page, keeping the changes made here. */
     void showChangesMadeElsewhere() {
         editorTabSettings.forEach(Binding::showChangeMadeElsewhere);
-        saveTabsPerChangelist.showChangeMadeElsewhere();
+        changelistSettings.forEach(Binding::showChangeMadeElsewhere);
     }
 
     @Override
     public void disposeUIResources() {
         editorTabSettings.clear();
-        saveTabsPerChangelist = null;
+        changelistSettings.clear();
         component = null;
     }
 

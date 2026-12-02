@@ -43,6 +43,25 @@ public final class TabSnapshot {
         }
     }
 
+    /**
+     * Adds the tabs of another snapshot, window by window, after the tabs here and without the tabs already here.
+     * The selected tabs and the current window stay, unless there are no tabs here yet.
+     */
+    void add(@NotNull TabSnapshot other) {
+        if (windows.isEmpty()) currentWindow = other.currentWindow;
+        for (int i = 0; i < other.windows.size(); i++) {
+            if (i == windows.size()) windows.add(new WindowTabs());
+            WindowTabs window = windows.get(i);
+            WindowTabs added = other.windows.get(i);
+            for (String url : added.tabs) {
+                if (!window.tabs.contains(url)) window.tabs.add(url);
+            }
+            window.pinnedTabs.addAll(added.pinnedTabs);
+            if (window.selectedTab == null) window.selectedTab = added.selectedTab;
+        }
+        pinnedGroups.addAll(other.pinnedGroups);
+    }
+
     private static String moved(String url, String oldUrl, String newUrl) {
         if (url.equals(oldUrl)) return newUrl;
         return url.startsWith(oldUrl + "/") ? newUrl + url.substring(oldUrl.length()) : url;

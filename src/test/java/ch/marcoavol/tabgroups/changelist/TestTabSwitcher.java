@@ -11,7 +11,7 @@ import com.intellij.testFramework.PlatformTestUtil;
 import java.util.List;
 import java.util.Set;
 
-/** Saving and restoring the open tabs against a real editor manager. */
+/** Saving, restoring and adding to the open tabs against a real editor manager. */
 public class TestTabSwitcher extends FileEditorManagerTestCase {
 
     private VirtualFile open(String path) {
@@ -95,4 +95,22 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         }
     }
 
+    public void testAddsTabsAndKeepsTheSelectionAndThePinnedGroups() {
+        TabGroupingSettings settings = TabGroupingSettings.getInstance(getProject());
+        VirtualFile a = open("A.txt");
+        VirtualFile b = open("B.txt");
+        manager.getCurrentWindow().setFilePinned(b, true);
+        settings.setGroupPinned("|m:lib", true);
+        TabSnapshot added = TabSwitcher.capture(getProject());
+        TabSwitcher.restore(getProject(), new TabSnapshot());
+        VirtualFile c = open("C.txt");
+        settings.setGroupPinned("|m:app", true);
+
+        TabSwitcher.add(getProject(), added);
+        EditorWindow window = manager.getCurrentWindow();
+        assertSameElements(window.getFileList(), a, b, c);
+        assertTrue(window.getComposite(b).isPinned());
+        assertEquals(c, window.getSelectedFile());
+        assertEquals(Set.of("|m:app", "|m:lib"), settings.getPinnedGroups());
+    }
 }

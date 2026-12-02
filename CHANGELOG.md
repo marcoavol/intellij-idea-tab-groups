@@ -3,6 +3,15 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0]
+
+### Added
+
+- When *Move to Another Changelist…* moves all files of a changelist to another one, a notification asks what
+  happens to its tabs: *Add* them to the tabs of the other changelist, *Replace* those, or *Keep Separate*. *Always…*
+  does the same and remembers the answer. Only while *Save and restore tabs per changelist* is on; the answer can be
+  changed under *Changelists* on the plugin's settings page, where *Ask* brings the notification back.
+
 ## [1.2.1]
 
 ### Added

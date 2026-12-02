@@ -14,7 +14,6 @@ import com.intellij.ui.components.JBRadioButton;
 import com.intellij.ui.components.panels.VerticalLayout;
 import com.intellij.util.ui.FormBuilder;
 import com.intellij.util.ui.JBUI;
-import com.intellij.util.ui.UI;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.PropertyKey;
 
@@ -41,8 +40,11 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     /** Same as the {@code id} in plugin.xml. */
     private static final String ID = "ch.marcoavol.tabgroups.settings";
 
-    /** The indent of the choices under their label, as in the Kotlin UI DSL of the Editor Tabs settings. */
-    private static final int CHOICES_INDENT = 20;
+    /**
+     * The indent of the settings under their section title, and of choices under their label, as in the Kotlin UI DSL
+     * of the Editor Tabs settings.
+     */
+    private static final int INDENT = 20;
 
     /** The IDE's editor tab settings on this page: a change also applies to the tab bar, so it fires a UI settings change. */
     private final List<Binding<?>> editorTabSettings = new ArrayList<>();
@@ -63,25 +65,33 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         editorTabSettings.clear();
         FormBuilder form = FormBuilder.createFormBuilder()
                 .addComponent(ComponentPanelBuilder.createCommentComponent(TabGroupsBundle.message("settings.shared"), true));
-        addSection(form, "settings.group.appearance", EditorTabOption.APPEARANCE);
-        addSection(form, "settings.group.order", EditorTabOption.ORDER);
-        addSection(form, "settings.group.openingPolicy", EditorTabOption.OPENING_POLICY);
+        addCheckBoxes(form, "settings.group.appearance", EditorTabOption.APPEARANCE);
+        addCheckBoxes(form, "settings.group.order", EditorTabOption.ORDER);
+        addCheckBoxes(form, "settings.group.openingPolicy", EditorTabOption.OPENING_POLICY);
         addClosingPolicy(form);
 
         JBCheckBox saveTabs = new JBCheckBox(TabGroupsBundle.message("settings.saveTabsPerChangelist"));
         ChangelistTabsSettings changelistTabs = ChangelistTabsSettings.getInstance();
         saveTabsPerChangelist = new Binding<>(changelistTabs::isEnabled, changelistTabs::setEnabled,
                 saveTabs::isSelected, saveTabs::setSelected);
-        form.addComponent(new TitledSeparator(TabGroupsBundle.message("settings.group.changelists")))
+        startSection(form, "settings.group.changelists")
                 .addComponent(new ComponentPanelBuilder(saveTabs)
                         .withComment(TabGroupsBundle.message("settings.saveTabsPerChangelist.comment")).createPanel());
         return form.addComponentFillVertically(new JPanel(), 0).getPanel();
     }
 
-    private void addSection(@NotNull FormBuilder form,
-                            @NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String titleKey,
-                            @NotNull List<EditorTabOption> options) {
-        form.addComponent(new TitledSeparator(TabGroupsBundle.message(titleKey)));
+    /** Adds the section title; what is added to the form afterwards is indented below it. */
+    private static @NotNull FormBuilder startSection(@NotNull FormBuilder form,
+                                                     @NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String titleKey) {
+        return form.setFormLeftIndent(0)
+                .addComponent(new TitledSeparator(TabGroupsBundle.message(titleKey)))
+                .setFormLeftIndent(INDENT);
+    }
+
+    private void addCheckBoxes(@NotNull FormBuilder form,
+                               @NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String titleKey,
+                               @NotNull List<EditorTabOption> options) {
+        startSection(form, titleKey);
         for (EditorTabOption option : options) {
             JBCheckBox checkBox = new JBCheckBox(TabGroupsBundle.message(option.textKey()));
             editorTabSettings.add(new Binding<>(option::get, option::set, checkBox::isSelected, checkBox::setSelected));
@@ -112,9 +122,8 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                         .map(Map.Entry::getKey).findFirst().orElse(TabToActivate.LEFT),
                 tab -> tabToActivate.get(tab).setSelected(true)));
 
-        form.addComponent(new TitledSeparator(TabGroupsBundle.message("settings.group.closingPolicy")))
-                .addComponent(UI.PanelFactory.panel(tabLimit).withLabel(TabGroupsBundle.message("settings.tabLimit"))
-                        .resizeX(false).createPanel())
+        startSection(form, "settings.group.closingPolicy")
+                .addLabeledComponent(TabGroupsBundle.message("settings.tabLimit"), tabLimit)
                 .addComponent(choices("settings.whenTabsExceedTheLimit", List.of(closeUnchanged, closeUnused)))
                 .addComponent(choices("settings.whenTheCurrentTabIsClosed", List.copyOf(tabToActivate.values())));
     }
@@ -128,7 +137,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         for (JBRadioButton button : buttons) {
             group.add(button);
             JPanel indented = new JPanel(new VerticalLayout(0));
-            indented.setBorder(JBUI.Borders.emptyLeft(CHOICES_INDENT));
+            indented.setBorder(JBUI.Borders.emptyLeft(INDENT));
             indented.add(button);
             panel.add(indented);
         }

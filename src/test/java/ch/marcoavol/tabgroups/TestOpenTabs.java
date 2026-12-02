@@ -111,21 +111,8 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
                     entries.stream().map(TabEntry::windowLabel).toList());
             assertNotSame(entries.get(0).window(), entries.get(1).window());
         } finally {
-            unsplitAll();
+            EditorWindows.closeAllAndUnsplit(manager);
         }
-    }
-
-    /**
-     * Closes the tabs of all editor windows, which also joins the windows again, and lets the IDE release their editors
-     * before the test ends. Joining the windows with their tabs still open could leave the editor of a split unreleased
-     * now and then, which failed the test.
-     */
-    private void unsplitAll() {
-        for (EditorWindow window : manager.getWindows()) {
-            for (VirtualFile file : window.getFileList()) window.closeFile(file);
-        }
-        manager.unsplitAllWindow();
-        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
     }
 
     private TabEntry entry(VirtualFile file, EditorWindow window) {
@@ -151,7 +138,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             assertSame("the moved tab is selected", secondary, manager.getCurrentWindow());
             assertEquals(b, secondary.getSelectedFile());
         } finally {
-            unsplitAll();
+            EditorWindows.closeAllAndUnsplit(manager);
         }
     }
 
@@ -167,7 +154,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             assertEquals(List.of(b), primary.getFileList());
             assertEquals(List.of(a), secondary.getFileList());
         } finally {
-            unsplitAll();
+            EditorWindows.closeAllAndUnsplit(manager);
         }
     }
 
@@ -183,7 +170,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             assertTrue(secondary.isFileOpen(b));
             assertFalse(primary.isFileOpen(b));
         } finally {
-            unsplitAll();
+            EditorWindows.closeAllAndUnsplit(manager);
         }
     }
 
@@ -199,7 +186,7 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
             assertFalse(OpenTabs.isShown(entry(a, primary)));
             assertTrue(OpenTabs.isShown(entry(a, secondary)));
         } finally {
-            unsplitAll();
+            EditorWindows.closeAllAndUnsplit(manager);
         }
     }
 

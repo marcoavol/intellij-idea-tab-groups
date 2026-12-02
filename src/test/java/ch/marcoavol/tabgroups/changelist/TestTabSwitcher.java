@@ -1,11 +1,11 @@
 package ch.marcoavol.tabgroups.changelist;
 
+import ch.marcoavol.tabgroups.EditorWindows;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.FileEditorManagerTestCase;
-import com.intellij.testFramework.PlatformTestUtil;
 
 import javax.swing.SwingConstants;
 import java.util.List;
@@ -17,8 +17,14 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
     private VirtualFile open(String path) {
         VirtualFile file = myFixture.addFileToProject(path, "text").getVirtualFile();
         manager.openFile(file, true);
-        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+        EditorWindows.awaitEditors(manager);
         return file;
+    }
+
+    /** Restores the snapshot and waits for the editors of its tabs, so that the next restore can close them. */
+    private void restore(TabSnapshot snapshot) {
+        TabSwitcher.restore(getProject(), snapshot);
+        EditorWindows.awaitEditors(manager);
     }
 
     private List<VirtualFile> openFiles() {
@@ -35,10 +41,10 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         List<VirtualFile> order = window.getFileList(); // pinned tabs may come first
         TabSnapshot snapshot = TabSwitcher.capture(getProject());
 
-        TabSwitcher.restore(getProject(), new TabSnapshot());
+        restore(new TabSnapshot());
         assertEmpty(openFiles());
 
-        TabSwitcher.restore(getProject(), snapshot);
+        restore(snapshot);
         window = manager.getCurrentWindow();
         assertEquals(order, window.getFileList());
         assertTrue(window.getComposite(b).isPinned());
@@ -53,10 +59,10 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         TabSnapshot snapshot = TabSwitcher.capture(getProject());
         assertEquals(Set.of("|m:app"), snapshot.pinnedGroups);
 
-        TabSwitcher.restore(getProject(), new TabSnapshot());
+        restore(new TabSnapshot());
         assertEmpty(settings.getPinnedGroups());
 
-        TabSwitcher.restore(getProject(), snapshot);
+        restore(snapshot);
         assertEquals(Set.of("|m:app"), settings.getPinnedGroups());
     }
 
@@ -64,10 +70,10 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         VirtualFile a = open("A.txt");
         VirtualFile b = open("B.txt");
         TabSnapshot snapshot = TabSwitcher.capture(getProject());
-        TabSwitcher.restore(getProject(), new TabSnapshot());
+        restore(new TabSnapshot());
         WriteAction.runAndWait(() -> b.delete(this));
 
-        TabSwitcher.restore(getProject(), snapshot);
+        restore(snapshot);
         assertEquals(List.of(a), openFiles());
     }
 
@@ -81,31 +87,18 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
             TabSnapshot snapshot = TabSwitcher.capture(getProject());
             assertEquals(2, snapshot.windows.size());
 
-            TabSwitcher.restore(getProject(), snapshot);
+            restore(snapshot);
             EditorWindow[] windows = manager.getWindows();
             assertEquals(2, windows.length);
             assertEquals(List.of(a), windows[0].getFileList());
             assertEquals(List.of(b), windows[1].getFileList());
 
-            TabSwitcher.restore(getProject(), new TabSnapshot());
+            restore(new TabSnapshot());
             assertEquals("the splits go with their tabs", 1, manager.getWindows().length);
-            TabSwitcher.restore(getProject(), snapshot);
+            restore(snapshot);
             assertEquals(List.of(a, b), manager.getWindows()[0].getFileList());
         } finally {
-            unsplitAll();
+            EditorWindows.closeAllAndUnsplit(manager);
         }
-    }
-
-    /**
-     * Closes the tabs of all editor windows, which also joins the windows again, and lets the IDE release their editors
-     * before the test ends, as in {@code TestOpenTabs}: joining the windows with their tabs still open could leave the
-     * editor of a split unreleased now and then.
-     */
-    private void unsplitAll() {
-        for (EditorWindow window : manager.getWindows()) {
-            for (VirtualFile file : window.getFileList()) window.closeFile(file);
-        }
-        manager.unsplitAllWindow();
-        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
     }
 }

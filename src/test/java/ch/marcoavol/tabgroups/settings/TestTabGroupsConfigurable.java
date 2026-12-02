@@ -4,7 +4,10 @@ import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.options.advanced.AdvancedSettings;
+import com.intellij.openapi.options.ex.ConfigurableExtensionPointUtil;
+import com.intellij.openapi.options.ex.ConfigurableVisitor;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.ui.JBIntSpinner;
 import com.intellij.ui.components.JBCheckBox;
 import com.intellij.util.ui.UIUtil;
 
@@ -18,6 +21,7 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
     private final TabGroupsConfigurable configurable = new TabGroupsConfigurable();
     private List<Boolean> originalValues;
     private boolean originalAlwaysKeepSorted;
+    private int originalTabLimit;
     private JComponent component;
 
     private static List<EditorTabOption> allOptions() {
@@ -29,7 +33,9 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
     protected void setUp() throws Exception {
         super.setUp();
         originalValues = allOptions().stream().map(EditorTabOption::get).toList();
-        originalAlwaysKeepSorted = UISettings.getInstance().getAlwaysKeepTabsAlphabeticallySorted();
+        UISettings settings = UISettings.getInstance();
+        originalAlwaysKeepSorted = settings.getAlwaysKeepTabsAlphabeticallySorted();
+        originalTabLimit = settings.getEditorTabLimit();
         component = configurable.createComponent();
         configurable.reset();
     }
@@ -40,7 +46,9 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
             configurable.disposeUIResources();
             List<EditorTabOption> options = allOptions();
             for (int i = 0; i < options.size(); i++) options.get(i).set(originalValues.get(i));
-            UISettings.getInstance().setAlwaysKeepTabsAlphabeticallySorted(originalAlwaysKeepSorted);
+            UISettings settings = UISettings.getInstance();
+            settings.setAlwaysKeepTabsAlphabeticallySorted(originalAlwaysKeepSorted);
+            settings.setEditorTabLimit(originalTabLimit);
             ChangelistTabsSettings.getInstance().setEnabled(false);
         } catch (Throwable e) {
             addSuppressedException(e);
@@ -54,6 +62,10 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         return UIUtil.findComponentsOfType(component, JBCheckBox.class).stream()
                 .filter(checkBox -> text.equals(checkBox.getText()))
                 .findFirst().orElseThrow();
+    }
+
+    private JBIntSpinner tabLimit() {
+        return UIUtil.findComponentsOfType(component, JBIntSpinner.class).getFirst();
     }
 
     public void testShowsEveryOption() {
@@ -90,7 +102,7 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
 
     public void testKeepPinnedTabsFirstIsTheAdvancedSetting() {
         boolean keepFirst = AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST);
-        checkBox("settings.keepPinnedTabsFirst").setSelected(!keepFirst);
+        checkBox("settings.sortPinnedTabsFirst").setSelected(!keepFirst);
         configurable.apply();
         assertEquals(!keepFirst, AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST));
     }
@@ -131,6 +143,23 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         assertFalse(configurable.isModified());
     }
 
+    /**
+     * When the page is shown again, e.g. after <i>Enable preview tab</i> was applied on the Editor Tabs page of the
+     * same dialog, it shows the new values, but keeps what was changed on it.
+     */
+    public void testShowingThePageAgainShowsChangesMadeElsewhere() {
+        UISettings settings = UISettings.getInstance();
+        boolean preview = settings.getOpenInPreviewTabIfPossible();
+        boolean icon = settings.getShowFileIconInTabs();
+        checkBox("settings.showFileIcon").setSelected(!icon);
+        settings.setOpenInPreviewTabIfPossible(!preview); // elsewhere
+
+        configurable.showChangesMadeElsewhere();
+        assertEquals(!preview, checkBox("settings.enablePreviewTab").isSelected());
+        assertEquals("changed here, so kept", !icon, checkBox("settings.showFileIcon").isSelected());
+        assertTrue(configurable.isModified());
+    }
+
     /** Apply writes only what was changed on the page, so a change made elsewhere meanwhile is kept. */
     public void testApplyKeepsChangesMadeElsewhere() {
         UISettings settings = UISettings.getInstance();
@@ -153,5 +182,27 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         configurable.apply();
         assertTrue(settings.isEnabled());
         assertFalse(configurable.isModified());
+    }
+
+    public void testTabLimitIsTheIdeSetting() {
+        UISettings settings = UISettings.getInstance();
+        assertEquals(settings.getEditorTabLimit(), tabLimit().getNumber());
+
+        tabLimit().setNumber(settings.getEditorTabLimit() + 1);
+        assertTrue(configurable.isModified());
+        configurable.apply();
+        assertEquals(originalTabLimit + 1, settings.getEditorTabLimit());
+        assertFalse(configurable.isModified());
+    }
+
+    /**
+     * The pages updated after an apply are found by their ids, which are not public API: this fails if the IDE no
+     * longer has a page with one of them, as the Settings dialog finds them.
+     */
+    public void testTheIdeHasThePagesSharingTheSettings() {
+        var groups = List.of(ConfigurableExtensionPointUtil.getConfigurableGroup(getProject(), true));
+        for (String id : TabGroupsConfigurable.PAGES_SHARING_SETTINGS) {
+            assertNotNull(id, ConfigurableVisitor.findById(id, groups));
+        }
     }
 }

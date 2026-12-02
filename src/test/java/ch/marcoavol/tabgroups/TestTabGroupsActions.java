@@ -14,7 +14,6 @@ import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.Presentation;
 import com.intellij.openapi.actionSystem.ToggleAction;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
-import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.FileEditorManagerTestCase;
 import com.intellij.testFramework.PlatformTestUtil;
@@ -196,20 +195,6 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
         assertEquals(TabGroupsBundle.message("action.TabGroups.UnpinGroup.text"), update(action, unpin).getText());
         action.actionPerformed(unpin);
         assertFalse(directoryPath("a").get(1).isPinned());
-    }
-
-    public void testKeepOpenIsOnlyShownWithAPreviewTab() {
-        VirtualFile file = open("A.txt");
-        AnAction action = action("TabGroups.KeepOpen");
-        assertFalse(update(action, event(action, SimpleDataContext.builder())).isVisible());
-
-        EditorComposite composite = manager.getCurrentWindow().getComposite(file);
-        assertNotNull(composite);
-        composite.setPreview(true);
-        AnActionEvent event = event(action, SimpleDataContext.builder());
-        assertTrue(update(action, event).isVisible());
-        action.actionPerformed(event);
-        assertFalse(composite.isPreview());
     }
 
     public void testGroupByTogglesTheRules() {

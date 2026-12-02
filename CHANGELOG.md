@@ -3,6 +3,29 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.1]
+
+### Added
+
+- More of the Editor Tabs settings that the tool window follows on the plugin's settings page: *Open new tabs at the
+  end* and *Tab limit*, with a link to the Editor Tabs page for the rest of the *Closing Policy*.
+
+### Changed
+
+- The plugin's settings page is laid out like the Editor Tabs page: same section names, indents and spacing, *Open
+  new tabs at the end* under *Opening Policy*. *Keep pinned tabs first* is now *Sort pinned tabs first*.
+- *Pin Group* comes first in a group's context menu, so that an accidental second click right after the right click
+  no longer closes the group.
+
+### Fixed
+
+- The plugin's settings page and the Editor Tabs and Advanced Settings pages now show each other's changes after
+  *Apply* in the same Settings dialog. Before, a page shown earlier kept the old value, and *OK* could write it back.
+
+### Removed
+
+- *Keep Tab Open* in the tool window's ⋮ menu. Double-click the preview tab instead, as before.
+
 ## [1.2.0]
 
 ### Added

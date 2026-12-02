@@ -24,9 +24,9 @@
         <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
         <p>Source code, releases and issues:
         <a href="https://github.com/marcoavol/intellij-idea-tab-groups">GitHub</a>.</p>
-        <p><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.0/docs/screenshots/group-by.png" width="400" height="348" hspace="8"
-        alt="Group By menu of the Tab Groups tool window"> <img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.0/docs/screenshots/group-context-menu.png"
-        width="400" height="348" hspace="8" alt="Context menu of a group"></p>
+        <p><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.1/docs/screenshots/group-by.png" width="400" height="298" hspace="8"
+        alt="Group By menu of the Tab Groups tool window"> <img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.2.1/docs/screenshots/group-context-menu.png"
+        width="400" height="298" hspace="8" alt="Context menu of a group"></p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
@@ -65,6 +65,9 @@
 
         <!-- Context menu of group nodes in the Tab Groups tree; tabs use the platform's "EditorTabPopupMenu". -->
         <group id="TabGroups.GroupPopupMenu">
+            <!-- First, so that a second click right after the right click pins rather than closes. -->
+            <action id="TabGroups.PinGroup" class="ch.marcoavol.tabgroups.actions.PinGroupAction"/>
+            <separator/>
             <!-- Same shortcut as closing a tab (CloseContent), shown in the menu and following the user's keymap. -->
             <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"
                     use-shortcut-of="CloseContent"/>
@@ -74,8 +77,6 @@
             <action id="TabGroups.CloseAllGroups" class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$All"/>
             <action id="TabGroups.CloseUnmodifiedInGroup"
                     class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Unmodified"/>
-            <separator/>
-            <action id="TabGroups.PinGroup" class="ch.marcoavol.tabgroups.actions.PinGroupAction"/>
         </group>
 
         <!-- Replace "Close All to the Left/Right" in the tab context menu of the tree (see TabPopupGroup). -->
@@ -86,8 +87,6 @@
              View Mode, ..., Remove from Sidebar). -->
         <group id="TabGroups.ToolWindowMenu">
             <action id="TabGroups.OpenSettings" class="ch.marcoavol.tabgroups.actions.OpenSettingsAction"/>
-            <separator/>
-            <action id="TabGroups.KeepOpen" class="ch.marcoavol.tabgroups.actions.KeepOpenAction"/>
         </group>
     </actions>
 </idea-plugin>

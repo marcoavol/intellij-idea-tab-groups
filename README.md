@@ -25,17 +25,19 @@ After the installation, the **Tab Groups** tool window is in the right sidebar. 
 moved, hidden or removed from the sidebar (and shown again with *View › Tool Windows › Tab Groups*).
 
 ## Tab bar and Tab Groups
+
+<img src="docs/screenshots/options-menu.png" width="456" alt="The tool window's ⋮ menu with Tab Groups Settings… at the top, above the platform's own entries Speed Search, View Mode, Move to, Resize and Remove from Sidebar.">
+
 - The tool window is independent of the editor tab bar: both can be used side by side. To use only the tool window,
   hide the tab bar with *Tab placement: None* in the Editor Tabs settings.
-- Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below), and **Keep Tab Open**
-  turns the preview tab into a regular tab.
+- Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below).
 - While the tool window is hidden, its tree is not updated; it catches up as soon as it is shown.
 
 ## The Tab Groups tool window
 
 ### Grouping
 
-<img src="docs/screenshots/group-by.png" width="436" alt="Tab Groups tool window with the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package, including External Libraries.">
+<img src="docs/screenshots/group-by.png" width="456" alt="Tab Groups tool window with the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package, including External Libraries.">
 
 - Tool window title → **Group By** → **Module** / **Package / Directory** (combinable, saved per project).
   Without either, the tabs are a flat list.
@@ -55,8 +57,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 ### Tabs
 - The tree follows the current editor. A single click shows a tab and keeps the focus in the tree; double click or
   Enter opens it for good.
-- The preview tab is shown in italics; double-clicking it or **Keep Tab Open** in the tool window's ⋮ menu turns it
-  into a regular tab, as does editing it.
+- The preview tab is shown in italics; double-clicking it turns it into a regular tab, as does editing it.
 - Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin).
   The **×** and the pin are always at the right end of the row.
 - Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).
@@ -103,26 +104,40 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ### Context menus
 
-<img src="docs/screenshots/group-context-menu.png" width="436" alt="Context menu of a module group: Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups, Close Unmodified Tabs in Group and Pin Group.">
+<img src="docs/screenshots/group-context-menu.png" width="456" alt="Context menu of a module group: Pin Group, then Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups and Close Unmodified Tabs in Group.">
 
 - Right-clicking a tab opens the tab bar's own context menu for that tab, without selecting it (Close, Close Others,
   Close All, Pin, Split, Move to …, entries of other plugins, …). Only *Close All to the Left/Right* is replaced by
   **Close All Above/Below**, which follow the tree order and only close tabs of the same group.
-- Right-clicking a group offers the tab bar's close options at group level: **Close Group**,
-  **Close Groups Above/Below** (sibling groups on the same level), **Close Other Groups** and **Close All Groups**
-  (both only within the group's editor window, like *Close Other Tabs*), **Close Unmodified Tabs in Group**, and
-  **Pin Group** / **Unpin Group**. Pinned groups stay open with all of these, like pinned tabs.
+- Right-clicking a group offers **Pin Group** / **Unpin Group** first, so that an accidental second click does not
+  close the group, then the tab bar's close options at group level: **Close Group**, **Close Groups Above/Below**
+  (sibling groups on the same level), **Close Other Groups** and **Close All Groups** (both only within the group's
+  editor window, like *Close Other Tabs*) and **Close Unmodified Tabs in Group**. Pinned groups stay open with all of
+  these, like pinned tabs.
 - Right and middle clicks act on the clicked row, across its full width, and leave the selection unchanged.
 
 ## Settings
-Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs* (or **Tab Groups Settings…** in
-the tool window's ⋮ menu), brings together the Editor Tabs settings the tool window follows: *Show file icon*, *Show
-file extension*, *Show directory for non-unique file names*, *Mark modified*, *Show full path on mouse hover*, *Sort
-tabs alphabetically*, *Keep pinned tabs first*, *Enable preview tab* and *Prefer existing tab in inactive split pane*
-(Advanced Settings: *When navigating to a file, prefer selecting existing tab in inactive split pane*). These are not
-copies: the page shows and changes the IDE's own settings, so a change there also applies to the tab bar, and the
-other way round. They apply to the whole IDE. Unlike the Editor Tabs settings, which grey most of them out while *Tab
-placement* is *None*, the page always lets you change them.
+
+<img src="docs/screenshots/settings.png" width="600" alt="Settings page Editor Tabs (Tab Groups) with the sections Appearance, Tab Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
+
+Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or **Tab Groups Settings…** in
+the tool window's ⋮ menu. The page brings together the Editor Tabs settings that the tool window follows, in the same
+sections and spacing as on *Editor Tabs*, and adds the plugin's own setting:
+
+- **Appearance:** *Show file icon*, *Show file extension*, *Show directory for non-unique file names*, *Mark
+  modified*, *Show full path on mouse hover*.
+- **Tab Order:** *Sort tabs alphabetically*, *Sort pinned tabs first* (Advanced Settings: *Keep pinned tabs on the
+  left*).
+- **Opening Policy:** *Open new tabs at the end*, *Enable preview tab*, *Prefer existing tab in inactive split pane* (Advanced Settings: *When
+  navigating to a file, prefer selecting existing tab in inactive split pane*).
+- **Closing Policy:** *Tab limit*. The rest of it, *When tabs exceed the limit* and *When the current tab is closed,
+  activate*, is only on the Editor Tabs page (the IDE offers no public API for it); a link leads there.
+- **Changelists:** *Save and restore tabs per changelist*, the plugin's own setting (see below).
+
+The Editor Tabs settings are not copies: the page shows and changes the IDE's own settings, so a change there also
+applies to the tab bar, and the other way round. They apply to the whole IDE. Unlike the Editor Tabs page, which
+greys most of them out while *Tab placement* is *None*, this page always lets you change them. What each of them does
+in the tool window is listed under *IDE settings the tool window follows*.
 
 ### Tabs per changelist
 *Save and restore tabs per changelist* on the same page (off by default) gives each changelist its own tabs:
@@ -152,7 +167,11 @@ settings take effect immediately.
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
 | *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
 | *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. Dragging a tab in the tree turns it off, like in the tab bar. |
-| *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics and can be kept open (see above). |
+| *Open new tabs at the end* | Settings → Editor → General → Editor Tabs | With *Sort tabs alphabetically* off: new tabs come last in their group, otherwise right after the selected tab, as in the tab bar. |
+| *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics; double-clicking or editing it makes it a regular tab. |
+| *When navigating to a file, prefer selecting existing tab in inactive split pane* | Settings → Advanced Settings → Editor Tabs | Whether a file that is already open in another editor window opens there or in the current one (see *Multiple windows*). |
+| *Tab limit*, *When tabs exceed the limit* | Settings → Editor → General → Editor Tabs | Opening more tabs than the limit in an editor window closes tabs there, which then leave the tree as well. |
+| *When the current tab is closed, activate* | Settings → Editor → General → Editor Tabs | Which tab is selected when the selected tab is closed, also from the tree. |
 | *Keep pinned tabs on the left* | Settings → Advanced Settings → Editor Tabs | Whether pinned tabs come first in their group. |
 | *Use in Editor Tabs* | Settings → Appearance & Behavior → File Colors | Rows get the same background colours as the editor tabs, e.g. green for *Tests* and yellow for *Non-Project Files*, in the shades of the current theme, with the same space to the edges as the selection. |
 | File status colours | Settings → Version Control → File Status Colors | Tab names are coloured by VCS status, e.g. blue for modified, green for added. |

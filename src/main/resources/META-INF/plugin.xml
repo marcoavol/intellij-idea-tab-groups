@@ -4,9 +4,9 @@
     <name>Tab Groups</name>
     <vendor url="https://github.com/marcoavol/intellij-idea-tab-groups">marcoavol</vendor>
     <description><![CDATA[
-        <p>Shows the open editor tabs as a tree in a <b>Tab Groups</b> tool window, grouped by <b>module</b> and
-        <b>package/directory</b>, similar to the <i>Group By</i> options of the TODO and Commit/Changes tool windows.
-        Language-agnostic: works for any file type the IDE can open.</p>
+        <p><b>Tab Groups</b> organizes the open editor tabs as a tree in its own tool window, with options to group
+        them by <b>module</b> and/or <b>package / directory</b>. Language-agnostic: works for any file type the IDE
+        can open.</p>
         <ul>
             <li>Available in the sidebar right after the installation, next to the tab bar or instead of it
             (<i>Tab placement: None</i>).</li>
@@ -16,10 +16,10 @@
             and the tab bar's own context menu for tabs.</li>
             <li>Drag and drop like in the tab bar: sort tabs within their group, and move tabs or whole groups to
             another editor.</li>
-            <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting. The
-            Editor Tabs settings it uses are also in <i>Settings › Editor › General › Editor Tabs (Tab Groups)</i>.</li>
             <li>Optionally saves the open tabs and pinned groups per changelist and restores them when the changelist
             is activated again. When all files of a changelist are moved to another one, its tabs can go with them.</li>
+            <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting. The
+            Editor Tabs settings it uses are also in <i>Settings › Editor › General › Editor Tabs (Tab Groups)</i>.</li>
         </ul>
         <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
         <p>Screenshots, source code, releases and issues:

@@ -1,8 +1,7 @@
 # Tab Groups – IntelliJ IDEA plugin
 
-Adds a **Tab Groups** tool window that shows the open tabs as a tree, grouped by
-**module** and **package/directory**, like the *Group By* options in the TODO and Commit/Changes tool windows.
-Language-agnostic: it works for any file the IDE can open.
+**Tab Groups** organizes the open editor tabs as a tree in its own tool window, with options to group them by
+**module** and/or **package / directory**. Language-agnostic: it works for any file type the IDE can open.
 
 ## Installation
 Requires IntelliJ IDEA 2025.3 or newer.

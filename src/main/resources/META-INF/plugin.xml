@@ -90,6 +90,9 @@
         <!-- "⋮" menu of the Tab Groups tool window. The platform always puts these entries above its own (Speed Search,
              View Mode, ..., Remove from Sidebar). -->
         <group id="TabGroups.ToolWindowMenu">
+            <!-- Only shown while the tabs are saved per changelist. -->
+            <action id="TabGroups.MoveTabsToChangelist" class="ch.marcoavol.tabgroups.actions.MoveTabsToChangelistAction"/>
+            <separator/>
             <action id="TabGroups.OpenSettings" class="ch.marcoavol.tabgroups.actions.OpenSettingsAction"/>
         </group>
     </actions>

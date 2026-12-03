@@ -71,6 +71,18 @@ public final class ChangelistTabs implements PersistentStateComponent<Changelist
         else saved.add(moved);
     }
 
+    /**
+     * Gives the open tabs to an inactive changelist, like {@link #moveTabs} from the active one, and closes them, so
+     * that the active changelist starts afresh. Nothing happens if the other changelist no longer exists.
+     */
+    public void moveOpenTabs(@NotNull String toId, boolean replace) {
+        ChangeListManager changelists = ChangeListManager.getInstance(project);
+        String activeId = changelists.getDefaultChangeList().getId();
+        if (toId.equals(activeId) || changelists.getChangeList(toId) == null) return;
+        moveTabs(activeId, toId, replace);
+        TabSwitcher.restore(project, new TabSnapshot());
+    }
+
     void forget(@NotNull String changelistId) {
         state.snapshots.remove(changelistId);
     }

@@ -165,6 +165,9 @@ IDE; the tabs are saved per project.
     ones. They go to the open tabs if the other changelist is active, otherwise to its saved tabs.
   - *When all files are moved to another changelist, how should their tabs be handled* on the settings page changes
     the remembered answer; *Ask* (the default) brings the notification back.
+- *Move Tabs to Another Changelist…* at the top of the tool window's ⋮ menu gives the open tabs and pinned groups
+  to another changelist and closes them, so that the active changelist starts afresh. Its files stay where they are.
+  In the dialog, **Replace** replaces the tabs saved for the other changelist, **Add** adds them to those.
 - Changelists linked to a task of *Tools › Tasks & Contexts* already restore the IDE's own saved context; use one or
   the other for such changelists.
 - Not available while changelists are turned off, e.g. when Git's staging area is used.

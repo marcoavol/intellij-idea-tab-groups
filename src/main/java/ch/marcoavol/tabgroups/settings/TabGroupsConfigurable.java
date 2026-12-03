@@ -182,10 +182,10 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
 
     private static @NotNull String moveChoiceText(@NotNull MoveChoice choice) {
         return switch (choice) {
-            case ASK -> TabGroupsBundle.message("settings.moveTabs.ask");
+            case KEEP_SEPARATE -> TabGroupsBundle.message("settings.moveTabs.keepSeparate");
             case ADD -> TabGroupsBundle.message("settings.moveTabs.add");
             case REPLACE -> TabGroupsBundle.message("settings.moveTabs.replace");
-            case KEEP_SEPARATE -> TabGroupsBundle.message("settings.moveTabs.keepSeparate");
+            case ASK -> TabGroupsBundle.message("settings.moveTabs.ask");
         };
     }
 

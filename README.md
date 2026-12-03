@@ -154,12 +154,12 @@ IDE; the tabs are saved per project.
   position: further ones go to the last split.
 - When *Move to Another Changelist…* moves all files of a changelist to another one, a notification asks what happens
   to its tabs (not after drag and drop):
-  - **Add** adds them to the tabs of the other changelist, **Replace** replaces those, **Keep Separate** leaves both
-    as they are. **Always…** offers the same and remembers the answer.
+  - **Keep Separate** leaves the tabs of both as they are, **Add** adds them to the tabs of the other changelist,
+    **Replace** replaces those. **Always…** offers the same and remembers the answer.
   - The tabs that move are the open ones if the emptied changelist is active, which stay open, otherwise its saved
     ones. They go to the open tabs if the other changelist is active, otherwise to its saved tabs.
-  - *When all files of a changelist are moved to another one* on the settings page changes the remembered answer;
-    *Ask* (the default) brings the notification back.
+  - *When all files are moved to another changelist, how should their tabs be handled* on the settings page changes
+    the remembered answer; *Ask* (the default) brings the notification back.
 - Changelists linked to a task of *Tools › Tasks & Contexts* already restore the IDE's own saved context; use one or
   the other for such changelists.
 - Not available while changelists are turned off, e.g. when Git's staging area is used.

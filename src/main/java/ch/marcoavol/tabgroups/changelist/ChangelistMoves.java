@@ -56,7 +56,7 @@ public final class ChangelistMoves {
         LocalChangeList to = changelists.getChangeList(toId);
         if (from == null || to == null || !from.getChanges().isEmpty()) return;
         MoveChoice choice = ChangelistTabsSettings.getInstance().getMoveChoice();
-        if (choice == MoveChoice.ASK) MovedTabsNotification.show(project, from, to);
+        if (choice == MoveChoice.ASK) MovedTabsNotification.show(project, fromId, toId);
         else apply(choice, fromId, toId);
     }
 

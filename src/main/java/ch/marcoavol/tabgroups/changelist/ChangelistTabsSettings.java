@@ -21,14 +21,14 @@ public final class ChangelistTabsSettings implements PersistentStateComponent<Ch
 
     /** What happens to the tabs of a changelist when <i>Move to Another Changelist</i> moved all its files. */
     public enum MoveChoice {
-        /** Asks with a notification (see {@link MovedTabsNotification}). */
-        ASK,
+        /** Leaves the tabs of both changelists as they are. */
+        KEEP_SEPARATE,
         /** Adds the tabs to those of the other changelist. */
         ADD,
         /** Replaces the tabs of the other changelist with them. */
         REPLACE,
-        /** Leaves the tabs of both changelists as they are. */
-        KEEP_SEPARATE
+        /** Asks with a notification (see {@link MovedTabsNotification}). */
+        ASK
     }
 
     public static final class State {

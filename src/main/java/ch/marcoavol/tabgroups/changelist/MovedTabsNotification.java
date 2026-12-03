@@ -12,33 +12,27 @@ import com.intellij.openapi.project.DumbAwareAction;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
 import com.intellij.openapi.ui.popup.ListPopup;
-import com.intellij.openapi.util.text.StringUtil;
-import com.intellij.openapi.vcs.changes.LocalChangeList;
 import org.jetbrains.annotations.NotNull;
 
 import java.awt.Component;
 import java.util.List;
 
 /**
- * Asks what happens to the tabs of a changelist whose files were all moved to another one: <i>Add</i>,
- * <i>Replace</i> or <i>Keep Separate</i>, or the same in <i>Always…</i>, which also saves the answer in the settings
+ * Asks what happens to the tabs of a changelist whose files were all moved to another one: <i>Keep Separate</i>,
+ * <i>Add</i> or <i>Replace</i>, or the same in <i>Always…</i>, which also saves the answer in the settings
  * so that it is no longer asked. The answer applies to the tabs as they are when it is given (see {@link ChangelistTabs#moveTabs}).
  */
 final class MovedTabsNotification {
 
     private static final List<MoveChoice> ANSWERS =
-            List.of(MoveChoice.ADD, MoveChoice.REPLACE, MoveChoice.KEEP_SEPARATE);
+            List.of(MoveChoice.KEEP_SEPARATE, MoveChoice.ADD, MoveChoice.REPLACE);
 
     private MovedTabsNotification() {
     }
 
-    static void show(@NotNull Project project, @NotNull LocalChangeList from, @NotNull LocalChangeList to) {
-        String fromId = from.getId();
-        String toId = to.getId();
-        // The content is HTML.
-        Notification notification = new Notification("Tab Groups", TabGroupsBundle.message("notification.allFilesMoved",
-                StringUtil.escapeXmlEntities(from.getName()), StringUtil.escapeXmlEntities(to.getName())),
-                NotificationType.INFORMATION);
+    static void show(@NotNull Project project, @NotNull String fromId, @NotNull String toId) {
+        Notification notification = new Notification("Tab Groups",
+                TabGroupsBundle.message("notification.allFilesMoved"), NotificationType.INFORMATION);
         for (MoveChoice answer : ANSWERS) {
             notification.addAction(NotificationAction.createSimpleExpiring(text(answer),
                     () -> ChangelistMoves.getInstance(project).apply(answer, fromId, toId)));
@@ -68,9 +62,9 @@ final class MovedTabsNotification {
 
     private static @NotNull String text(MoveChoice answer) {
         return switch (answer) {
+            case KEEP_SEPARATE -> TabGroupsBundle.message("notification.keepTabsSeparate");
             case ADD -> TabGroupsBundle.message("notification.addTabs");
             case REPLACE -> TabGroupsBundle.message("notification.replaceTabs");
-            case KEEP_SEPARATE -> TabGroupsBundle.message("notification.keepTabsSeparate");
             case ASK -> throw new IllegalArgumentException("Asking is not an answer");
         };
     }

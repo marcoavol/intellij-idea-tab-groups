@@ -3,6 +3,19 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.1]
+
+### Changed
+
+- The screenshots in the plugin description are shown one below the other, centred and at most 300 pixels wide, so
+  that they fit into the narrowest plugin details and the text keeps wrapping.
+
+### Fixed
+
+- With themes or settings that place the expand arrow close to the left edge (such as compact tree indents), the
+  background of a group started further left than those of its tabs, and the arrow stuck out of the file colours. All
+  backgrounds now start at the same place.
+
 ## [1.3.0]
 
 ### Added

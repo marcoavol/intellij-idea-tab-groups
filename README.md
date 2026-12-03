@@ -1,8 +1,7 @@
 # Tab Groups – IntelliJ IDEA plugin
 
-Adds a **Tab Groups** tool window that shows the open tabs as a tree, grouped by
-**module** and **package/directory**, like the *Group By* options in the TODO and Commit/Changes tool windows.
-Language-agnostic: it works for any file the IDE can open.
+**Tab Groups** organizes the open editor tabs as a tree in its own tool window, with options to group them by
+**module** and/or **package / directory**. Language-agnostic: it works for any file type the IDE can open.
 
 ## Installation
 Requires IntelliJ IDEA 2025.3 or newer.
@@ -28,8 +27,10 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 <img src="docs/screenshots/options-menu.png" width="456" alt="The tool window's ⋮ menu with Tab Groups Settings… at the top, above the platform's own entries Speed Search, View Mode, Move to, Resize and Remove from Sidebar.">
 
-- The tool window is independent of the editor tab bar: both can be used side by side. To use only the tool window,
-  hide the tab bar with *Tab placement: None* in the Editor Tabs settings.
+- The tool window is independent of the editor tab bar: both can be used side by side. As most users need only one
+  of them, the plugin hides the tab bar the first time it starts (*Tab placement: None*). **Hide default tab bar** on
+  the plugin's settings page shows it again, on the side where the tool window is docked; other placements are set in
+  the Editor Tabs settings.
 - Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below).
 - While the tool window is hidden, its tree is not updated; it catches up as soon as it is shown.
 
@@ -78,6 +79,8 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
 - A group gets a background colour if all its tabs share it (see *File Colors* below).
 - A group name that does not fit stays cut off; hovering it shows no popup, so the expand arrow stays free.
+- Selecting a group changes neither the tab nor the editor, so the current tab stays marked like an unfocused
+  selection, as in the Project view.
 
 ### Multiple windows
 - As soon as more than one editor window has tabs, each gets a top-level node: the splits of the main window are
@@ -85,8 +88,8 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   and the splits of a detached window are *Window 2 · Editor 1*, … The windows come in the order in which they were
   opened, like for *Next Splitter*. A window without tabs gets no node.
 - Editor window nodes are bold, like the modules below them, and a thin line separates the windows.
-- The tab that each editor window shows is marked more faintly than the selection, as each tab bar marks its own;
-  the selection is the tab of the current editor window, where the IDE opens the next file. A file that is already
+- The tab that each other editor window shows is marked more faintly than the current tab, as each tab bar marks
+  its own; the selection is the tab of the current editor window, where the IDE opens the next file. A file that is already
   open in another editor window opens there instead, unless *Prefer existing tab in inactive split pane* is off on
   the settings page; then it opens in the current one again, e.g. to keep a second copy as a reference.
 - Double click or Enter on a tab of a detached window also brings that window to the front; a single click does not,
@@ -144,7 +147,8 @@ in the tool window is listed under *IDE settings the tool window follows*.
 *Save and restore tabs per changelist* on the same page (off by default) gives each changelist its own tabs:
 activating another changelist saves the open tabs for the previous one, with pinned tabs and pinned groups, and
 restores those saved for the activated one, or starts with no tabs if it has none. The setting applies to the whole
-IDE; the tabs are saved per project.
+IDE; the tabs are saved per project. The currently open tabs can also be moved to another changelist independently
+(see below).
 - Deleting a changelist forgets its saved tabs, and turning the setting off forgets all of them. To start a
   changelist afresh, close its tabs.
 - Changelists are found by their ID, so renaming one keeps its tabs. Moved or renamed files stay in the saved tabs;
@@ -238,8 +242,7 @@ change and no release. Start it by hand under *Actions › New IDE › Run workf
 paused it for 60 days without activity in the repository.
 
 ### Releasing
-1. In a pull request, raise `pluginVersion` in `gradle.properties` and change the tag in the screenshot URLs of the
-   description in `plugin.xml` to it (`updatePluginsXml` fails otherwise). Move the *Unreleased* entries in
+1. In a pull request, raise `pluginVersion` in `gradle.properties` and move the *Unreleased* entries in
    `CHANGELOG.md` to a section for the new version (its entry becomes the plugin's change notes).
 2. Merge it to `main`. That is the release: no tag to set by hand.
 

@@ -26,7 +26,7 @@ public class TestMoveOpenTabs extends FileEditorManagerTestCase {
     private final List<LocalChangeList> addedChangelists = new ArrayList<>();
 
     @Override
-    protected void setUp() throws Exception {
+    public void setUp() throws Exception {
         super.setUp();
         settings = ChangelistTabsSettings.getInstance();
         settings.setEnabled(true);

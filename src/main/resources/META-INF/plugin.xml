@@ -40,9 +40,10 @@
         <!-- Below Editor › General › Editor Tabs: the pages there are sorted by name (see settings.displayName). -->
         <applicationConfigurable parentId="preferences.editor" id="ch.marcoavol.tabgroups.settings" key="settings.displayName"
                                  instance="ch.marcoavol.tabgroups.settings.TabGroupsConfigurable"/>
-        <!-- Offers to turn "Sort tabs alphabetically" back on after a drag turned it off, like the tab bar does, and
-             asks what happens to the tabs of a changelist whose files were all moved to another one. -->
+        <!-- Offers to turn "Sort tabs alphabetically" back on after a drag turned it off, like the tab bar does. -->
         <notificationGroup id="Tab Groups" displayType="BALLOON" key="notification.group"/>
+        <!-- Asks what happens to the tabs of a changelist whose files were all moved to another one, until answered. -->
+        <notificationGroup id="Tab Groups Changelists" displayType="STICKY_BALLOON" key="notification.group.changelists"/>
     </extensions>
 
     <projectListeners>

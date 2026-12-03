@@ -19,19 +19,21 @@ import java.util.List;
 
 /**
  * Asks what happens to the tabs of a changelist whose files were all moved to another one: <i>Keep Separate</i>,
- * <i>Add</i> or <i>Replace</i>, or the same in <i>Always…</i>, which also saves the answer in the settings
+ * <i>Replace</i> or <i>Add</i>, or the same in <i>Always…</i>, which also saves the answer in the settings
  * so that it is no longer asked. The answer applies to the tabs as they are when it is given (see {@link ChangelistTabs#moveTabs}).
  */
 final class MovedTabsNotification {
 
+    /** Sticky, so that it waits for an answer; same id as in plugin.xml. */
+    private static final String GROUP = "Tab Groups Changelists";
     private static final List<MoveChoice> ANSWERS =
-            List.of(MoveChoice.KEEP_SEPARATE, MoveChoice.ADD, MoveChoice.REPLACE);
+            List.of(MoveChoice.KEEP_SEPARATE, MoveChoice.REPLACE, MoveChoice.ADD);
 
     private MovedTabsNotification() {
     }
 
     static void show(@NotNull Project project, @NotNull String fromId, @NotNull String toId) {
-        Notification notification = new Notification("Tab Groups",
+        Notification notification = new Notification(GROUP, TabGroupsBundle.message("notification.title"),
                 TabGroupsBundle.message("notification.allFilesMoved"), NotificationType.INFORMATION);
         for (MoveChoice answer : ANSWERS) {
             notification.addAction(NotificationAction.createSimpleExpiring(text(answer),
@@ -63,8 +65,8 @@ final class MovedTabsNotification {
     private static @NotNull String text(MoveChoice answer) {
         return switch (answer) {
             case KEEP_SEPARATE -> TabGroupsBundle.message("notification.keepTabsSeparate");
-            case ADD -> TabGroupsBundle.message("notification.addTabs");
             case REPLACE -> TabGroupsBundle.message("notification.replaceTabs");
+            case ADD -> TabGroupsBundle.message("notification.addTabs");
             case ASK -> throw new IllegalArgumentException("Asking is not an answer");
         };
     }

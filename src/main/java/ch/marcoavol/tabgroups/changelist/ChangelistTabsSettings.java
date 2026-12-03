@@ -23,10 +23,10 @@ public final class ChangelistTabsSettings implements PersistentStateComponent<Ch
     public enum MoveChoice {
         /** Leaves the tabs of both changelists as they are. */
         KEEP_SEPARATE,
-        /** Adds the tabs to those of the other changelist. */
-        ADD,
         /** Replaces the tabs of the other changelist with them. */
         REPLACE,
+        /** Adds the tabs to those of the other changelist. */
+        ADD,
         /** Asks with a notification (see {@link MovedTabsNotification}). */
         ASK
     }

@@ -159,8 +159,6 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
             moveChoices.add(button);
             buttons.put(choice, button);
         }
-        moveChoices.add(ComponentPanelBuilder.createCommentComponent(
-                TabGroupsBundle.message("settings.moveTabs.comment"), true));
         changelistSettings.add(new Binding<>(settings::getMoveChoice, settings::setMoveChoice,
                 () -> buttons.entrySet().stream().filter(entry -> entry.getValue().isSelected())
                         .map(Map.Entry::getKey).findFirst().orElse(MoveChoice.ASK),

@@ -15,7 +15,7 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The plugin description no longer shows screenshots, as they kept the text from wrapping in narrow plugin details.
   The link to GitHub at its end now also points there for screenshots. Its introduction is shorter, and the
-  Editor Tabs settings come last in its list.
+  settings come last in its list, in one short sentence.
 - While a group is selected, the current tab stays marked like an unfocused selection, as in the Project view, since
   selecting a group changes neither the tab nor the editor. With several editor windows, the tabs that the other
   windows show stay marked more faintly.

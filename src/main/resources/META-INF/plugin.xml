@@ -18,8 +18,7 @@
             another editor.</li>
             <li>Optionally saves the open tabs and pinned groups per changelist and restores them when the changelist
             is activated again. When all files of a changelist are moved to another one, its tabs can go with them.</li>
-            <li>Follows the Editor Tabs settings, file colours, VCS status colours and error highlighting. The
-            Editor Tabs settings it uses are also in <i>Settings › Editor › General › Editor Tabs (Tab Groups)</i>.</li>
+            <li>Follows most of the existing editor tab settings and provides further customization options.</li>
         </ul>
         <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
         <p>Screenshots, source code, releases and issues:

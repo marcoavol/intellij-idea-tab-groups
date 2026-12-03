@@ -4,28 +4,32 @@ import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.application.Application;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.ui.tree.ui.Control;
+import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.NotNull;
 
+import javax.swing.JComponent;
 import java.awt.Component;
 import java.awt.Graphics;
 import java.util.function.Supplier;
 
 /**
- * Moves the rows of the tree to the right as far as needed for the expand arrow of the groups to start no further left
- * than the selection of the tabs. The IDE's tree starts the selection and the hover of a row at its expand arrow if
- * that is further left; some themes (Tree.leftChildIndent) and compact tree indents place the arrow there.
- * Then the background of a group stuck out on the left of those of its tabs, and the arrow out of the file colours.
- * Where the arrow already starts right of the selection, as in the default themes, nothing moves.
+ * Places the expand arrow of the groups as far from the left edge of the tree as the action icon (× or pin) is from
+ * its right edge (see {@link ActionIcons#RIGHT_GAP}), so that both sit equally far inside the row's background. The
+ * rows of all levels move by the same amount. Where the platform puts the arrow depends on the theme (Tree.border,
+ * Tree.leftChildIndent) and on compact tree indents; left of the selection, it would also make the IDE's tree start
+ * the selection and hover of a group there, further left than the backgrounds of its tabs.
  */
-final class SelectionAlignedPainter implements Control.Painter {
+final class AlignedArrowPainter implements Control.Painter {
 
+    private final JComponent tree;
     private final Supplier<Control.Painter> platform;
 
-    SelectionAlignedPainter() {
-        this(SelectionAlignedPainter::platformPainter);
+    AlignedArrowPainter(@NotNull JComponent tree) {
+        this(tree, AlignedArrowPainter::platformPainter);
     }
 
-    SelectionAlignedPainter(@NotNull Supplier<Control.Painter> platform) {
+    AlignedArrowPainter(@NotNull JComponent tree, @NotNull Supplier<Control.Painter> platform) {
+        this.tree = tree;
         this.platform = platform;
     }
 
@@ -51,9 +55,13 @@ final class SelectionAlignedPainter implements Control.Painter {
         painter.paint(c, g, x + shift, y, width - shift, height, control, depth, leaf, expanded, selected);
     }
 
-    /** How far the rows move: the expand arrow of the groups (depth 1) starts where the selection does. */
-    private static int shift(@NotNull Control.Painter painter, @NotNull Control control) {
-        return Math.max(0, TabGroupsTree.selectionOffset() - painter.getControlOffset(control, 1, false));
+    /**
+     * How far the rows move, to the left if negative: the expand arrow of the groups (depth 1) starts
+     * {@link ActionIcons#RIGHT_GAP} from the left edge, but not left of the tree's border.
+     */
+    private int shift(@NotNull Control.Painter painter, @NotNull Control control) {
+        int arrow = painter.getControlOffset(control, 1, false);
+        return Math.max(-arrow, JBUI.scale(ActionIcons.RIGHT_GAP) - tree.getInsets().left - arrow);
     }
 
     /**

@@ -14,7 +14,7 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - With themes or settings that place the expand arrow close to the left edge (such as compact tree indents), the
   background of a group started further left than those of its tabs, and the arrow stuck out of the file colours. All
-  backgrounds now start at the same place.
+  backgrounds now start at the same place, and the arrow sits as far inside the row as the × or pin on the right.
 
 ## [1.3.0]
 

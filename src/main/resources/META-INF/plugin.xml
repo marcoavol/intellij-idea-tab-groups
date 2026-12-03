@@ -24,9 +24,10 @@
         <p>No telemetry, no network access: the plugin only stores its settings locally.</p>
         <p>Source code, releases and issues:
         <a href="https://github.com/marcoavol/intellij-idea-tab-groups">GitHub</a>.</p>
-        <p><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.3.0/docs/screenshots/group-by.png" width="400" height="298" hspace="8"
-        alt="Group By menu of the Tab Groups tool window"> <img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.3.0/docs/screenshots/group-context-menu.png"
-        width="400" height="298" hspace="8" alt="Context menu of a group"></p>
+        <p align="center"><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.3.1/docs/screenshots/group-by.png"
+        width="300" height="224" alt="Group By menu of the Tab Groups tool window"></p>
+        <p align="center"><img src="https://raw.githubusercontent.com/marcoavol/intellij-idea-tab-groups/v1.3.1/docs/screenshots/group-context-menu.png"
+        width="300" height="224" alt="Context menu of a group"></p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

@@ -6,6 +6,7 @@ import com.intellij.openapi.util.registry.Registry;
 import com.intellij.ui.ColorUtil;
 import com.intellij.ui.JBColor;
 import com.intellij.ui.render.RenderingHelper;
+import com.intellij.ui.tree.ui.Control;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
 import com.intellij.util.ui.JBUI;
@@ -28,8 +29,9 @@ import static com.intellij.ui.paint.RectanglePainter.FILL;
 /**
  * The tree of the tool window. It differs from a plain tree in how it takes mouse presses, like the tab bar: a click
  * on the action icon (× or pin) only runs the icon, and right or middle clicks do not select the row. Rows get the
- * background colours of the editor tabs, inset like the selection. With several editor windows, the tab that each of
- * them shows is marked more faintly than the selection, and a thin line separates the windows.
+ * background colours of the editor tabs, inset like the selection. The expand arrow sits as far inside the row as
+ * the action icon, with any theme (see {@link AlignedArrowPainter}). With several editor windows, the tab that each
+ * of them shows is marked more faintly than the selection, and a thin line separates the windows.
  * <p>
  * Names are not shortened. Like the Project view, the tree scrolls horizontally if a row is wider than its visible
  * part. Unlike there, each row ends at the right edge of the visible part, wherever the tree is scrolled to, so the
@@ -58,6 +60,7 @@ final class TabGroupsTree extends Tree {
         putClientProperty(RenderingHelper.SHRINK_LONG_RENDERER, true);
         putClientProperty(RenderingHelper.SHRINK_LONG_SELECTION, true);
         setExpandableItemsEnabled(false);
+        putClientProperty(Control.Painter.KEY, new AlignedArrowPainter(this));
         setSelectionModel(new DefaultTreeSelectionModel() {
             @Override
             public void setSelectionPaths(TreePath[] paths) {

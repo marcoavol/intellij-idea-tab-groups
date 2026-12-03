@@ -5,6 +5,12 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.3.2]
 
+### Added
+
+- *Hide default tab bar* at the top of *Appearance* on the plugin's settings page sets *Tab placement* to *None*.
+  Turned off, the tab bar comes back on the side where the Tab Groups tool window is docked. The plugin hides the tab
+  bar once, the first time it starts, also when updating from an earlier version.
+
 ### Changed
 
 - The plugin description no longer shows screenshots, as they kept the text from wrapping in narrow plugin details.

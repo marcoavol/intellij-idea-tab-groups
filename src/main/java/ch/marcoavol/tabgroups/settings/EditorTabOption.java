@@ -29,6 +29,7 @@ public record EditorTabOption(@NotNull @PropertyKey(resourceBundle = "messages.T
     static final String OPEN_IN_INACTIVE_SPLIT = "editor.open.inactive.splitter";
 
     static final List<EditorTabOption> APPEARANCE = List.of(
+            new EditorTabOption("settings.hideTabBar", TabBarPlacement::isHidden, TabBarPlacement::setHidden),
             new EditorTabOption("settings.showFileIcon",
                     () -> ui().getShowFileIconInTabs(), value -> ui().setShowFileIconInTabs(value)),
             new EditorTabOption("settings.showFileExtension",

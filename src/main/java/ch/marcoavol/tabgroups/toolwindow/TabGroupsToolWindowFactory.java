@@ -1,8 +1,10 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.settings.TabBarPlacement;
 import com.intellij.openapi.actionSystem.ActionGroup;
 import com.intellij.openapi.actionSystem.ActionManager;
 import com.intellij.openapi.actionSystem.AnAction;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.wm.ToolWindow;
@@ -17,6 +19,15 @@ import java.util.List;
 public final class TabGroupsToolWindowFactory implements ToolWindowFactory, DumbAware {
 
     public static final String ID = "TabGroups";
+
+    /**
+     * Called by the IDE when it adds the tool window to a project, also right after the plugin is installed. The tab
+     * bar is changed on the EDT, like any UI setting.
+     */
+    @Override
+    public void init(@NotNull ToolWindow toolWindow) {
+        ApplicationManager.getApplication().invokeLater(TabBarPlacement::hideOnFirstStart);
+    }
 
     /** Called by the IDE the first time the tool window is shown, also on project open if it was left open. */
     @Override

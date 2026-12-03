@@ -27,8 +27,10 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 <img src="docs/screenshots/options-menu.png" width="456" alt="The tool window's ⋮ menu with Tab Groups Settings… at the top, above the platform's own entries Speed Search, View Mode, Move to, Resize and Remove from Sidebar.">
 
-- The tool window is independent of the editor tab bar: both can be used side by side. To use only the tool window,
-  hide the tab bar with *Tab placement: None* in the Editor Tabs settings.
+- The tool window is independent of the editor tab bar: both can be used side by side. As most users need only one
+  of them, the plugin hides the tab bar the first time it starts (*Tab placement: None*). **Hide default tab bar** on
+  the plugin's settings page shows it again, on the side where the tool window is docked; other placements are set in
+  the Editor Tabs settings.
 - Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below).
 - While the tool window is hidden, its tree is not updated; it catches up as soon as it is shown.
 

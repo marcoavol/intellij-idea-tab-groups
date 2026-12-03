@@ -2,6 +2,7 @@ package ch.marcoavol.tabgroups.settings;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings;
+import ch.marcoavol.tabgroups.changelist.ChangelistTabsSettings.MoveChoice;
 import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.options.advanced.AdvancedSettings;
 import com.intellij.openapi.options.ex.ConfigurableExtensionPointUtil;
@@ -9,6 +10,7 @@ import com.intellij.openapi.options.ex.ConfigurableVisitor;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.ui.JBIntSpinner;
 import com.intellij.ui.components.JBCheckBox;
+import com.intellij.ui.components.JBRadioButton;
 import com.intellij.util.ui.UIUtil;
 
 import javax.swing.JComponent;
@@ -50,6 +52,7 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
             settings.setAlwaysKeepTabsAlphabeticallySorted(originalAlwaysKeepSorted);
             settings.setEditorTabLimit(originalTabLimit);
             ChangelistTabsSettings.getInstance().setEnabled(false);
+            ChangelistTabsSettings.getInstance().setMoveChoice(MoveChoice.ASK);
         } catch (Throwable e) {
             addSuppressedException(e);
         } finally {
@@ -61,6 +64,13 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         String text = TabGroupsBundle.message(textKey);
         return UIUtil.findComponentsOfType(component, JBCheckBox.class).stream()
                 .filter(checkBox -> text.equals(checkBox.getText()))
+                .findFirst().orElseThrow();
+    }
+
+    private JBRadioButton radioButton(String textKey) {
+        String text = TabGroupsBundle.message(textKey);
+        return UIUtil.findComponentsOfType(component, JBRadioButton.class).stream()
+                .filter(button -> text.equals(button.getText()))
                 .findFirst().orElseThrow();
     }
 
@@ -182,6 +192,26 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         configurable.apply();
         assertTrue(settings.isEnabled());
         assertFalse(configurable.isModified());
+    }
+
+    public void testWhatHappensToMovedTabsIsAskedByDefault() {
+        ChangelistTabsSettings settings = ChangelistTabsSettings.getInstance();
+        assertEquals(MoveChoice.ASK, settings.getMoveChoice());
+        assertTrue(radioButton("settings.moveTabs.ask").isSelected());
+
+        radioButton("settings.moveTabs.replace").setSelected(true);
+        assertFalse("the other choices are deselected", radioButton("settings.moveTabs.ask").isSelected());
+        assertTrue(configurable.isModified());
+        configurable.apply();
+        assertEquals(MoveChoice.REPLACE, settings.getMoveChoice());
+        assertFalse(configurable.isModified());
+    }
+
+    /** The choice only matters while the tabs are saved per changelist. */
+    public void testWhatHappensToMovedTabsCanOnlyBeChosenWhileTabsAreSavedPerChangelist() {
+        assertFalse(radioButton("settings.moveTabs.add").isEnabled());
+        checkBox("settings.saveTabsPerChangelist").setSelected(true);
+        assertTrue(radioButton("settings.moveTabs.add").isEnabled());
     }
 
     public void testTabLimitIsTheIdeSetting() {

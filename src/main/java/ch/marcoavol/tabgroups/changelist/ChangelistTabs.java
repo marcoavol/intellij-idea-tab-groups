@@ -49,6 +49,28 @@ public final class ChangelistTabs implements PersistentStateComponent<Changelist
         TabSwitcher.restore(project, saved != null ? saved : new TabSnapshot());
     }
 
+    /**
+     * Gives the tabs of a changelist to another one, after all its files were moved there: its open tabs if it is
+     * the active changelist, which stay open, otherwise its saved tabs, which it no longer keeps. They replace the
+     * tabs of the other changelist or are added to them, to the open ones if it is the active changelist, otherwise
+     * to the saved ones.
+     */
+    void moveTabs(@NotNull String fromId, @NotNull String toId, boolean replace) {
+        ChangeListManager changelists = ChangeListManager.getInstance(project);
+        if (changelists.getChangeList(toId) == null) return;
+        String activeId = changelists.getDefaultChangeList().getId();
+        TabSnapshot moved = fromId.equals(activeId) ? TabSwitcher.capture(project) : state.snapshots.remove(fromId);
+        if (moved == null) return;
+        if (toId.equals(activeId)) {
+            if (replace) TabSwitcher.restore(project, moved);
+            else TabSwitcher.add(project, moved);
+            return;
+        }
+        TabSnapshot saved = state.snapshots.get(toId);
+        if (replace || saved == null) state.snapshots.put(toId, moved);
+        else saved.add(moved);
+    }
+
     void forget(@NotNull String changelistId) {
         state.snapshots.remove(changelistId);
     }

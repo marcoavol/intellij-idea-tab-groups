@@ -12,11 +12,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Saves the open tabs of a project into a {@link TabSnapshot} and replaces them with the tabs of another. Call on the
- * EDT.
+ * Saves the open tabs of a project into a {@link TabSnapshot} and replaces them with the tabs of another, or opens
+ * those in addition. Call on the EDT.
  *
  * <p>Only public API is used, so the layout of the splits is not restored: the saved windows go to the windows of the
  * main frame by index, and the tabs of further ones to the last. Floating windows ("Open in New Window") are closed;
@@ -72,12 +74,37 @@ final class TabSwitcher {
         closeAll(manager, Math.max(1, snapshot.windows.size()));
         List<EditorWindow> windows = mainWindows(manager);
         for (int i = 0; i < snapshot.windows.size(); i++) {
-            EditorWindow window = windows.isEmpty() ? null : windows.get(Math.min(i, windows.size() - 1));
-            open(manager, window, snapshot.windows.get(i));
+            open(manager, windowAt(windows, i), snapshot.windows.get(i));
         }
-        windows = mainWindows(manager);
-        if (!windows.isEmpty()) windows.get(Math.min(snapshot.currentWindow, windows.size() - 1)).setAsCurrentWindow(false);
+        EditorWindow current = windowAt(mainWindows(manager), snapshot.currentWindow);
+        if (current != null) current.setAsCurrentWindow(false);
         TabGroupingSettings.getInstance(project).setPinnedGroups(snapshot.pinnedGroups);
+    }
+
+    /**
+     * Opens the tabs of the snapshot in addition to the open ones, into the windows of the main frame by index like
+     * {@link #restore}, and pins its groups too. The selected tabs and the current window stay.
+     */
+    static void add(@NotNull Project project, @NotNull TabSnapshot snapshot) {
+        FileEditorManagerEx manager = FileEditorManagerEx.getInstanceEx(project);
+        EditorWindow current = manager.getCurrentWindow();
+        List<EditorWindow> windows = mainWindows(manager);
+        for (int i = 0; i < snapshot.windows.size(); i++) {
+            EditorWindow window = windowAt(windows, i);
+            VirtualFile selected = window != null ? window.getSelectedFile() : null;
+            open(manager, window, snapshot.windows.get(i));
+            if (selected != null && window.isFileOpen(selected)) window.setSelectedComposite(selected, false);
+        }
+        if (current != null) current.setAsCurrentWindow(false);
+        TabGroupingSettings settings = TabGroupingSettings.getInstance(project);
+        Set<String> pinnedGroups = new LinkedHashSet<>(settings.getPinnedGroups());
+        pinnedGroups.addAll(snapshot.pinnedGroups);
+        settings.setPinnedGroups(pinnedGroups);
+    }
+
+    /** The window at the index, or the last one if there are fewer; none if there is no window yet. */
+    private static @Nullable EditorWindow windowAt(List<EditorWindow> windows, int index) {
+        return windows.isEmpty() ? null : windows.get(Math.min(index, windows.size() - 1));
     }
 
     /**

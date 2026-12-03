@@ -122,7 +122,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or **Tab Groups Settings…** in
 the tool window's ⋮ menu. The page brings together the Editor Tabs settings that the tool window follows, in the same
-sections and spacing as on *Editor Tabs*, and adds the plugin's own setting:
+sections and spacing as on *Editor Tabs*, and adds the plugin's own settings:
 
 - **Appearance:** *Show file icon*, *Show file extension*, *Show directory for non-unique file names*, *Mark
   modified*, *Show full path on mouse hover*.
@@ -132,7 +132,8 @@ sections and spacing as on *Editor Tabs*, and adds the plugin's own setting:
   navigating to a file, prefer selecting existing tab in inactive split pane*).
 - **Closing Policy:** *Tab limit*. The rest of it, *When tabs exceed the limit* and *When the current tab is closed,
   activate*, is only on the Editor Tabs page (the IDE offers no public API for it); a link leads there.
-- **Changelists:** *Save and restore tabs per changelist*, the plugin's own setting (see below).
+- **Changelists:** *Save and restore tabs per changelist* and what happens to the tabs when all files of a changelist
+  are moved to another one, the plugin's own settings (see below).
 
 The Editor Tabs settings are not copies: the page shows and changes the IDE's own settings, so a change there also
 applies to the tab bar, and the other way round. They apply to the whole IDE. Unlike the Editor Tabs page, which
@@ -151,6 +152,16 @@ IDE; the tabs are saved per project.
 - The preview tab and tabs without a file (e.g. diffs) are not saved. Tabs of detached editor windows (*Open in New
   Window*) are restored in the main window, and the saved editor windows go to the splits that are open, by
   position: further ones go to the last split.
+- When *Move to Another Changelist…* moves all files of a changelist to another one, a notification asks what happens
+  to its tabs (not after drag and drop):
+  - **Keep Separate** leaves the tabs of both as they are, **Replace** replaces the tabs of the other changelist with
+    them, **Add** adds them to those. **Always…** offers the same and remembers the answer.
+  - The notification stays until it is answered or closed (*Settings › Appearance & Behavior › Notifications*, *Tab
+    Groups: tabs of moved changelist files*).
+  - The tabs that move are the open ones if the emptied changelist is active, which stay open, otherwise its saved
+    ones. They go to the open tabs if the other changelist is active, otherwise to its saved tabs.
+  - *When all files are moved to another changelist, how should their tabs be handled* on the settings page changes
+    the remembered answer; *Ask* (the default) brings the notification back.
 - Changelists linked to a task of *Tools › Tasks & Contexts* already restore the IDE's own saved context; use one or
   the other for such changelists.
 - Not available while changelists are turned off, e.g. when Git's staging area is used.
@@ -195,7 +206,7 @@ IntelliJ-based IDEs should work as well; it is verified against IntelliJ IDEA on
 The installed plugin uses only the IntelliJ Platform and bundles no libraries. It has no network access and no
 telemetry, reads only file names, paths and modules the IDE already knows (never file contents), and stores its
 settings locally: the grouping options, pinned groups and the tabs saved per changelist per project in
-`.idea/workspace.xml`, and whether tabs are saved per changelist in the IDE's options directory (`tabGroups.xml`, not
+`.idea/workspace.xml`, and the changelist settings in the IDE's options directory (`tabGroups.xml`, not
 synced with Settings Sync). The settings page otherwise changes only the IDE's own Editor Tabs settings.
 
 ## Development

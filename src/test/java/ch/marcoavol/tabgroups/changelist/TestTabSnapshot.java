@@ -5,7 +5,7 @@ import junit.framework.TestCase;
 import java.util.List;
 import java.util.Set;
 
-/** Saved tabs follow moved and renamed files and directories. */
+/** Saved tabs follow moved and renamed files and directories, and take the tabs of another snapshot. */
 public class TestTabSnapshot extends TestCase {
 
     private static TabSnapshot snapshot(String... urls) {
@@ -33,5 +33,43 @@ public class TestTabSnapshot extends TestCase {
         snapshot.moved("file:///p/sub", "file:///p/renamed");
 
         assertEquals(List.of("file:///p/renamed/A.java", "file:///p/subway/B.java"), snapshot.windows.get(0).tabs);
+    }
+
+    public void testAddsTheTabsAfterTheOwnOnesWithoutDuplicates() {
+        TabSnapshot snapshot = snapshot("file:///p/A.java", "file:///p/B.java");
+        snapshot.pinnedGroups.add("|m:app");
+        TabSnapshot added = snapshot("file:///p/C.java", "file:///p/A.java");
+        added.pinnedGroups.add("|m:lib");
+        snapshot.add(added);
+
+        TabSnapshot.WindowTabs window = snapshot.windows.get(0);
+        assertEquals(List.of("file:///p/A.java", "file:///p/B.java", "file:///p/C.java"), window.tabs);
+        assertEquals(Set.of("file:///p/A.java", "file:///p/C.java"), window.pinnedTabs);
+        assertEquals("keeps its selection", "file:///p/A.java", window.selectedTab);
+        assertEquals(Set.of("|m:app", "|m:lib"), snapshot.pinnedGroups);
+    }
+
+    public void testAddsFurtherWindowsAndKeepsTheCurrentOne() {
+        TabSnapshot snapshot = snapshot("file:///p/A.java");
+        TabSnapshot added = snapshot("file:///p/B.java");
+        added.windows.add(snapshot("file:///p/C.java").windows.get(0));
+        added.currentWindow = 1;
+        snapshot.add(added);
+
+        assertEquals(2, snapshot.windows.size());
+        assertEquals(List.of("file:///p/A.java", "file:///p/B.java"), snapshot.windows.get(0).tabs);
+        assertEquals(List.of("file:///p/C.java"), snapshot.windows.get(1).tabs);
+        assertEquals(0, snapshot.currentWindow);
+    }
+
+    public void testAddingToNoTabsTakesTheCurrentWindow() {
+        TabSnapshot snapshot = new TabSnapshot();
+        TabSnapshot added = snapshot("file:///p/A.java");
+        added.windows.add(snapshot("file:///p/B.java").windows.get(0));
+        added.currentWindow = 1;
+        snapshot.add(added);
+
+        assertEquals(1, snapshot.currentWindow);
+        assertEquals("file:///p/B.java", snapshot.windows.get(1).selectedTab);
     }
 }

@@ -147,7 +147,8 @@ in the tool window is listed under *IDE settings the tool window follows*.
 *Save and restore tabs per changelist* on the same page (off by default) gives each changelist its own tabs:
 activating another changelist saves the open tabs for the previous one, with pinned tabs and pinned groups, and
 restores those saved for the activated one, or starts with no tabs if it has none. The setting applies to the whole
-IDE; the tabs are saved per project.
+IDE; the tabs are saved per project. The currently open tabs can also be moved to another changelist independently
+(see below).
 - Deleting a changelist forgets its saved tabs, and turning the setting off forgets all of them. To start a
   changelist afresh, close its tabs.
 - Changelists are found by their ID, so renaming one keeps its tabs. Moved or renamed files stay in the saved tabs;

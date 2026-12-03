@@ -3,10 +3,13 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [1.3.2]
+## [1.4.0]
 
 ### Added
 
+- *Move Tabs to Another Changelist…* at the top of the tool window's ⋮ menu, while the tabs are saved per changelist:
+  gives the open tabs and pinned groups to another changelist and closes them. In its dialog, *Add* adds them to the
+  tabs saved for the other changelist, *Replace* (Enter) replaces those. The files stay in their changelist.
 - *Hide default tab bar* at the top of *Appearance* on the plugin's settings page sets *Tab placement* to *None*.
   Turned off, the tab bar comes back on the side where the Tab Groups tool window is docked. The plugin hides the tab
   bar once, the first time it starts, also when updating from an earlier version.

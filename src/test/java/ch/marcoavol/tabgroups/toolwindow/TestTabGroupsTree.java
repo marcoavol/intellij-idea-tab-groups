@@ -19,14 +19,10 @@ import java.awt.Color;
  */
 public class TestTabGroupsTree extends FileEditorManagerTestCase {
 
-    private TabGroupsTree tree;
-
-    @Override
-    protected void setUp() throws Exception {
-        super.setUp();
+    private TabGroupsTree tree() {
         ActionIconHandler actionIcons = new ActionIconHandler(getProject(), new TabCommands(() -> {}));
         FileColors fileColors = new FileColors(getProject(), getTestRootDisposable(), () -> {});
-        tree = new TabGroupsTree(getProject(), new DefaultTreeModel(new DefaultMutableTreeNode()), actionIcons,
+        return new TabGroupsTree(getProject(), new DefaultTreeModel(new DefaultMutableTreeNode()), actionIcons,
                 fileColors);
     }
 
@@ -51,6 +47,7 @@ public class TestTabGroupsTree extends FileEditorManagerTestCase {
         VirtualFile other = open("a.txt");
         VirtualFile current = open("b.txt");
         EditorWindow window = manager.getCurrentWindow();
+        TabGroupsTree tree = tree();
 
         assertEquals(unfocusedSelection(), tree.shownTabMark(entry(current, window)));
         assertNull(tree.shownTabMark(entry(other, window)));
@@ -64,6 +61,7 @@ public class TestTabGroupsTree extends FileEditorManagerTestCase {
             EditorWindow secondary = EditorSplits.split(primary, a);
             PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
             OpenTabs.select(entry(a, secondary), false);
+            TabGroupsTree tree = tree();
 
             assertEquals(unfocusedSelection(), tree.shownTabMark(entry(a, secondary)));
             assertEquals(ColorUtil.withAlpha(unfocusedSelection(), 0.5), tree.shownTabMark(entry(b, primary)));

@@ -79,7 +79,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         TabCommands commands = new TabCommands(() -> scheduleRefresh(0));
         ActionIconHandler actionIcons = new ActionIconHandler(project, commands);
         fileColors = new FileColors(project, this, this::repaintTree);
-        tree = new TabGroupsTree(model, actionIcons, fileColors);
+        tree = new TabGroupsTree(project, model, actionIcons, fileColors);
         renderer = new TabGroupsCellRenderer(project, actionIcons::isOverAction, fileColors::foregroundOf);
         tree.setCellRenderer(renderer);
         tree.getEmptyText().setText(TabGroupsBundle.message("toolwindow.empty"));

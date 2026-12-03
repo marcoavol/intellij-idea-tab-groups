@@ -62,7 +62,7 @@ public class TestTabGroupsCellRenderer extends BasePlatformTestCase {
         TabTreeNode root = TabTreeBuilder.build(tabs, rules);
         ActionIconHandler actionIcons = new ActionIconHandler(getProject(), new TabCommands(() -> {}));
         FileColors fileColors = new FileColors(getProject(), getTestRootDisposable(), () -> {});
-        tree = new TabGroupsTree(new DefaultTreeModel(toSwing(root)), actionIcons, fileColors);
+        tree = new TabGroupsTree(getProject(), new DefaultTreeModel(toSwing(root)), actionIcons, fileColors);
         TabGroupsCellRenderer renderer = new TabGroupsCellRenderer(getProject(), actionIcons::isOverAction, fileColors::foregroundOf);
         tree.setCellRenderer(renderer);
         popupContent = new TabNamePopupContent(tree, renderer);

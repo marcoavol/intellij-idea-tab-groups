@@ -3,6 +3,16 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.2]
+
+### Changed
+
+- The plugin description no longer shows screenshots, as they kept the text from wrapping in narrow plugin details.
+  The link to GitHub at its end now also points there for screenshots.
+- While a group is selected, the current tab stays marked like an unfocused selection, as in the Project view, since
+  selecting a group changes neither the tab nor the editor. With several editor windows, the tabs that the other
+  windows show stay marked more faintly.
+
 ## [1.3.1]
 
 ### Changed

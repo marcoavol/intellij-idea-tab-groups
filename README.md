@@ -78,6 +78,8 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
 - A group gets a background colour if all its tabs share it (see *File Colors* below).
 - A group name that does not fit stays cut off; hovering it shows no popup, so the expand arrow stays free.
+- Selecting a group changes neither the tab nor the editor, so the current tab stays marked like an unfocused
+  selection, as in the Project view.
 
 ### Multiple windows
 - As soon as more than one editor window has tabs, each gets a top-level node: the splits of the main window are
@@ -85,8 +87,8 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   and the splits of a detached window are *Window 2 · Editor 1*, … The windows come in the order in which they were
   opened, like for *Next Splitter*. A window without tabs gets no node.
 - Editor window nodes are bold, like the modules below them, and a thin line separates the windows.
-- The tab that each editor window shows is marked more faintly than the selection, as each tab bar marks its own;
-  the selection is the tab of the current editor window, where the IDE opens the next file. A file that is already
+- The tab that each other editor window shows is marked more faintly than the current tab, as each tab bar marks
+  its own; the selection is the tab of the current editor window, where the IDE opens the next file. A file that is already
   open in another editor window opens there instead, unless *Prefer existing tab in inactive split pane* is off on
   the settings page; then it opens in the current one again, e.g. to keep a second copy as a reference.
 - Double click or Enter on a tab of a detached window also brings that window to the front; a single click does not,
@@ -235,8 +237,7 @@ change and no release. Start it by hand under *Actions › New IDE › Run workf
 paused it for 60 days without activity in the repository.
 
 ### Releasing
-1. In a pull request, raise `pluginVersion` in `gradle.properties` and change the tag in the screenshot URLs of the
-   description in `plugin.xml` to it (`updatePluginsXml` fails otherwise). Move the *Unreleased* entries in
+1. In a pull request, raise `pluginVersion` in `gradle.properties` and move the *Unreleased* entries in
    `CHANGELOG.md` to a section for the new version (its entry becomes the plugin's change notes).
 2. Merge it to `main`. That is the release: no tag to set by hand.
 

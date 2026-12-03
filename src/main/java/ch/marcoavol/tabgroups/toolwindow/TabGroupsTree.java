@@ -2,6 +2,7 @@ package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.registry.Registry;
 import com.intellij.ui.ColorUtil;
 import com.intellij.ui.JBColor;
@@ -30,8 +31,9 @@ import static com.intellij.ui.paint.RectanglePainter.FILL;
  * The tree of the tool window. It differs from a plain tree in how it takes mouse presses, like the tab bar: a click
  * on the action icon (× or pin) only runs the icon, and right or middle clicks do not select the row. Rows get the
  * background colours of the editor tabs, inset like the selection. The expand arrow sits as far inside the row as
- * the action icon, with any theme (see {@link AlignedArrowPainter}). With several editor windows, the tab that each
- * of them shows is marked more faintly than the selection, and a thin line separates the windows.
+ * the action icon, with any theme (see {@link AlignedArrowPainter}). The current tab stays marked like an unfocused
+ * selection while another row is selected, e.g. a group. With several editor windows, the tab that each of the others
+ * shows is marked more faintly, and a thin line separates the windows.
  * <p>
  * Names are not shortened. Like the Project view, the tree scrolls horizontally if a row is wider than its visible
  * part. Unlike there, each row ends at the right edge of the visible part, wherever the tree is scrolled to, so the
@@ -40,16 +42,19 @@ import static com.intellij.ui.paint.RectanglePainter.FILL;
  */
 final class TabGroupsTree extends Tree {
 
-    /** How strongly the tab shown by an editor window is marked, compared with an unfocused selection. */
+    /** How strongly the tab shown by another editor window is marked, compared with the current tab. */
     private static final double SHOWN_TAB_ALPHA = 0.5;
 
+    private final Project project;
     private final ActionIconHandler actionIcons;
     private final FileColors fileColors;
     /** Set while a right or middle mouse press is processed, so that it does not change the selection. */
     private boolean keepSelection;
 
-    TabGroupsTree(@NotNull DefaultTreeModel model, @NotNull ActionIconHandler actionIcons, @NotNull FileColors fileColors) {
+    TabGroupsTree(@NotNull Project project, @NotNull DefaultTreeModel model, @NotNull ActionIconHandler actionIcons,
+                  @NotNull FileColors fileColors) {
         super(model);
+        this.project = project;
         this.actionIcons = actionIcons;
         this.fileColors = fileColors;
         setRootVisible(false);
@@ -192,14 +197,13 @@ final class TabGroupsTree extends Tree {
 
     /**
      * Marks the tab that each editor window shows, as each tab bar marks its own, so that the tree shows what is on the
-     * screen. Only with more than one editor window; the tab of the current one is the selection.
+     * screen. Selected rows keep the selection.
      */
     private void paintShownTabs(Graphics g) {
         Rectangle visible = getVisibleRect();
         int left = selectionStart();
         int width = selectionEnd() - left;
         int arc = JBUI.CurrentTheme.Tree.ARC.get();
-        g.setColor(ColorUtil.withAlpha(JBUI.CurrentTheme.Tree.Selection.background(false), SHOWN_TAB_ALPHA));
         int first = getClosestRowForLocation(visible.x, visible.y);
         int last = getClosestRowForLocation(visible.x, visible.y + visible.height);
         for (int row = first; row >= 0 && row <= last; row++) {
@@ -207,10 +211,24 @@ final class TabGroupsTree extends Tree {
             TabTreeNode node = path != null ? TreeNodes.nodeOf(path.getLastPathComponent()) : null;
             TabEntry entry = node != null ? node.getEntry() : null;
             Rectangle bounds = getRowBounds(row);
-            if (entry == null || entry.windowLabel() == null || isRowSelected(row) || bounds == null
-                    || !OpenTabs.isShown(entry)) continue;
+            Color mark = entry != null && !isRowSelected(row) ? shownTabMark(entry) : null;
+            if (mark == null || bounds == null) continue;
+            g.setColor(mark);
             FILL.paint((Graphics2D) g, left, bounds.y, width, bounds.height, arc);
         }
+    }
+
+    /**
+     * The mark of a tab that is shown: the current tab looks like an unfocused selection, as in the Project view when
+     * the focus is elsewhere. With several editor windows, the tabs that the others show are marked more faintly.
+     */
+    @Nullable Color shownTabMark(@NotNull TabEntry entry) {
+        Color unfocusedSelection = JBUI.CurrentTheme.Tree.Selection.background(false);
+        if (OpenTabs.isCurrent(project, entry)) return unfocusedSelection;
+        if (entry.windowLabel() != null && OpenTabs.isShown(entry)) {
+            return ColorUtil.withAlpha(unfocusedSelection, SHOWN_TAB_ALPHA);
+        }
+        return null;
     }
 
     /** Where the selection of a row starts: a bit right of the left edge of the visible part. */

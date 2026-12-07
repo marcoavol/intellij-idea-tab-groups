@@ -10,7 +10,11 @@ plugins {
 @Suppress("UnstableApiUsage")
 dependencyResolutionManagement {
     repositories {
-        mavenCentral()
+        mavenCentral {
+            // The IDEs come from the JetBrains repositories below, never from Maven Central. Not asking Maven Central
+            // for them saves requests there, so its rate limit (429 Too Many Requests) is less likely to fail a build.
+            content { excludeGroup("idea") }
+        }
         // https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-repositories-extension.html
         intellijPlatform {
             defaultRepositories()

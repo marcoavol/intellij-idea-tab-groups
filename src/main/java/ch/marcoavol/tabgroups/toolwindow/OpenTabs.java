@@ -7,12 +7,16 @@ import ch.marcoavol.tabgroups.tree.WindowNumbers;
 import com.intellij.ide.scratch.RootType;
 import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.fileEditor.FileEditorManagerKeys;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
+import com.intellij.openapi.fileTypes.FileType;
+import com.intellij.openapi.fileTypes.FileTypes;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ProjectFileIndex;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.tabs.JBTabsEx;
 import com.intellij.ui.tabs.TabInfo;
@@ -21,13 +25,15 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.WeakHashMap;
 
 /**
  * Reads the open editor tabs of a project (their labels come from {@link TabLabels}) and acts on single tabs (select,
- * close, pin, keep open, sort, move to another editor window). Call on the EDT.
+ * close, pin, keep open, split, sort, move to another editor window). Call on the EDT.
  */
 public final class OpenTabs {
 
@@ -75,10 +81,23 @@ public final class OpenTabs {
                         composite.isPinned(),
                         TabLabels.areaOf(fileIndex, file, module, scratchRoot),
                         directory.separator(),
-                        windowKey));
+                        windowKey,
+                        typeOf(file),
+                        file.getTimeStamp()));
             }
         }
         return entries;
+    }
+
+    /**
+     * The type of the file as the Project view sorts by it: the default extension of its file type, so that e.g.
+     * {@code .htm} and {@code .html} files are together, else the name of its file type, else its own extension.
+     */
+    private static @NotNull String typeOf(@NotNull VirtualFile file) {
+        FileType type = file.getFileType();
+        if (!type.getDefaultExtension().isEmpty()) return type.getDefaultExtension();
+        if (type != FileTypes.UNKNOWN) return type.getName();
+        return StringUtil.toLowerCase(StringUtil.notNullize(file.getExtension()));
     }
 
     /** "Editor 2" for a split of the main window, "Window 2" for a detached window, "Window 2 · Editor 1" for its splits. */
@@ -140,6 +159,63 @@ public final class OpenTabs {
                 && !window.isDisposed() && window.isFileOpen(file)) {
             window.setFilePinned(file, pinned);
         }
+    }
+
+    /**
+     * Whether "Split Right/Down" can show the tabs, of one editor window, in a new editor window, as the tab bar decides
+     * it for a tab. To move them there ("Split and Move"), their window must keep at least one other tab.
+     */
+    public static boolean canSplit(@NotNull List<TabEntry> entries, boolean move) {
+        EditorWindow window = windowOf(entries);
+        if (window == null) return false;
+        int count = splitFiles(window, entries, move).size();
+        return count > 0 && window.getTabCount() >= count + (move ? 1 : 0);
+    }
+
+    /**
+     * Splits the tabs' editor window and shows the tabs in the new one, in their order and with their pinned state, as
+     * "Split Right/Down" of the tab bar does for the tab it was opened on; with {@code move}, they are closed in their
+     * old window. The new window shows the tab the old one showed, if it is among them, otherwise the first.
+     *
+     * @param orientation {@link javax.swing.SwingConstants#VERTICAL} for right, {@code HORIZONTAL} for down
+     */
+    public static void split(@NotNull List<TabEntry> entries, int orientation, boolean move) {
+        if (!canSplit(entries, move)) return;
+        EditorWindow window = Objects.requireNonNull(windowOf(entries));
+        List<VirtualFile> files = splitFiles(window, entries, move);
+        VirtualFile shown = files.contains(window.getSelectedFile()) ? window.getSelectedFile() : files.get(0);
+        EditorWindow split = window.split(orientation, true, shown, true);
+        if (split == null) return;
+        for (VirtualFile file : files) {
+            if (file.equals(shown)) continue;
+            // Without forceSplit, split opens the file in the window's sibling, the new one. Opening it through the
+            // FileEditorManager would only select it in the window, which shows it already.
+            window.split(orientation, false, file, false);
+            split.setFilePinned(file, window.isFilePinned(file));
+        }
+        arrange(split, files);
+        split.setSelectedComposite(shown, true);
+        if (move) files.forEach(window::closeFile);
+    }
+
+    /** The editor window of all the tabs, or {@code null} if there are none or they are in different windows. */
+    private static @Nullable EditorWindow windowOf(@NotNull List<TabEntry> entries) {
+        if (entries.isEmpty() || !(entries.get(0).window() instanceof EditorWindow window) || window.isDisposed()) {
+            return null;
+        }
+        return entries.stream().allMatch(entry -> entry.window() == window) ? window : null;
+    }
+
+    /** The open files of the tabs that can be split off; the tab bar does not split a file that forbids it. */
+    private static @NotNull List<VirtualFile> splitFiles(@NotNull EditorWindow window, @NotNull List<TabEntry> entries,
+                                                         boolean move) {
+        return entries.stream()
+                .map(TabEntry::file)
+                .filter(VirtualFile.class::isInstance)
+                .map(VirtualFile.class::cast)
+                .filter(window::isFileOpen)
+                .filter(file -> move || !Boolean.TRUE.equals(file.getUserData(FileEditorManagerKeys.FORBID_TAB_SPLIT)))
+                .toList();
     }
 
     public static @Nullable EditorComposite compositeOf(@NotNull TabEntry entry) {
@@ -204,13 +280,18 @@ public final class OpenTabs {
     }
 
     /**
-     * Makes the order that each editor window shows its own, so that it stays when <i>Sort tabs alphabetically</i> is
-     * turned off. While that is on, the tab bar only shows its tabs sorted and keeps the order they were opened in.
+     * Makes the order of the tabs, e.g. as the tree shows them, the tab bar's own, window by window, so that it stays
+     * when the tabs are no longer sorted. While <i>Sort tabs alphabetically</i> is on, the tab bar only shows its tabs
+     * sorted and keeps the order they were opened in.
      */
-    public static void keepShownOrder(@NotNull Project project) {
-        for (EditorWindow window : FileEditorManagerEx.getInstanceEx(project).getWindows()) {
-            arrange(window, window.getFileList());
+    public static void arrange(@NotNull List<TabEntry> entries) {
+        Map<EditorWindow, List<Object>> files = new LinkedHashMap<>();
+        for (TabEntry entry : entries) {
+            if (entry.window() instanceof EditorWindow window && !window.isDisposed()) {
+                files.computeIfAbsent(window, key -> new ArrayList<>()).add(entry.file());
+            }
         }
+        files.forEach(OpenTabs::arrange);
     }
 
     /** Orders the tabs of the window like {@code files}; tabs that are not in it come last, in their order. */

@@ -3,6 +3,39 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.0]
+
+### Added
+
+- *Tab Order* and *Group Order* on the plugin's settings page, with the choices of *Sort By* in the Project view:
+  *Name*, *Type* (tabs only), *Modification Time (Newest First)*, *Modification Time (Oldest First)*, and *Custom (Drag
+  and Drop)*. A group's modification time is that of its tab changed last. The first values are taken over from the
+  Project view; afterwards the settings are independent of it.
+- *Folders Always on Top* in *Tab Order*: the tabs of a group come after its subgroups, otherwise before them.
+- *Sort pinned groups first* in *Group Order* (on by default, as before).
+- Dragging a group onto another group of the same level moves it there. The custom order of the groups is saved per
+  project.
+- Dragging an editor window onto another one moves all its tabs there, so that its split closes.
+- The first drag of a tab or a group switches only its own order to *Custom*, keeping the order shown, and a
+  notification offers to restore the sorting before.
+- *Split Right/Down* and *Split and Move Right/Down* in the context menu of module and directory groups, between *Pin
+  Group* and the close entries: the tabs of the group and its subgroups are opened in, or moved to, a new editor
+  window, in their order and with their pins.
+
+### Changed
+
+- *Sort tabs alphabetically* is no longer on the plugin's settings page: *Tab Order* replaces it. After the update,
+  *Tab Order* is *Custom* if it was off, so that the tabs keep the order of the tab bar.
+- *Settings…* (gear) and *Move Tabs to Another Changelist…* (changelist icon) are now buttons in the
+  tool window's title bar, next to *Group By*, instead of entries in its ⋮ menu.
+- The description of *Pin Group* no longer promises that the group stays at the top, as that now depends on *Sort
+  pinned groups first*.
+
+### Fixed
+
+- *Pin Tab* and the *Split* entries (*Split Right/Down*, *Split and Move Right/Down*) in a tab's context menu in the
+  tree acted on the tab selected in its editor window instead of the clicked tab.
+
 ## [1.4.0]
 
 ### Added

@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups;
 
 import ch.marcoavol.tabgroups.settings.GroupingRule;
+import ch.marcoavol.tabgroups.settings.Sorting;
 import ch.marcoavol.tabgroups.tree.TabDrop;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabOrder;
@@ -15,8 +16,8 @@ import java.util.Set;
 
 public class TestTabDrop extends TestCase {
 
-    private static final TabDrop.Rules FREE = new TabDrop.Rules(true, true, entry -> false);
-    private static final TabOrder TAB_BAR_ORDER = new TabOrder(false, true);
+    private static final TabDrop.Rules FREE = new TabDrop.Rules(true, true, true, entry -> false);
+    private static final TabOrder TAB_BAR_ORDER = new TabOrder(Sorting.CUSTOM, true, true);
 
     private static final List<TabEntry> FLAT = List.of(
             new TabEntry("a", "w", null, "A.java", "app", "com", false, false),
@@ -66,7 +67,36 @@ public class TestTabDrop extends TestCase {
         assertEquals(new TabDrop.Sort(FLAT.get(3), FLAT.get(0), false), drop(root, "D.java", "A.java", false, FREE));
         assertNull("other group", drop(root, "A.java", "C.java", true, FREE));
         assertNull("group row", drop(root, "A.java", "org", true, FREE));
-        assertNull("groups are not dragged", drop(root, "com", "org", true, FREE));
+    }
+
+    public void testGroupIsSortedBeforeOrAfterASiblingGroup() {
+        TabTreeNode root = build(FLAT, EnumSet.of(GroupingRule.PACKAGE));
+        assertEquals(new TabDrop.SortGroup("|d:com", "|d:org", true), drop(root, "com", "org", true, FREE));
+        assertEquals(new TabDrop.SortGroup("|d:org", "|d:com", false), drop(root, "org", "com", false, FREE));
+        assertNull("keeps its place", drop(root, "com", "org", false, FREE));
+        assertNull("onto a tab", drop(root, "com", "A.java", true, FREE));
+        assertNull("a tab onto a group", drop(root, "A.java", "com", true, FREE));
+    }
+
+    public void testGroupIsSortedOnlyAmongTheGroupsOfItsParent() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("a", "w", null, "A.java", "app", "a", false, false),
+                new TabEntry("b", "w", null, "B.java", "app", "b", false, false),
+                new TabEntry("c", "w", null, "C.java", "lib", "c", false, false));
+        TabTreeNode root = build(tabs, EnumSet.of(GroupingRule.MODULE, GroupingRule.PACKAGE));
+        assertEquals(new TabDrop.SortGroup("|m:app|d:a", "|m:app|d:b", true), drop(root, "a", "b", true, FREE));
+        assertNull("other parent", drop(root, "a", "c", true, FREE));
+        assertNull("other level", drop(root, "a", "lib", true, FREE));
+        assertEquals(new TabDrop.SortGroup("|m:lib", "|m:app", false), drop(root, "lib", "app", false, FREE));
+    }
+
+    public void testWithPinnedGroupsFirstGroupsStayOnTheirSideOfThePin() {
+        TabTreeNode root = TabTreeBuilder.build(FLAT, EnumSet.of(GroupingRule.PACKAGE), Set.of("|d:org"),
+                TAB_BAR_ORDER);
+        assertNull(drop(root, "com", "org", false, FREE));
+        TabDrop.Rules pinnedGroupsAnywhere = new TabDrop.Rules(true, true, false, entry -> false);
+        assertEquals(new TabDrop.SortGroup("|d:com", "|d:org", false),
+                drop(root, "com", "org", false, pinnedGroupsAnywhere));
     }
 
     public void testWithPinnedTabsFirstTabsStayOnTheirSideOfThePin() {
@@ -77,12 +107,12 @@ public class TestTabDrop extends TestCase {
         TabTreeNode root = build(tabs, EnumSet.noneOf(GroupingRule.class));
         assertNull(drop(root, "B.java", "P.java", false, FREE));
         assertEquals(new TabDrop.Sort(tabs.get(2), tabs.get(0), false),
-                drop(root, "B.java", "P.java", false, new TabDrop.Rules(true, false, entry -> false)));
+                drop(root, "B.java", "P.java", false, new TabDrop.Rules(true, false, true, entry -> false)));
     }
 
     public void testNothingIsSortedWhileTheIdeKeepsTabsSorted() {
         TabTreeNode root = build(FLAT, EnumSet.noneOf(GroupingRule.class));
-        assertNull(drop(root, "A.java", "C.java", true, new TabDrop.Rules(false, true, entry -> false)));
+        assertNull(drop(root, "A.java", "C.java", true, new TabDrop.Rules(false, true, true, entry -> false)));
     }
 
     /** Tabs in two editor windows, "Editor 1" and "Editor 2" ("Window 2" is detached, see {@link #DETACHED}). */
@@ -92,7 +122,7 @@ public class TestTabDrop extends TestCase {
             new TabEntry("c", "w2", "Editor 2", "C.java", "app", "com", false, false),
             new TabEntry("d", "w3", "Window 2", "D.java", "app", "com", false, false));
 
-    private static final TabDrop.Rules DETACHED = new TabDrop.Rules(true, true, entry -> entry.window().equals("w3"));
+    private static final TabDrop.Rules DETACHED = new TabDrop.Rules(true, true, true, entry -> entry.window().equals("w3"));
 
     public void testTabOrGroupIsMovedOntoAnyRowOfAnotherEditorWindow() {
         TabTreeNode root = build(WINDOWS, EnumSet.of(GroupingRule.PACKAGE));
@@ -114,7 +144,17 @@ public class TestTabDrop extends TestCase {
         assertNull("own window's group", drop(root, "A.java", "org", false, DETACHED));
         assertNull("detached window", drop(root, "A.java", "Window 2", false, DETACHED));
         assertNull("tab of a detached window", drop(root, "A.java", "D.java", false, DETACHED));
-        assertNull("windows are not dragged", drop(root, "Editor 1", "Editor 2", false, DETACHED));
+    }
+
+    /** Dropping an editor window on another one moves all its tabs there, so that its split closes. */
+    public void testEditorWindowIsMovedOntoAnotherOne() {
+        TabTreeNode root = build(WINDOWS, EnumSet.of(GroupingRule.PACKAGE));
+        assertEquals(new TabDrop.MoveToWindow(List.of(WINDOWS.get(0), WINDOWS.get(1)), "w2"),
+                drop(root, "Editor 1", "Editor 2", false, DETACHED));
+        assertEquals("out of a detached window, onto a tab", new TabDrop.MoveToWindow(List.of(WINDOWS.get(3)), "w1"),
+                drop(root, "Window 2", "B.java", true, DETACHED));
+        assertNull("own window", drop(root, "Editor 1", "A.java", false, DETACHED));
+        assertNull("detached window", drop(root, "Editor 1", "Window 2", false, DETACHED));
     }
 
     public void testSortPutsTheFileNextToTheTarget() {
@@ -123,5 +163,13 @@ public class TestTabDrop extends TestCase {
         TabDrop.Sort before = new TabDrop.Sort(FLAT.get(3), FLAT.get(1), false);
         assertEquals(List.of("a", "d", "b", "c"), before.apply(List.of("a", "b", "c", "d")));
         assertEquals("a file that is gone changes nothing", List.of("b", "c"), after.apply(List.of("b", "c")));
+    }
+
+    public void testSortGroupPutsTheGroupNextToTheTarget() {
+        TabDrop.SortGroup after = new TabDrop.SortGroup("|d:a", "|d:c", true);
+        assertEquals(List.of("|d:b", "|d:c", "|d:a"), after.apply(List.of("|d:a", "|d:b", "|d:c")));
+        TabDrop.SortGroup before = new TabDrop.SortGroup("|d:c", "|d:a", false);
+        assertEquals(List.of("|d:c", "|d:a", "|d:b"), before.apply(List.of("|d:a", "|d:b", "|d:c")));
+        assertEquals("a group that is gone changes nothing", List.of("|d:b"), after.apply(List.of("|d:b")));
     }
 }

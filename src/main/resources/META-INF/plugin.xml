@@ -12,10 +12,11 @@
             (<i>Tab placement: None</i>).</li>
             <li>Nested packages and directories, or a flat level with <i>Flatten View</i>. Library and scratch files
             are grouped like in the Project view, split editors and detached windows get a node each.</li>
-            <li>Close and pin like in the tab bar: close or pin whole groups, close groups above or below,
-            and the tab bar's own context menu for tabs.</li>
-            <li>Drag and drop like in the tab bar: sort tabs within their group, and move tabs or whole groups to
-            another editor.</li>
+            <li>Close, pin and split like in the tab bar: close, pin or split whole groups, close groups above or
+            below, and the tab bar's own context menu for tabs.</li>
+            <li>Drag and drop like in the tab bar: sort tabs within their group, sort groups, and move tabs, whole
+            groups or all tabs of an editor to another editor. Tabs and groups are sorted like in the Project view
+            (by name, type or modification time) or by hand.</li>
             <li>Optionally saves the open tabs and pinned groups per changelist and restores them when the changelist
             is activated again. When all files of a changelist are moved to another one, its tabs can go with them.
             The currently open tabs can also be moved to another changelist independently.</li>
@@ -37,7 +38,8 @@
         <!-- Below Editor › General › Editor Tabs: the pages there are sorted by name (see settings.displayName). -->
         <applicationConfigurable parentId="preferences.editor" id="ch.marcoavol.tabgroups.settings" key="settings.displayName"
                                  instance="ch.marcoavol.tabgroups.settings.TabGroupsConfigurable"/>
-        <!-- Offers to turn "Sort tabs alphabetically" back on after a drag turned it off, like the tab bar does. -->
+        <!-- Offers to restore the sorting of the tabs or groups after a drag set it to Custom, and to turn "Sort tabs
+             alphabetically" back on after a drag turned it off, like the tab bar does. -->
         <notificationGroup id="Tab Groups" displayType="BALLOON" key="notification.group"/>
         <!-- Asks what happens to the tabs of a changelist whose files were all moved to another one, until answered. -->
         <notificationGroup id="Tab Groups Changelists" displayType="STICKY_BALLOON" key="notification.group.changelists"/>
@@ -58,7 +60,10 @@
     </applicationListeners>
 
     <actions>
-        <!-- Title action of the Tab Groups tool window. -->
+        <!-- Title actions of the Tab Groups tool window, left to right: MoveTabsToChangelist, GroupBy, OpenSettings. -->
+        <!-- Only shown while the tabs are saved per changelist. -->
+        <action id="TabGroups.MoveTabsToChangelist" class="ch.marcoavol.tabgroups.actions.MoveTabsToChangelistAction"
+                icon="AllIcons.Vcs.Changelist"/>
         <group id="TabGroups.GroupBy" popup="true" icon="AllIcons.Actions.GroupBy">
             <action id="TabGroups.GroupByModule"
                     class="ch.marcoavol.tabgroups.actions.GroupByModuleAction"/>
@@ -73,6 +78,14 @@
             <!-- First, so that a second click right after the right click pins rather than closes. -->
             <action id="TabGroups.PinGroup" class="ch.marcoavol.tabgroups.actions.PinGroupAction"/>
             <separator/>
+            <!-- For tabs, they also replace the tab bar's entries (see TabPopupGroup). -->
+            <action id="TabGroups.SplitRight" class="ch.marcoavol.tabgroups.actions.SplitTabsAction$Right"
+                    icon="AllIcons.Actions.SplitVertically"/>
+            <action id="TabGroups.SplitAndMoveRight" class="ch.marcoavol.tabgroups.actions.SplitTabsAction$MoveRight"/>
+            <action id="TabGroups.SplitDown" class="ch.marcoavol.tabgroups.actions.SplitTabsAction$Down"
+                    icon="AllIcons.Actions.SplitHorizontally"/>
+            <action id="TabGroups.SplitAndMoveDown" class="ch.marcoavol.tabgroups.actions.SplitTabsAction$MoveDown"/>
+            <separator/>
             <!-- Same shortcut as closing a tab (CloseContent), shown in the menu and following the user's keymap. -->
             <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"
                     use-shortcut-of="CloseContent"/>
@@ -84,17 +97,14 @@
                     class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Unmodified"/>
         </group>
 
-        <!-- Replace "Close All to the Left/Right" in the tab context menu of the tree (see TabPopupGroup). -->
+        <!-- Replace entries of the tab context menu in the tree (see TabPopupGroup): "Close All to the Left/Right"
+             follow the tree order, and pin and split (in the group menu above) act on the clicked tab instead of the
+             editor window's selected one. -->
         <action id="TabGroups.CloseAbove" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Above"/>
         <action id="TabGroups.CloseBelow" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Below"/>
+        <action id="TabGroups.PinTab" class="ch.marcoavol.tabgroups.actions.PinTabAction"/>
 
-        <!-- "⋮" menu of the Tab Groups tool window. The platform always puts these entries above its own (Speed Search,
-             View Mode, ..., Remove from Sidebar). -->
-        <group id="TabGroups.ToolWindowMenu">
-            <!-- Only shown while the tabs are saved per changelist. -->
-            <action id="TabGroups.MoveTabsToChangelist" class="ch.marcoavol.tabgroups.actions.MoveTabsToChangelistAction"/>
-            <separator/>
-            <action id="TabGroups.OpenSettings" class="ch.marcoavol.tabgroups.actions.OpenSettingsAction"/>
-        </group>
+        <action id="TabGroups.OpenSettings" class="ch.marcoavol.tabgroups.actions.OpenSettingsAction"
+                icon="AllIcons.General.Settings"/>
     </actions>
 </idea-plugin>

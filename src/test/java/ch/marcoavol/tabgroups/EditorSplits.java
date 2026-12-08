@@ -25,10 +25,15 @@ public final class EditorSplits {
     public static @NotNull EditorWindow split(@NotNull EditorWindow window, @NotNull VirtualFile file) {
         EditorWindow split = window.split(SwingConstants.VERTICAL, true, file, false);
         assertNotNull(split);
-        EditorComposite composite = split.getComposite(file);
+        waitForEditor(split, file);
+        return split;
+    }
+
+    /** Waits until the editor of the file is created in the window, e.g. after the window was split off. */
+    public static void waitForEditor(@NotNull EditorWindow window, @NotNull VirtualFile file) {
+        EditorComposite composite = window.getComposite(file);
         assertNotNull(composite);
         PlatformTestUtil.waitWhileBusy(() -> !composite.isAvailable());
-        return split;
     }
 
     /** Joins the editor windows again and lets the IDE release the editors of the closed ones. */

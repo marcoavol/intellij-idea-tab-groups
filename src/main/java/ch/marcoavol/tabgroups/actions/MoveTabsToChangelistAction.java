@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * "Move Tabs to Another Changelist…" in the tool window's ⋮ menu: gives the open tabs and pinned groups to another
+ * "Move Tabs to Another Changelist…" among the tool window's title actions: gives the open tabs and pinned groups to another
  * changelist, as chosen in {@link MoveTabsDialog}, and closes them. Only shown while the tabs are saved per changelist,
  * and greyed out without another changelist.
  */

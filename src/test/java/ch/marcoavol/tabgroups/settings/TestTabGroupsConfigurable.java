@@ -22,7 +22,6 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
 
     private final TabGroupsConfigurable configurable = new TabGroupsConfigurable();
     private List<Boolean> originalValues;
-    private boolean originalAlwaysKeepSorted;
     private int originalTabLimit;
     private JComponent component;
 
@@ -35,9 +34,7 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
     protected void setUp() throws Exception {
         super.setUp();
         originalValues = allOptions().stream().map(EditorTabOption::get).toList();
-        UISettings settings = UISettings.getInstance();
-        originalAlwaysKeepSorted = settings.getAlwaysKeepTabsAlphabeticallySorted();
-        originalTabLimit = settings.getEditorTabLimit();
+        originalTabLimit = UISettings.getInstance().getEditorTabLimit();
         component = configurable.createComponent();
         configurable.reset();
     }
@@ -48,11 +45,10 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
             configurable.disposeUIResources();
             List<EditorTabOption> options = allOptions();
             for (int i = 0; i < options.size(); i++) options.get(i).set(originalValues.get(i));
-            UISettings settings = UISettings.getInstance();
-            settings.setAlwaysKeepTabsAlphabeticallySorted(originalAlwaysKeepSorted);
-            settings.setEditorTabLimit(originalTabLimit);
+            UISettings.getInstance().setEditorTabLimit(originalTabLimit);
             ChangelistTabsSettings.getInstance().setEnabled(false);
             ChangelistTabsSettings.getInstance().setMoveChoice(MoveChoice.ASK);
+            OrderSettings.getInstance().loadState(new OrderSettings.State());
         } catch (Throwable e) {
             addSuppressedException(e);
         } finally {
@@ -79,8 +75,8 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
     }
 
     public void testShowsEveryOption() {
-        assertEquals("the editor tab options and saving tabs per changelist", allOptions().size() + 1,
-                UIUtil.findComponentsOfType(component, JBCheckBox.class).size());
+        assertEquals("the editor tab options, folders on top, pinned groups first and saving tabs per changelist",
+                allOptions().size() + 3, UIUtil.findComponentsOfType(component, JBCheckBox.class).size());
         for (EditorTabOption option : allOptions()) {
             assertEquals(option.textKey(), option.get(), checkBox(option.textKey()).isSelected());
         }
@@ -126,19 +122,6 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         } finally {
             AdvancedSettings.setBoolean(EditorTabOption.OPEN_IN_INACTIVE_SPLIT, prefer);
         }
-    }
-
-    /** Like the Editor Tabs settings: "Always keep sorted" needs sorting, so it is turned off with it. */
-    public void testTurningSortingOffAlsoTurnsOffAlwaysKeepSorted() {
-        UISettings settings = UISettings.getInstance();
-        settings.setSortTabsAlphabetically(true);
-        settings.setAlwaysKeepTabsAlphabeticallySorted(true);
-        configurable.reset();
-
-        checkBox("settings.sortTabsAlphabetically").setSelected(false);
-        configurable.apply();
-        assertFalse(settings.getSortTabsAlphabetically());
-        assertFalse(settings.getAlwaysKeepTabsAlphabeticallySorted());
     }
 
     /** A change made elsewhere, e.g. in the Editor Tabs settings, shows up when the page is reset. */
@@ -212,6 +195,55 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         assertFalse(radioButton("settings.moveTabs.add").isEnabled());
         checkBox("settings.saveTabsPerChangelist").setSelected(true);
         assertTrue(radioButton("settings.moveTabs.add").isEnabled());
+    }
+
+    /** The radio button of the tab order (in the first section with it) or of the group order (in the second). */
+    private JBRadioButton sorting(Sorting sorting, boolean groups) {
+        String text = TabGroupsBundle.message(sorting.textKey());
+        return UIUtil.findComponentsOfType(component, JBRadioButton.class).stream()
+                .filter(button -> text.equals(button.getText()))
+                .toList().get(groups ? 1 : 0);
+    }
+
+    public void testTabsAndGroupsAreSortedByNameWithFoldersOnTopAndPinnedGroupsFirstByDefault() {
+        assertTrue(sorting(Sorting.NAME, false).isSelected());
+        assertTrue(sorting(Sorting.NAME, true).isSelected());
+        assertTrue(checkBox("settings.foldersAlwaysOnTop").isSelected());
+        assertTrue(checkBox("settings.sortPinnedGroupsFirst").isSelected());
+    }
+
+    /** The choices of Sort By in the Project view, except Type for the groups, which have no type. */
+    public void testGroupsCannotBeSortedByType() {
+        String type = TabGroupsBundle.message(Sorting.TYPE.textKey());
+        assertEquals(1, UIUtil.findComponentsOfType(component, JBRadioButton.class).stream()
+                .filter(button -> type.equals(button.getText())).count());
+    }
+
+    public void testOrderIsThePluginsOwnSetting() {
+        OrderSettings settings = OrderSettings.getInstance();
+        sorting(Sorting.TYPE, false).setSelected(true);
+        checkBox("settings.foldersAlwaysOnTop").setSelected(false);
+        assertTrue(configurable.isModified());
+        configurable.apply();
+        assertEquals(Sorting.TYPE, settings.getTabSorting());
+        assertFalse(settings.isFoldersOnTop());
+        assertEquals(Sorting.NAME, settings.getGroupSorting());
+
+        sorting(Sorting.OLDEST_FIRST, true).setSelected(true);
+        checkBox("settings.sortPinnedGroupsFirst").setSelected(false);
+        configurable.apply();
+        assertEquals(Sorting.OLDEST_FIRST, settings.getGroupSorting());
+        assertFalse(settings.isPinnedGroupsFirst());
+        assertFalse(configurable.isModified());
+    }
+
+    /** A drag in the tree switches to the custom order while the page may be open; it shows up there. */
+    public void testOrderChangedByADragShowsUp() {
+        OrderSettings.getInstance().setGroupSorting(Sorting.CUSTOM);
+        configurable.showChangesMadeElsewhere();
+        assertTrue(sorting(Sorting.CUSTOM, true).isSelected());
+        assertTrue(sorting(Sorting.NAME, false).isSelected());
+        assertFalse(configurable.isModified());
     }
 
     public void testTabLimitIsTheIdeSetting() {

@@ -14,6 +14,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.Presentation;
 import com.intellij.openapi.actionSystem.ToggleAction;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
+import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.FileEditorManagerTestCase;
 import com.intellij.testFramework.PlatformTestUtil;
@@ -195,6 +196,155 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
         assertEquals(TabGroupsBundle.message("action.TabGroups.UnpinGroup.text"), update(action, unpin).getText());
         action.actionPerformed(unpin);
         assertFalse(directoryPath("a").get(1).isPinned());
+    }
+
+    public void testTabActionsAreHiddenWithoutASelectedTab() {
+        for (String id : List.of("TabGroups.PinTab", "TabGroups.SplitRight", "TabGroups.SplitAndMoveRight",
+                "TabGroups.SplitDown", "TabGroups.SplitAndMoveDown")) {
+            AnAction action = action(id);
+            assertFalse(id, update(action, event(action, SimpleDataContext.builder())).isVisible());
+        }
+    }
+
+    public void testPinTabPinsTheClickedTabNotTheSelectedOne() {
+        VirtualFile clicked = open("A.txt");
+        VirtualFile selected = open("B.txt");
+        AnAction action = action("TabGroups.PinTab");
+
+        AnActionEvent pin = tabEvent(action, entry(clicked), List.of());
+        assertEquals(TabGroupsBundle.message("action.TabGroups.PinTab.text"), update(action, pin).getText());
+        action.actionPerformed(pin);
+        assertTrue(entry(clicked).pinned());
+        assertFalse(entry(selected).pinned());
+
+        AnActionEvent unpin = tabEvent(action, entry(clicked), List.of());
+        assertEquals(TabGroupsBundle.message("action.TabGroups.UnpinTab.text"), update(action, unpin).getText());
+        action.actionPerformed(unpin);
+        assertFalse(entry(clicked).pinned());
+    }
+
+    public void testSplitRightOpensTheClickedTabInANewEditorWindow() {
+        VirtualFile clicked = open("A.txt");
+        VirtualFile selected = open("B.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            AnAction action = action("TabGroups.SplitRight");
+            AnActionEvent event = tabEvent(action, entry(clicked), List.of());
+            assertTrue(update(action, event).isEnabledAndVisible());
+            action.actionPerformed(event);
+
+            EditorWindow split = manager.getCurrentWindow();
+            assertNotSame(primary, split);
+            EditorSplits.waitForEditor(split, clicked);
+            assertEquals(List.of(clicked), split.getFileList());
+            assertEquals(List.of(clicked, selected), primary.getFileList());
+        } finally {
+            EditorSplits.unsplitAll(manager);
+        }
+    }
+
+    public void testSplitAndMoveDownMovesTheClickedTabWithItsPin() {
+        VirtualFile clicked = open("A.txt");
+        VirtualFile selected = open("B.txt");
+        OpenTabs.setPinned(entry(clicked), true);
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            AnAction action = action("TabGroups.SplitAndMoveDown");
+            AnActionEvent event = tabEvent(action, entry(clicked), List.of());
+            assertTrue(update(action, event).isEnabledAndVisible());
+            action.actionPerformed(event);
+
+            EditorWindow split = manager.getCurrentWindow();
+            assertNotSame(primary, split);
+            EditorSplits.waitForEditor(split, clicked);
+            assertEquals(List.of(clicked), split.getFileList());
+            assertTrue(split.isFilePinned(clicked));
+            assertEquals(List.of(selected), primary.getFileList());
+        } finally {
+            EditorSplits.unsplitAll(manager);
+        }
+    }
+
+    public void testSplitAndMoveNeedsAnotherTabInTheWindow() {
+        VirtualFile only = open("A.txt");
+        AnAction move = action("TabGroups.SplitAndMoveRight");
+        Presentation presentation = update(move, tabEvent(move, entry(only), List.of()));
+        assertTrue(presentation.isVisible());
+        assertFalse(presentation.isEnabled());
+        AnAction split = action("TabGroups.SplitRight");
+        assertTrue(update(split, tabEvent(split, entry(only), List.of())).isVisible());
+    }
+
+    private static List<Object> filesOf(TabTreeNode group) {
+        return group.getEntries().stream().map(TabEntry::file).toList();
+    }
+
+    public void testSplitRightOpensTheTabsOfAGroupAndItsSubgroupsInANewEditorWindow() {
+        VirtualFile a1 = open("a/A1.txt");
+        VirtualFile a2 = open("a/sub/A2.txt");
+        VirtualFile b1 = open("b/B1.txt");
+        OpenTabs.setPinned(entry(a2), true);
+        EditorWindow primary = manager.getCurrentWindow();
+        try {
+            List<TabTreeNode> path = directoryPath("a");
+            AnAction action = action("TabGroups.SplitRight");
+            AnActionEvent event = groupEvent(action, path);
+            assertTrue(update(action, event).isEnabledAndVisible());
+            action.actionPerformed(event);
+
+            EditorWindow split = manager.getCurrentWindow();
+            assertNotSame(primary, split);
+            EditorSplits.waitForEditor(split, a1);
+            EditorSplits.waitForEditor(split, a2);
+            // Pinned tabs may come first in the tab bar, so the order is checked when moving, without pins.
+            assertSameElements(split.getFileList(), a1, a2);
+            assertTrue(split.isFilePinned(a2));
+            assertFalse(split.isFilePinned(a1));
+            assertSameElements(primary.getFileList(), a1, a2, b1);
+        } finally {
+            EditorSplits.unsplitAll(manager);
+        }
+    }
+
+    public void testSplitAndMoveRightMovesTheTabsOfAGroup() {
+        VirtualFile a1 = open("a/A1.txt");
+        VirtualFile a2 = open("a/sub/A2.txt");
+        VirtualFile b1 = open("b/B1.txt");
+        EditorWindow primary = manager.getCurrentWindow();
+        primary.setSelectedComposite(a2, false);
+        try {
+            List<TabTreeNode> path = directoryPath("a");
+            List<Object> groupFiles = filesOf(path.get(1));
+            assertSameElements(groupFiles, a1, a2);
+            AnAction action = action("TabGroups.SplitAndMoveRight");
+            AnActionEvent event = groupEvent(action, path);
+            assertTrue(update(action, event).isEnabledAndVisible());
+            action.actionPerformed(event);
+
+            EditorWindow split = manager.getCurrentWindow();
+            assertNotSame(primary, split);
+            EditorSplits.waitForEditor(split, a1);
+            EditorSplits.waitForEditor(split, a2);
+            assertEquals(groupFiles, split.getFileList());
+            assertEquals("the tab the old window showed", a2, split.getSelectedFile());
+            assertEquals(List.of(b1), primary.getFileList());
+        } finally {
+            EditorSplits.unsplitAll(manager);
+        }
+    }
+
+    public void testSplitAndMoveOfAGroupNeedsAnotherTabInTheWindow() {
+        open("a/A1.txt");
+        open("a/A2.txt");
+        List<TabTreeNode> path = directoryPath("a");
+
+        AnAction move = action("TabGroups.SplitAndMoveDown");
+        Presentation presentation = update(move, groupEvent(move, path));
+        assertTrue(presentation.isVisible());
+        assertFalse(presentation.isEnabled());
+        AnAction split = action("TabGroups.SplitDown");
+        assertTrue(update(split, groupEvent(split, path)).isEnabled());
+        assertFalse("not for the root", update(split, groupEvent(split, path.subList(0, 1))).isVisible());
     }
 
     public void testGroupByTogglesTheRules() {

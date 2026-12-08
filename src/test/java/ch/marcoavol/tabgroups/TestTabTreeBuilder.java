@@ -1,7 +1,9 @@
 package ch.marcoavol.tabgroups;
 
 import ch.marcoavol.tabgroups.settings.GroupingRule;
+import ch.marcoavol.tabgroups.settings.Sorting;
 import ch.marcoavol.tabgroups.tree.Area;
+import ch.marcoavol.tabgroups.tree.GroupOrder;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabOrder;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
@@ -318,7 +320,7 @@ public class TestTabTreeBuilder extends TestCase {
     }
 
     public void testWithoutAlphabeticalSortTabsKeepTabBarOrderButGroupsAreSortedByName() {
-        TabOrder tabBarOrder = new TabOrder(false, true);
+        TabOrder tabBarOrder = new TabOrder(Sorting.CUSTOM, true, true);
         TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE), Set.of(), tabBarOrder);
         assertEquals("[app, lib, " + TabTreeBuilder.NO_MODULE + "]", labels(root));
         assertEquals("[Zeta.java, Alpha.java, Main.kt, build.gradle.kts]", labels(root.getChildren().get(0)));
@@ -331,7 +333,7 @@ public class TestTabTreeBuilder extends TestCase {
 
     public void testWithoutAlphabeticalSortTheFlatListKeepsTabBarOrder() {
         TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.noneOf(GroupingRule.class), Set.of(),
-                new TabOrder(false, true));
+                new TabOrder(Sorting.CUSTOM, true, true));
         assertEquals("[Zeta.java, Alpha.java, Main.kt, build.gradle.kts, Util.py, notes.md]", labels(root));
     }
 
@@ -341,15 +343,107 @@ public class TestTabTreeBuilder extends TestCase {
                 new TabEntry("z", null, null, "Z.java", "m", "", false, true),
                 new TabEntry("a", null, null, "A.java", "m", "", false, false));
         Set<GroupingRule> none = EnumSet.noneOf(GroupingRule.class);
-        assertEquals("[A.java, B.java, Z.java]", labels(TabTreeBuilder.build(tabs, none, Set.of(), new TabOrder(true, false))));
-        assertEquals("[Z.java, B.java, A.java]", labels(TabTreeBuilder.build(tabs, none, Set.of(), new TabOrder(false, true))));
-        assertEquals("[B.java, Z.java, A.java]", labels(TabTreeBuilder.build(tabs, none, Set.of(), new TabOrder(false, false))));
+        assertEquals("[A.java, B.java, Z.java]", labels(TabTreeBuilder.build(tabs, none, Set.of(), new TabOrder(Sorting.NAME, false, true))));
+        assertEquals("[Z.java, B.java, A.java]", labels(TabTreeBuilder.build(tabs, none, Set.of(), new TabOrder(Sorting.CUSTOM, true, true))));
+        assertEquals("[B.java, Z.java, A.java]", labels(TabTreeBuilder.build(tabs, none, Set.of(), new TabOrder(Sorting.CUSTOM, false, true))));
     }
 
     public void testPinnedGroupsComeFirstAlsoWithoutPinnedTabsFirst() {
         TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.of(GroupingRule.MODULE), Set.of("|m:lib"),
-                new TabOrder(true, false));
+                new TabOrder(Sorting.NAME, false, true));
         assertEquals("[lib, app, " + TabTreeBuilder.NO_MODULE + "]", labels(root));
+    }
+
+    /** The modules "zeta" and "app" and the area "External Libraries". */
+    private static final List<TabEntry> MODULES_AND_LIBRARIES = List.of(
+            new TabEntry("z", null, null, "Z.java", "zeta", "", false, false),
+            new TabEntry("s", null, null, "String.java", null, "java.lang", false, false, LIBS),
+            new TabEntry("a", null, null, "A.java", "app", "", false, false));
+
+    private static TabTreeNode byModule(Set<String> pinnedGroups, GroupOrder groupOrder) {
+        return TabTreeBuilder.build(MODULES_AND_LIBRARIES, EnumSet.of(GroupingRule.MODULE), pinnedGroups,
+                TabOrder.DEFAULT, groupOrder);
+    }
+
+    public void testGroupsByNamePutAreasAfterTheProjectsGroups() {
+        assertEquals("[app, zeta, " + LIBS.label() + "]", labels(byModule(Set.of(), GroupOrder.DEFAULT)));
+    }
+
+    public void testCustomGroupsKeepTheirOrderAndNewOnesComeLastByName() {
+        GroupOrder custom = new GroupOrder(Sorting.CUSTOM, true, List.of("|m:zeta", "|m:gone", "|m:app"));
+        assertEquals("[zeta, app, " + LIBS.label() + "]", labels(byModule(Set.of(), custom)));
+
+        GroupOrder libsFirst = new GroupOrder(Sorting.CUSTOM, true, List.of("|a:" + LIBS.label()));
+        assertEquals("[" + LIBS.label() + ", app, zeta]", labels(byModule(Set.of(), libsFirst)));
+    }
+
+    public void testCustomOrderAppliesToTheGroupsOnEveryLevel() {
+        GroupOrder custom = new GroupOrder(Sorting.CUSTOM, true,
+                List.of("|m:app|d:com.example.ui", "|m:app", "|m:app|d:com.example"));
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.allOf(GroupingRule.class), Set.of(), TabOrder.DEFAULT,
+                custom);
+        assertEquals("[app, lib, " + TabTreeBuilder.NO_MODULE + "]", labels(root));
+        assertEquals("[com.example.ui, com.example, build.gradle.kts]", labels(root.getChildren().get(0)));
+    }
+
+    public void testPinnedGroupsComeFirstOnlyIfSortedFirst() {
+        Set<String> pinned = Set.of("|m:zeta");
+        assertEquals("[zeta, app, " + LIBS.label() + "]", labels(byModule(pinned, GroupOrder.DEFAULT)));
+        GroupOrder notFirst = new GroupOrder(Sorting.NAME, false, List.of());
+        assertEquals("[app, zeta, " + LIBS.label() + "]", labels(byModule(pinned, notFirst)));
+    }
+
+    public void testPinKeysAreInTreeOrder() {
+        TabTreeNode root = TabTreeBuilder.build(TABS, EnumSet.allOf(GroupingRule.class));
+        assertEquals(List.of("|m:app", "|m:app|d:com.example", "|m:app|d:com.example.ui", "|m:lib", "|m:lib|d:tools",
+                "|m:" + TabTreeBuilder.NO_MODULE, "|m:" + TabTreeBuilder.NO_MODULE + "|d:docs"),
+                List.copyOf(root.getPinKeys()));
+    }
+
+    /** Tabs in module "m" and its package "pkg", with types and modification times. */
+    private static final List<TabEntry> TYPED = List.of(
+            typed("b.txt", "", "txt", 3),
+            typed("a.xml", "", "xml", 1),
+            typed("c.txt", "", "txt", 2),
+            typed("d.java", "pkg", "java", 5));
+
+    private static TabEntry typed(String name, String directory, String type, long modified) {
+        return new TabEntry(name, null, null, name, "m", directory, false, false, null, '.', null, type, modified);
+    }
+
+    private static TabTreeNode byPackage(TabOrder tabOrder, GroupOrder groupOrder) {
+        return TabTreeBuilder.build(TYPED, EnumSet.of(GroupingRule.PACKAGE), Set.of(), tabOrder, groupOrder);
+    }
+
+    public void testTabsAreSortedByTypeThenByName() {
+        TabTreeNode root = byPackage(new TabOrder(Sorting.TYPE, true, true), GroupOrder.DEFAULT);
+        assertEquals("[pkg, b.txt, c.txt, a.xml]", labels(root));
+    }
+
+    public void testTabsAreSortedByModificationTime() {
+        assertEquals("[pkg, b.txt, c.txt, a.xml]",
+                labels(byPackage(new TabOrder(Sorting.NEWEST_FIRST, true, true), GroupOrder.DEFAULT)));
+        assertEquals("[pkg, a.xml, c.txt, b.txt]",
+                labels(byPackage(new TabOrder(Sorting.OLDEST_FIRST, true, true), GroupOrder.DEFAULT)));
+    }
+
+    public void testWithoutFoldersOnTopTabsComeBeforeTheGroups() {
+        TabTreeNode root = byPackage(new TabOrder(Sorting.NAME, true, false), GroupOrder.DEFAULT);
+        assertEquals("[a.xml, b.txt, c.txt, pkg]", labels(root));
+    }
+
+    public void testGroupsAreSortedByTheirTabChangedLast() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("a", null, null, "A.java", "app", "", false, false, null, '.', null, "java", 1),
+                new TabEntry("z1", null, null, "Z1.java", "zeta", "", false, false, null, '.', null, "java", 2),
+                new TabEntry("z2", null, null, "Z2.java", "zeta", "", false, false, null, '.', null, "java", 9),
+                new TabEntry("l", null, null, "L.java", "lib", "", false, false, null, '.', null, "java", 5));
+        TabTreeNode newest = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE), Set.of(), TabOrder.DEFAULT,
+                new GroupOrder(Sorting.NEWEST_FIRST, true, List.of()));
+        assertEquals("[zeta, lib, app]", labels(newest));
+        TabTreeNode oldest = TabTreeBuilder.build(tabs, EnumSet.of(GroupingRule.MODULE), Set.of(), TabOrder.DEFAULT,
+                new GroupOrder(Sorting.OLDEST_FIRST, true, List.of()));
+        assertEquals("[app, lib, zeta]", labels(oldest));
     }
 
     private static String labels(TabTreeNode node) {

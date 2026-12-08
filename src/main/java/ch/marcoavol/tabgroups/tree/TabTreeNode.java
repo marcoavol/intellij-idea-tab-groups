@@ -5,7 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -109,9 +109,9 @@ public final class TabTreeNode {
         }
     }
 
-    /** Pin keys of this node and all groups below it. */
+    /** Pin keys of this node and all groups below it, in tree order. */
     public @NotNull Set<String> getPinKeys() {
-        Set<String> result = new HashSet<>();
+        Set<String> result = new LinkedHashSet<>();
         collectPinKeys(this, result);
         return result;
     }

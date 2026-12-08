@@ -8,14 +8,16 @@ import com.intellij.openapi.components.StoragePathMacros;
 import com.intellij.openapi.project.Project;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
- * Per-project persisted state, kept locally in the workspace file: which grouping rules are enabled and which
- * groups are pinned.
+ * Per-project persisted state, kept locally in the workspace file: which grouping rules are enabled, which
+ * groups are pinned and the custom order of the groups.
  */
 @Service(Service.Level.PROJECT)
 @State(name = "TabGroupingSettings", storages = @Storage(StoragePathMacros.WORKSPACE_FILE))
@@ -28,6 +30,8 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
         public boolean flattenView = false;
         /** Pin keys of the pinned groups (see {@code TabTreeNode.getPinKey()}). */
         public Set<String> pinnedGroups = new LinkedHashSet<>();
+        /** Pin keys of the groups in their custom order (see {@link Sorting#CUSTOM}). */
+        public List<String> customGroupOrder = new ArrayList<>();
     }
 
     private final Project project;
@@ -90,6 +94,17 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
 
     public @NotNull Set<String> getPinnedGroups() {
         return Collections.unmodifiableSet(state.pinnedGroups);
+    }
+
+    /** Pin keys of the groups in their custom order, as the groups were shown at the last drop. */
+    public @NotNull List<String> getCustomGroupOrder() {
+        return Collections.unmodifiableList(state.customGroupOrder);
+    }
+
+    public void setCustomGroupOrder(@NotNull List<String> pinKeys) {
+        if (state.customGroupOrder.equals(pinKeys)) return;
+        state.customGroupOrder = new ArrayList<>(pinKeys);
+        fireChanged();
     }
 
     private void fireChanged() {

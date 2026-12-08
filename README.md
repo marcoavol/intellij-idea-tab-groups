@@ -25,20 +25,18 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ## Tab bar and Tab Groups
 
-<img src="docs/screenshots/options-menu.png" width="456" alt="The tool window's ⋮ menu with Tab Groups Settings… at the top, above the platform's own entries Speed Search, View Mode, Move to, Resize and Remove from Sidebar.">
-
 - The tool window is independent of the editor tab bar: both can be used side by side. As most users need only one
   of them, the plugin hides the tab bar the first time it starts (*Tab placement: None*). **Hide default tab bar** on
   the plugin's settings page shows it again, on the side where the tool window is docked; other placements are set in
   the Editor Tabs settings.
-- Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below).
+- The gear **Settings…** in the tool window's title bar opens the plugin's settings (see below).
 - While the tool window is hidden, its tree is not updated; it catches up as soon as it is shown.
 
 ## The Tab Groups tool window
 
 ### Grouping
 
-<img src="docs/screenshots/group-by.png" width="456" alt="Tab Groups tool window with the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package, including External Libraries.">
+<img src="docs/screenshots/group-by.png" width="387" alt="Tab Groups tool window with the title actions Move Tabs to Another Changelist, Group By and Settings, and the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package.">
 
 - Tool window title → **Group By** → **Module** / **Package / Directory** (combinable, saved per project).
   Without either, the tabs are a flat list.
@@ -48,10 +46,21 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 - Files outside the modules are grouped like in the Project view: **External Libraries** (libraries and the JDK)
   and **Scratches and Consoles** (with the folders shown there, e.g. *Extensions/Database Tools and SQL/data*).
   Only files the Project view does not show go to *&lt;no module&gt;*.
-- Order on every level: groups before tabs. Groups are always sorted by name (*File2* before *File10*), pinned
-  groups first, then the project's groups, then the areas above, *&lt;no module&gt;* last. Tabs within a group follow
-  the Editor Tabs settings: by name with *Sort tabs alphabetically* on, otherwise in the tab bar's order; pinned tabs
-  first with *Keep pinned tabs on the left* on.
+- Order on every level: *Tab Order* and *Group Order* on the settings page offer the choices of *Sort By* in the
+  Project view, with the same names and the same effect, but set on their own:
+  - *Name* sorts in natural order (*File2* before *File10*). *Type* sorts tabs by file type as the Project view does
+    (e.g. *.htm* with *.html*), then by name; groups have no type, so *Group Order* does not offer it.
+    *Modification Time (Newest First)* and *(Oldest First)* sort by the file's modification time, a group by that of
+    its tab changed last, then by name.
+  - *Custom (Drag and Drop)* keeps the order they were dragged into: for tabs the tab bar's order (sorted by name
+    while the tab bar's *Sort tabs alphabetically* is on), for groups the plugin's own, saved per project.
+  - Unless the groups are in their custom order, the project's groups come first, then the areas above,
+    *&lt;no module&gt;* last, as in the Project view.
+  - *Folders Always on Top* in *Tab Order*: the tabs of a group come after its subgroups, otherwise before them.
+  - Pinned tabs come first with *Sort pinned tabs first* (Advanced Settings: *Keep pinned tabs on the left*), pinned
+    groups with *Sort pinned groups first* (on by default).
+  - The first time, *Sort By* and *Folders Always on Top* are taken over from the Project view of the project the
+    plugin starts in; afterwards they are independent of it.
 - With several editor windows, the tree has one top-level node per editor window (see *Multiple windows*).
 - Each group shows the number of its tabs. Collapsed groups stay collapsed while the tree updates.
 
@@ -67,16 +76,23 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   Typing in the tree starts a speed search over tab and group names.
 - Dragging a tab onto another tab of the same group moves it there, like in the tab bar, which takes over the new
   order; a line shows where it lands. Tabs stay within their group (see *Multiple windows* for other editor
-  windows) and, with *Keep pinned tabs on the left* on, pinned and unpinned tabs stay apart. With *Sort tabs
-  alphabetically* on, the first drag turns it off, as a drag in the tab bar does: every editor window keeps the order
-  it shows, and a notification offers to turn sorting back on. Drags in the tab bar show in the tree right away.
+  windows) and, with *Keep pinned tabs on the left* on, pinned and unpinned tabs stay apart. Unless *Tab Order* is
+  already *Custom*, the first drag switches it to *Custom*: every tab bar takes the order the tree shows, and a
+  notification offers to restore the sorting before. A drag also turns off the tab bar's *Sort tabs alphabetically*,
+  as a drag in the tab bar does. Drags in the tab bar show in the tree right away.
 
 ### Groups
 - Groups have an **×** on hover too; it, *Delete*, the *Close* shortcut and **Close Group** in their context menu
   close all unpinned tabs of the group. Pinned tabs always stay open.
-- **Pin Group** in a module or package group's context menu keeps the group at the top of its level and skips it
-  when a parent group or several groups are closed. A pinned group shows a pin instead of the **×** (click it to
-  unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
+- **Pin Group** in a module or package group's context menu skips the group when a parent group or several groups
+  are closed and, with *Sort pinned groups first* on, keeps it at the top of its level. A pinned group shows a pin
+  instead of the **×** (click it to unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
+- Dragging a group onto another group of the same level moves it there; a line above or below that group and its
+  rows shows where it lands. Groups stay within their level and, with *Sort pinned groups first* on, pinned and
+  unpinned groups stay apart. Unless *Group Order* is already *Custom*, the first drag switches it to *Custom*, as
+  for tabs: the groups keep the order they show, and a notification offers to restore the sorting before; the tabs
+  keep their own setting. The custom order is saved per project and is the same in every editor window. It holds the
+  groups shown at the last drag; groups opened later, or again, come last on their level, by name.
 - A group gets a background colour if all its tabs share it (see *File Colors* below).
 - A group name that does not fit stays cut off; hovering it shows no popup, so the expand arrow stays free.
 - Selecting a group changes neither the tab nor the editor, so the current tab stays marked like an unfocused
@@ -99,6 +115,8 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   keeps its pin and closes in its own window; the first one is then selected. A detached window does not take drops
   (drag the tab in the tab bar instead), but tabs can be dragged out of it. A window without tabs has no node to
   drop on.
+- Dragging an editor window's node onto another editor window moves all its tabs there in the same way, so that its
+  split closes.
 - A file opened from the Project view goes to the editor window of the tab last selected in the tree, as the IDE
   opens it in the current editor window.
 - A window node keeps its collapsed state when an earlier window closes and the labels move up.
@@ -107,30 +125,37 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ### Context menus
 
-<img src="docs/screenshots/group-context-menu.png" width="456" alt="Context menu of a module group: Pin Group, then Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups and Close Unmodified Tabs in Group.">
+<img src="docs/screenshots/group-context-menu.png" width="387" alt="Context menu of a module group: Pin Group, then Split Right, Split and Move Right, Split Down and Split and Move Down, then Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups and Close Unmodified Tabs in Group."> <img src="docs/screenshots/tab-context-menu.png" width="387" alt="Context menu of a tab: the tab bar's own entries, with Close All Above and Close All Below instead of Close All to the Left and Right, and the plugin's own Split and Pin Tab entries.">
 
 - Right-clicking a tab opens the tab bar's own context menu for that tab, without selecting it (Close, Close Others,
-  Close All, Pin, Split, Move to …, entries of other plugins, …). Only *Close All to the Left/Right* is replaced by
-  **Close All Above/Below**, which follow the tree order and only close tabs of the same group.
+  Close All, Pin, Split, Move to …, entries of other plugins, …). *Close All to the Left/Right* is replaced by
+  **Close All Above/Below**, which follow the tree order and only close tabs of the same group. *Pin Tab* and the
+  *Split* entries are the plugin's own, so that they act on the clicked tab and not on the selected one.
 - Right-clicking a group offers **Pin Group** / **Unpin Group** first, so that an accidental second click does not
-  close the group, then the tab bar's close options at group level: **Close Group**, **Close Groups Above/Below**
-  (sibling groups on the same level), **Close Other Groups** and **Close All Groups** (both only within the group's
-  editor window, like *Close Other Tabs*) and **Close Unmodified Tabs in Group**. Pinned groups stay open with all of
-  these, like pinned tabs.
+  close the group, then **Split Right/Down** and **Split and Move Right/Down** for all tabs of the group and its
+  subgroups (moving needs another tab to stay in the editor window), then the tab bar's close options at group level:
+  **Close Group**, **Close Groups Above/Below** (sibling groups on the same level), **Close Other Groups** and **Close
+  All Groups** (both only within the group's editor window, like *Close Other Tabs*) and **Close Unmodified Tabs in
+  Group**. Pinned groups stay open with all of these, like pinned tabs.
 - Right and middle clicks act on the clicked row, across its full width, and leave the selection unchanged.
 
 ## Settings
 
-<img src="docs/screenshots/settings.png" width="600" alt="Settings page Editor Tabs (Tab Groups) with the sections Appearance, Tab Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
+<img src="docs/screenshots/settings.png" width="440" alt="Settings page Editor Tabs (Tab Groups), upper part: the sections Appearance, Tab Order (Sort tabs by Name, Type, Modification Time or Custom, Folders Always on Top, Sort pinned tabs first) and Group Order (the same without Type, Sort pinned groups first)."> <img src="docs/screenshots/settings-continued.png" width="440" alt="Settings page Editor Tabs (Tab Groups), lower part: the sections Group Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
 
-Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or **Tab Groups Settings…** in
-the tool window's ⋮ menu. The page brings together the Editor Tabs settings that the tool window follows, in the same
+Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or the gear **Settings…** in the
+tool window's title bar. The page brings together the Editor Tabs settings that the tool window follows, in the same
 sections and spacing as on *Editor Tabs*, and adds the plugin's own settings:
 
 - **Appearance:** *Show file icon*, *Show file extension*, *Show directory for non-unique file names*, *Mark
   modified*, *Show full path on mouse hover*.
-- **Tab Order:** *Sort tabs alphabetically*, *Sort pinned tabs first* (Advanced Settings: *Keep pinned tabs on the
-  left*).
+- **Tab Order:** *Name*, *Type*, *Modification Time (Newest First)*, *Modification Time (Oldest First)* or *Custom
+  (drag and drop)*, and *Folders Always on Top*, the plugin's own settings, and *Sort pinned tabs first* (Advanced
+  Settings: *Keep pinned tabs on the left*).
+- **Group Order:** the same choices without *Type*, and *Sort pinned groups first*, the plugin's own settings.
+  The order settings are explained under *Grouping*. They apply to the whole IDE and are stored locally only. After an
+  update from an earlier version, *Tab Order* starts on *Custom* if *Sort tabs alphabetically* was off, so that the
+  tabs keep their order.
 - **Opening Policy:** *Open new tabs at the end*, *Enable preview tab*, *Prefer existing tab in inactive split pane* (Advanced Settings: *When
   navigating to a file, prefer selecting existing tab in inactive split pane*).
 - **Closing Policy:** *Tab limit*. The rest of it, *When tabs exceed the limit* and *When the current tab is closed,
@@ -166,9 +191,10 @@ IDE; the tabs are saved per project. The currently open tabs can also be moved t
     ones. They go to the open tabs if the other changelist is active, otherwise to its saved tabs.
   - *When all files are moved to another changelist, how should their tabs be handled* on the settings page changes
     the remembered answer; *Ask* (the default) brings the notification back.
-- *Move Tabs to Another Changelist…* at the top of the tool window's ⋮ menu gives the open tabs and pinned groups
-  to another changelist and closes them, so that the active changelist starts afresh. Its files stay where they are.
-  In the dialog, **Replace** replaces the tabs saved for the other changelist, **Add** adds them to those.
+- *Move Tabs to Another Changelist…*, the changelist icon left of *Group By* in the tool window's title bar, gives
+  the open tabs and pinned groups to another changelist and closes them, so that the active changelist starts afresh.
+  Its files stay where they are. It is greyed out while there is no other changelist. In the dialog, **Replace**
+  replaces the tabs saved for the other changelist, **Add** adds them to those.
 - Changelists linked to a task of *Tools › Tasks & Contexts* already restore the IDE's own saved context; use one or
   the other for such changelists.
 - Not available while changelists are turned off, e.g. when Git's staging area is used.
@@ -184,8 +210,9 @@ settings take effect immediately.
 | *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Adds the directory to the names of open tabs with the same file name, as in the tab bar. |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
 | *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
-| *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. Dragging a tab in the tree turns it off, like in the tab bar. |
-| *Open new tabs at the end* | Settings → Editor → General → Editor Tabs | With *Sort tabs alphabetically* off: new tabs come last in their group, otherwise right after the selected tab, as in the tab bar. |
+| *Sort By*, *Folders Always on Top* | Project view → ⋮ → Sort By | Only the first values of *Tab Order*, *Group Order* and *Folders Always on Top* on the plugin's settings page, which are independent afterwards. |
+| *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | With *Tab Order* on *Custom*: on, tabs within a group by name, as the tab bar shows them; off, in the tab bar's order, which *Open new tabs at the end* decides. Dragging a tab in the tree turns it off, like in the tab bar. |
+| *Open new tabs at the end* | Settings → Editor → General → Editor Tabs | With *Tab Order* on *Custom* and *Sort tabs alphabetically* off: new tabs come last in their group, otherwise right after the selected tab, as in the tab bar. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics; double-clicking or editing it makes it a regular tab. |
 | *When navigating to a file, prefer selecting existing tab in inactive split pane* | Settings → Advanced Settings → Editor Tabs | Whether a file that is already open in another editor window opens there or in the current one (see *Multiple windows*). |
 | *Tab limit*, *When tabs exceed the limit* | Settings → Editor → General → Editor Tabs | Opening more tabs than the limit in an editor window closes tabs there, which then leave the tree as well. |

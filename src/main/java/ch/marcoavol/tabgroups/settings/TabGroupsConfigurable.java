@@ -26,22 +26,25 @@ import org.jetbrains.annotations.PropertyKey;
 import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import java.awt.Component;
 import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
  * Settings › Editor › General › Editor Tabs (Tab Groups): the IDE's editor tab settings that the tool window follows,
- * in one place (see {@link EditorTabOption}), and the plugin's own settings to save the tabs per changelist (see
- * {@link ChangelistTabsSettings}). The IDE sorts the pages there by name (after Auto Import, which is weighted first),
- * so the name puts it right below Editor Tabs. IDE-wide like those settings, and always editable, unlike the Editor
- * Tabs settings, which grey most of them out while the tab bar is hidden (<i>Tab placement: None</i>).
+ * in one place (see {@link EditorTabOption}), and the plugin's own settings to order the tabs and groups (see
+ * {@link OrderSettings}) and to save the tabs per changelist (see {@link ChangelistTabsSettings}). The IDE sorts
+ * the pages there by name (after Auto Import, which is weighted first), so the name puts it right below Editor Tabs.
+ * IDE-wide like those settings, and always editable, unlike the Editor Tabs settings, which grey most of them out
+ * while the tab bar is hidden (<i>Tab placement: None</i>).
  */
 public final class TabGroupsConfigurable implements SearchableConfigurable {
 
@@ -64,7 +67,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     /** The IDE's editor tab settings on this page: a change also applies to the tab bar, so it fires a UI settings change. */
     private final List<Binding<?>> editorTabSettings = new ArrayList<>();
     /** The plugin's own settings. */
-    private final List<Binding<?>> changelistSettings = new ArrayList<>();
+    private final List<Binding<?>> pluginSettings = new ArrayList<>();
     private JPanel component;
 
     @Override
@@ -80,11 +83,11 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     @Override
     public @NotNull JComponent createComponent() {
         editorTabSettings.clear();
-        changelistSettings.clear();
+        pluginSettings.clear();
         FormBuilder form = FormBuilder.createFormBuilder()
                 .addComponent(ComponentPanelBuilder.createCommentComponent(TabGroupsBundle.message("settings.shared"), true));
         addCheckBoxes(form, "settings.group.appearance", EditorTabOption.APPEARANCE);
-        addCheckBoxes(form, "settings.group.order", EditorTabOption.ORDER);
+        addOrder(form);
         addCheckBoxes(form, "settings.group.openingPolicy", EditorTabOption.OPENING_POLICY);
         addClosingPolicy(form);
         addChangelists(form);
@@ -112,11 +115,13 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                                @NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String titleKey,
                                @NotNull List<EditorTabOption> options) {
         startSection(form, titleKey);
-        for (EditorTabOption option : options) {
-            JBCheckBox checkBox = new JBCheckBox(TabGroupsBundle.message(option.textKey()));
-            editorTabSettings.add(new Binding<>(option::get, option::set, checkBox::isSelected, checkBox::setSelected));
-            form.addComponent(checkBox);
-        }
+        for (EditorTabOption option : options) form.addComponent(checkBox(option));
+    }
+
+    private @NotNull JBCheckBox checkBox(@NotNull EditorTabOption option) {
+        JBCheckBox checkBox = new JBCheckBox(TabGroupsBundle.message(option.textKey()));
+        editorTabSettings.add(new Binding<>(option::get, option::set, checkBox::isSelected, checkBox::setSelected));
+        return checkBox;
     }
 
     /**
@@ -139,34 +144,56 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     }
 
     /**
+     * How the tabs and the groups are sorted, with the choices of <i>Sort By</i> in the Project view (groups have no
+     * type), the plugin's own settings, and whether pinned tabs and groups come first; pinned tabs first is the IDE's
+     * setting.
+     */
+    private void addOrder(@NotNull FormBuilder form) {
+        OrderSettings settings = OrderSettings.getInstance();
+        startSection(form, "settings.group.order")
+                .addComponent(new JBLabel(TabGroupsBundle.message("settings.sortTabsBy")))
+                .addComponent(radioButtons(List.of(Sorting.values()), TabGroupsConfigurable::sortingText,
+                        settings::getTabSorting, settings::setTabSorting))
+                .addComponent(pluginCheckBox("settings.foldersAlwaysOnTop",
+                        settings::isFoldersOnTop, settings::setFoldersOnTop));
+        for (EditorTabOption option : EditorTabOption.ORDER) form.addComponent(checkBox(option));
+
+        List<Sorting> groupSortings = Stream.of(Sorting.values()).filter(sorting -> sorting != Sorting.TYPE).toList();
+        startSection(form, "settings.group.groupOrder")
+                .addComponent(new JBLabel(TabGroupsBundle.message("settings.sortGroupsBy")))
+                .addComponent(radioButtons(groupSortings, TabGroupsConfigurable::sortingText,
+                        settings::getGroupSorting, settings::setGroupSorting))
+                .addComponent(pluginCheckBox("settings.sortPinnedGroupsFirst",
+                        settings::isPinnedGroupsFirst, settings::setPinnedGroupsFirst));
+    }
+
+    private static @NotNull String sortingText(@NotNull Sorting sorting) {
+        return TabGroupsBundle.message(sorting.textKey());
+    }
+
+    private @NotNull JBCheckBox pluginCheckBox(
+            @NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String textKey,
+            @NotNull Supplier<Boolean> setting, @NotNull Consumer<Boolean> setSetting) {
+        JBCheckBox checkBox = new JBCheckBox(TabGroupsBundle.message(textKey));
+        pluginSettings.add(new Binding<>(setting, setSetting, checkBox::isSelected, checkBox::setSelected));
+        return checkBox;
+    }
+
+    /**
      * Whether the tabs are saved per changelist, and what happens to them when all files of a changelist are moved to
      * another one, which only matters while they are saved.
      */
     private void addChangelists(@NotNull FormBuilder form) {
         ChangelistTabsSettings settings = ChangelistTabsSettings.getInstance();
-        JBCheckBox saveTabs = new JBCheckBox(TabGroupsBundle.message("settings.saveTabsPerChangelist"));
-        changelistSettings.add(new Binding<>(settings::isEnabled, settings::setEnabled,
-                saveTabs::isSelected, saveTabs::setSelected));
+        JBCheckBox saveTabs = pluginCheckBox("settings.saveTabsPerChangelist", settings::isEnabled, settings::setEnabled);
 
         JBLabel moveLabel = new JBLabel(TabGroupsBundle.message("settings.moveTabs"));
-        JPanel moveChoices = new JPanel(new VerticalLayout(0));
-        moveChoices.setBorder(JBUI.Borders.emptyLeft(INDENT));
-        ButtonGroup group = new ButtonGroup();
-        Map<MoveChoice, JBRadioButton> buttons = new EnumMap<>(MoveChoice.class);
-        for (MoveChoice choice : MoveChoice.values()) {
-            JBRadioButton button = new JBRadioButton(moveChoiceText(choice));
-            group.add(button);
-            moveChoices.add(button);
-            buttons.put(choice, button);
-        }
-        changelistSettings.add(new Binding<>(settings::getMoveChoice, settings::setMoveChoice,
-                () -> buttons.entrySet().stream().filter(entry -> entry.getValue().isSelected())
-                        .map(Map.Entry::getKey).findFirst().orElse(MoveChoice.ASK),
-                choice -> buttons.get(choice).setSelected(true)));
+        JPanel moveChoices = radioButtons(List.of(MoveChoice.values()), TabGroupsConfigurable::moveChoiceText,
+                settings::getMoveChoice, settings::setMoveChoice);
 
         Runnable enableMoveChoices = () -> {
             moveLabel.setEnabled(saveTabs.isSelected());
-            buttons.values().forEach(button -> button.setEnabled(saveTabs.isSelected()));
+            for (Component button : moveChoices.getComponents()) button.setEnabled(saveTabs.isSelected());
         };
         saveTabs.addItemListener(event -> enableMoveChoices.run());
         enableMoveChoices.run();
@@ -176,6 +203,26 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                         .withComment(TabGroupsBundle.message("settings.saveTabsPerChangelist.comment")).createPanel())
                 .addComponent(moveLabel)
                 .addComponent(moveChoices);
+    }
+
+    /** One radio button per choice of a plugin setting, one below the other, indented below their label. */
+    private <E> @NotNull JPanel radioButtons(@NotNull List<E> choices, @NotNull Function<E, String> text,
+                                             @NotNull Supplier<E> setting, @NotNull Consumer<E> setSetting) {
+        JPanel panel = new JPanel(new VerticalLayout(0));
+        panel.setBorder(JBUI.Borders.emptyLeft(INDENT));
+        ButtonGroup group = new ButtonGroup();
+        Map<E, JBRadioButton> buttons = new LinkedHashMap<>();
+        for (E choice : choices) {
+            JBRadioButton button = new JBRadioButton(text.apply(choice));
+            group.add(button);
+            panel.add(button);
+            buttons.put(choice, button);
+        }
+        pluginSettings.add(new Binding<>(setting, setSetting,
+                () -> buttons.entrySet().stream().filter(entry -> entry.getValue().isSelected())
+                        .map(Map.Entry::getKey).findFirst().orElseGet(setting),
+                choice -> buttons.get(choice).setSelected(true)));
+        return panel;
     }
 
     private static @NotNull String moveChoiceText(@NotNull MoveChoice choice) {
@@ -199,7 +246,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
 
     @Override
     public boolean isModified() {
-        return Stream.concat(editorTabSettings.stream(), changelistSettings.stream()).anyMatch(Binding::isChangedHere);
+        return Stream.concat(editorTabSettings.stream(), pluginSettings.stream()).anyMatch(Binding::isChangedHere);
     }
 
     /**
@@ -217,7 +264,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
             UISettings.getInstance().fireUISettingsChanged();
             pagesToUpdate.forEach(Configurable::reset);
         }
-        changelistSettings.forEach(Binding::apply);
+        pluginSettings.forEach(Binding::apply);
         reset();
     }
 
@@ -240,19 +287,19 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     @Override
     public void reset() {
         editorTabSettings.forEach(Binding::reset);
-        changelistSettings.forEach(Binding::reset);
+        pluginSettings.forEach(Binding::reset);
     }
 
     /** Shows the current value of every setting not changed on this page, keeping the changes made here. */
     void showChangesMadeElsewhere() {
         editorTabSettings.forEach(Binding::showChangeMadeElsewhere);
-        changelistSettings.forEach(Binding::showChangeMadeElsewhere);
+        pluginSettings.forEach(Binding::showChangeMadeElsewhere);
     }
 
     @Override
     public void disposeUIResources() {
         editorTabSettings.clear();
-        changelistSettings.clear();
+        pluginSettings.clear();
         component = null;
     }
 

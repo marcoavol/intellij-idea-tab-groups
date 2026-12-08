@@ -15,12 +15,12 @@ import java.util.Set;
 /**
  * Builds the grouped tree of open tabs: {@code Editor window → Module → Package/Directory → File}.
  * The window level exists only if more than one editor window has tabs (see {@link TabEntry#windowLabel()}); module
- * and directory levels only if their {@link GroupingRule} is enabled (like "Group By" in the Changes view). Pinned
- * groups come first among the groups; the tabs are ordered after the Editor Tabs settings (see {@link TabOrder}).
+ * and directory levels only if their {@link GroupingRule} is enabled (like "Group By" in the Changes view). The
+ * groups and the tabs are ordered after the plugin's order settings (see {@link GroupOrder} and {@link TabOrder}).
  * Files outside the modules are grouped like the top-level nodes of the Project view: "External Libraries" and
  * "Scratches and Consoles" (see {@link TabEntry#area()}); what the Project view does not show goes to
- * "&lt;no module&gt;". On every level, the project's groups come first, then those of these areas, and those of no
- * module last; tabs are not ranked by area.
+ * "&lt;no module&gt;". Unless the groups are in their custom order, the project's groups come first on every level,
+ * as in the Project view, then those of these areas, and those of no module last; tabs are not ranked by area.
  *
  * <p>Packages and directories are nested ({@code com › example}), unless {@link GroupingRule#FLATTEN} is on; levels
  * without tabs of their own are then compacted into their only subgroup ({@code com.example}), like
@@ -32,37 +32,50 @@ public final class TabTreeBuilder {
     public static final String NO_MODULE = "<no module>";
 
     /**
-     * Groups before tabs, pinned groups (and with {@link TabOrder#pinnedFirst()} pinned tabs) first, then the project's
-     * groups, those of the areas and those of no module (see {@link #rank}), each by name. Without
-     * {@link TabOrder#alphabetical()}, tabs keep the order in which they were passed in (the sort is stable).
+     * Groups before tabs (with {@link TabOrder#belowGroups()}, otherwise after them), pinned groups (with
+     * {@link GroupOrder#pinnedFirst()}) and pinned tabs (with {@link TabOrder#pinnedFirst()}) first. Then groups as in
+     * the Project view, the project's groups first (see {@link #rank}), or in their custom order, and tabs after
+     * {@link TabOrder#sorting()}; in the custom order, tabs keep the order in which they were passed in (the sort is
+     * stable).
      */
-    private static Comparator<TabTreeNode> order(TabOrder tabOrder) {
-        Comparator<TabTreeNode> byName = Comparator.comparingInt(TabTreeBuilder::rank)
-                .thenComparing(TabTreeNode::getLabel, NaturalComparator.INSTANCE)   // "File2" before "File10"
-                .thenComparing(TabTreeNode::getLabel);
-        Comparator<TabTreeNode> byNameUnlessTabBarOrder = (a, b) ->
-                !tabOrder.alphabetical() && a.getKind() == TabTreeNode.Kind.FILE && b.getKind() == TabTreeNode.Kind.FILE
-                        ? 0 : byName.compare(a, b);
+    private static Comparator<TabTreeNode> order(TabOrder tabOrder, GroupOrder groupOrder) {
+        Comparator<TabTreeNode> byName = Comparator.comparing(TabTreeNode::getLabel, NaturalComparator.INSTANCE)
+                .thenComparing(TabTreeNode::getLabel);                                // "File2" before "File10"
+        Comparator<TabTreeNode> byRank = Comparator.comparingInt(TabTreeBuilder::rank);
+        Comparator<TabTreeNode> groups = switch (groupOrder.sorting()) {
+            case NAME, TYPE -> byRank.thenComparing(byName);
+            case NEWEST_FIRST -> byRank.thenComparing(Comparator.comparingLong(TabTreeBuilder::modified).reversed())
+                    .thenComparing(byName);
+            case OLDEST_FIRST -> byRank.thenComparingLong(TabTreeBuilder::modified).thenComparing(byName);
+            case CUSTOM -> Comparator.comparingInt(groupOrder::customPlace).thenComparing(byRank).thenComparing(byName);
+        };
+        Comparator<TabEntry> tabSort = tabOrder.comparator();
+        Comparator<TabTreeNode> tabs = tabSort != null
+                ? Comparator.comparing(TabTreeNode::getEntry, tabSort) : (a, b) -> 0;
         return Comparator
-                .comparing((TabTreeNode node) -> node.getKind() == TabTreeNode.Kind.FILE)  // groups before files
-                .thenComparing((TabTreeNode node) -> !comesFirst(node, tabOrder))          // pinned groups / tabs first
-                .thenComparing(byNameUnlessTabBarOrder);
+                .comparing((TabTreeNode node) -> (node.getKind() == TabTreeNode.Kind.FILE) == tabOrder.belowGroups())
+                .thenComparing((TabTreeNode node) -> !comesFirst(node, tabOrder, groupOrder))
+                .thenComparing((a, b) -> (a.getKind() == TabTreeNode.Kind.FILE ? tabs : groups).compare(a, b));
     }
 
-    private static boolean comesFirst(TabTreeNode node, TabOrder tabOrder) {
-        return node.isPinnedTabOrGroup() && (node.getKind() != TabTreeNode.Kind.FILE || tabOrder.pinnedFirst());
+    /** The modification time of a group: that of its tab changed last. */
+    private static long modified(TabTreeNode group) {
+        return group.getEntries().stream().mapToLong(TabEntry::modified).max().orElse(0);
+    }
+
+    private static boolean comesFirst(TabTreeNode node, TabOrder tabOrder, GroupOrder groupOrder) {
+        return node.isPinnedTabOrGroup()
+                && (node.getKind() == TabTreeNode.Kind.FILE ? tabOrder.pinnedFirst() : groupOrder.pinnedFirst());
     }
 
     private TabTreeBuilder() {
     }
 
     /**
-     * 0 for tabs and for groups of the project's modules (or mixed groups), 1 for groups of an area such as
-     * "External Libraries", 2 for groups of no module. Tabs keep their alphabetical place, like in the tab bar, so
-     * that a list without groups is sorted by name only and the place of a dragged tab matches the tab bar.
+     * The place of a group as in the Project view: 0 for groups of the project's modules (or mixed groups), 1 for
+     * groups of an area such as "External Libraries", 2 for groups of no module.
      */
     private static int rank(TabTreeNode node) {
-        if (node.getKind() == TabTreeNode.Kind.FILE) return 0;
         if (areaOf(node) != null) return 1;
         List<TabEntry> entries = node.getEntries();
         boolean noModule = !entries.isEmpty()
@@ -87,13 +100,20 @@ public final class TabTreeBuilder {
         return build(entries, rules, pinnedGroups, TabOrder.DEFAULT);
     }
 
+    public static @NotNull TabTreeNode build(@NotNull List<TabEntry> entries, @NotNull Set<GroupingRule> rules,
+                                             @NotNull Set<String> pinnedGroups, @NotNull TabOrder tabOrder) {
+        return build(entries, rules, pinnedGroups, tabOrder, GroupOrder.DEFAULT);
+    }
+
     /**
      * @param entries      the tabs in the order of the tab bar, window by window
      * @param pinnedGroups pin keys (see {@link TabTreeNode#getPinKey()}) of the module and directory groups that are pinned
      * @param tabOrder     how the tabs are ordered within their group
+     * @param groupOrder   how the groups are ordered among their siblings
      */
     public static @NotNull TabTreeNode build(@NotNull List<TabEntry> entries, @NotNull Set<GroupingRule> rules,
-                                             @NotNull Set<String> pinnedGroups, @NotNull TabOrder tabOrder) {
+                                             @NotNull Set<String> pinnedGroups, @NotNull TabOrder tabOrder,
+                                             @NotNull GroupOrder groupOrder) {
         boolean byModule = rules.contains(GroupingRule.MODULE);
         boolean byDirectory = rules.contains(GroupingRule.PACKAGE);
         boolean flatten = rules.contains(GroupingRule.FLATTEN);
@@ -136,7 +156,7 @@ public final class TabTreeBuilder {
         }
 
         if (!flatten) compact(root);
-        sort(root, order(tabOrder));
+        sort(root, order(tabOrder, groupOrder));
         return root;
     }
 

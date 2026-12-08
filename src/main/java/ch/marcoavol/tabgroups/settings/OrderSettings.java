@@ -1,5 +1,6 @@
 package ch.marcoavol.tabgroups.settings;
 
+import com.intellij.ide.projectView.NodeSortKey;
 import com.intellij.ide.projectView.ProjectView;
 import com.intellij.ide.projectView.impl.ProjectViewPane;
 import com.intellij.ide.ui.UISettings;
@@ -48,9 +49,15 @@ public final class OrderSettings implements PersistentStateComponent<OrderSettin
      * The groups take {@link Sorting#NAME} for <i>Type</i>, as they have no type.
      */
     public void takeOver(@NotNull Project project, boolean newInstallation) {
-        if (state.takenOver) return;
         ProjectView projectView = ProjectView.getInstance(project);
-        Sorting sorting = switch (projectView.getSortKey(ProjectViewPane.ID)) {
+        takeOver(projectView.getSortKey(ProjectViewPane.ID), projectView.isFoldersAlwaysOnTop(ProjectViewPane.ID),
+                newInstallation);
+    }
+
+    /** {@link #takeOver(Project, boolean)} with the Project view's settings given, as tests have no Project view. */
+    void takeOver(@NotNull NodeSortKey sortKey, boolean foldersOnTop, boolean newInstallation) {
+        if (state.takenOver) return;
+        Sorting sorting = switch (sortKey) {
             case BY_NAME -> Sorting.NAME;
             case BY_TYPE -> Sorting.TYPE;
             case BY_TIME_DESCENDING -> Sorting.NEWEST_FIRST;
@@ -59,7 +66,7 @@ public final class OrderSettings implements PersistentStateComponent<OrderSettin
         boolean tabBarOrder = !newInstallation && !UISettings.getInstance().getSortTabsAlphabetically();
         state.tabSorting = tabBarOrder ? Sorting.CUSTOM : sorting;
         state.groupSorting = sorting == Sorting.TYPE ? Sorting.NAME : sorting;
-        state.foldersOnTop = projectView.isFoldersAlwaysOnTop(ProjectViewPane.ID);
+        state.foldersOnTop = foldersOnTop;
         state.takenOver = true;
         fireChanged();
     }

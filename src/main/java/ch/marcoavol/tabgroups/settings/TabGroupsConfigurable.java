@@ -29,7 +29,7 @@ import javax.swing.JPanel;
 import java.awt.Component;
 import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -40,8 +40,8 @@ import java.util.stream.Stream;
 
 /**
  * Settings › Editor › General › Editor Tabs (Tab Groups): the IDE's editor tab settings that the tool window follows,
- * in one place (see {@link EditorTabOption}), and the plugin's own settings to order the groups (see
- * {@link GroupOrderSettings}) and to save the tabs per changelist (see {@link ChangelistTabsSettings}). The IDE sorts
+ * in one place (see {@link EditorTabOption}), and the plugin's own settings to order the tabs and groups (see
+ * {@link OrderSettings}) and to save the tabs per changelist (see {@link ChangelistTabsSettings}). The IDE sorts
  * the pages there by name (after Auto Import, which is weighted first), so the name puts it right below Editor Tabs.
  * IDE-wide like those settings, and always editable, unlike the Editor Tabs settings, which grey most of them out
  * while the tab bar is hidden (<i>Tab placement: None</i>).
@@ -87,8 +87,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         FormBuilder form = FormBuilder.createFormBuilder()
                 .addComponent(ComponentPanelBuilder.createCommentComponent(TabGroupsBundle.message("settings.shared"), true));
         addCheckBoxes(form, "settings.group.appearance", EditorTabOption.APPEARANCE);
-        addCheckBoxes(form, "settings.group.order", EditorTabOption.ORDER);
-        addGroupOrder(form);
+        addOrder(form);
         addCheckBoxes(form, "settings.group.openingPolicy", EditorTabOption.OPENING_POLICY);
         addClosingPolicy(form);
         addChangelists(form);
@@ -116,11 +115,13 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                                @NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String titleKey,
                                @NotNull List<EditorTabOption> options) {
         startSection(form, titleKey);
-        for (EditorTabOption option : options) {
-            JBCheckBox checkBox = new JBCheckBox(TabGroupsBundle.message(option.textKey()));
-            editorTabSettings.add(new Binding<>(option::get, option::set, checkBox::isSelected, checkBox::setSelected));
-            form.addComponent(checkBox);
-        }
+        for (EditorTabOption option : options) form.addComponent(checkBox(option));
+    }
+
+    private @NotNull JBCheckBox checkBox(@NotNull EditorTabOption option) {
+        JBCheckBox checkBox = new JBCheckBox(TabGroupsBundle.message(option.textKey()));
+        editorTabSettings.add(new Binding<>(option::get, option::set, checkBox::isSelected, checkBox::setSelected));
+        return checkBox;
     }
 
     /**
@@ -142,24 +143,38 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                 .addComponent(moreClosingPolicy);
     }
 
-    /** How the groups are sorted, and whether pinned groups come first. */
-    private void addGroupOrder(@NotNull FormBuilder form) {
-        GroupOrderSettings settings = GroupOrderSettings.getInstance();
-        JBCheckBox pinnedFirst = new JBCheckBox(TabGroupsBundle.message("settings.sortPinnedGroupsFirst"));
-        pluginSettings.add(new Binding<>(settings::isPinnedFirst, settings::setPinnedFirst,
-                pinnedFirst::isSelected, pinnedFirst::setSelected));
+    /**
+     * How the tabs and the groups are sorted, with the choices of <i>Sort By</i> in the Project view (groups have no
+     * type), the plugin's own settings, and whether pinned tabs and groups come first; pinned tabs first is the IDE's
+     * setting.
+     */
+    private void addOrder(@NotNull FormBuilder form) {
+        OrderSettings settings = OrderSettings.getInstance();
+        startSection(form, "settings.group.order")
+                .addComponent(radioButtons(List.of(Sorting.values()), TabGroupsConfigurable::sortingText,
+                        settings::getTabSorting, settings::setTabSorting))
+                .addComponent(pluginCheckBox("settings.foldersAlwaysOnTop",
+                        settings::isFoldersOnTop, settings::setFoldersOnTop));
+        for (EditorTabOption option : EditorTabOption.ORDER) form.addComponent(checkBox(option));
+
+        List<Sorting> groupSortings = Stream.of(Sorting.values()).filter(sorting -> sorting != Sorting.TYPE).toList();
         startSection(form, "settings.group.groupOrder")
-                .addComponent(radioButtons(GroupSorting.class, TabGroupsConfigurable::sortingText,
-                        settings::getSorting, settings::setSorting))
-                .addComponent(pinnedFirst);
+                .addComponent(radioButtons(groupSortings, TabGroupsConfigurable::sortingText,
+                        settings::getGroupSorting, settings::setGroupSorting))
+                .addComponent(pluginCheckBox("settings.sortPinnedGroupsFirst",
+                        settings::isPinnedGroupsFirst, settings::setPinnedGroupsFirst));
     }
 
-    private static @NotNull String sortingText(@NotNull GroupSorting sorting) {
-        return switch (sorting) {
-            case PROJECT_TREE -> TabGroupsBundle.message("settings.groupOrder.projectTree");
-            case ALPHABETICAL -> TabGroupsBundle.message("settings.groupOrder.alphabetical");
-            case MANUAL -> TabGroupsBundle.message("settings.groupOrder.manual");
-        };
+    private static @NotNull String sortingText(@NotNull Sorting sorting) {
+        return TabGroupsBundle.message(sorting.textKey());
+    }
+
+    private @NotNull JBCheckBox pluginCheckBox(
+            @NotNull @PropertyKey(resourceBundle = "messages.TabGroupsBundle") String textKey,
+            @NotNull Supplier<Boolean> setting, @NotNull Consumer<Boolean> setSetting) {
+        JBCheckBox checkBox = new JBCheckBox(TabGroupsBundle.message(textKey));
+        pluginSettings.add(new Binding<>(setting, setSetting, checkBox::isSelected, checkBox::setSelected));
+        return checkBox;
     }
 
     /**
@@ -168,12 +183,10 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
      */
     private void addChangelists(@NotNull FormBuilder form) {
         ChangelistTabsSettings settings = ChangelistTabsSettings.getInstance();
-        JBCheckBox saveTabs = new JBCheckBox(TabGroupsBundle.message("settings.saveTabsPerChangelist"));
-        pluginSettings.add(new Binding<>(settings::isEnabled, settings::setEnabled,
-                saveTabs::isSelected, saveTabs::setSelected));
+        JBCheckBox saveTabs = pluginCheckBox("settings.saveTabsPerChangelist", settings::isEnabled, settings::setEnabled);
 
         JBLabel moveLabel = new JBLabel(TabGroupsBundle.message("settings.moveTabs"));
-        JPanel moveChoices = radioButtons(MoveChoice.class, TabGroupsConfigurable::moveChoiceText,
+        JPanel moveChoices = radioButtons(List.of(MoveChoice.values()), TabGroupsConfigurable::moveChoiceText,
                 settings::getMoveChoice, settings::setMoveChoice);
         moveChoices.setBorder(JBUI.Borders.emptyLeft(INDENT));
 
@@ -192,14 +205,12 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     }
 
     /** One radio button per choice of a plugin setting, one below the other. */
-    private <E extends Enum<E>> @NotNull JPanel radioButtons(@NotNull Class<E> type,
-                                                             @NotNull Function<E, String> text,
-                                                             @NotNull Supplier<E> setting,
-                                                             @NotNull Consumer<E> setSetting) {
+    private <E> @NotNull JPanel radioButtons(@NotNull List<E> choices, @NotNull Function<E, String> text,
+                                             @NotNull Supplier<E> setting, @NotNull Consumer<E> setSetting) {
         JPanel panel = new JPanel(new VerticalLayout(0));
         ButtonGroup group = new ButtonGroup();
-        Map<E, JBRadioButton> buttons = new EnumMap<>(type);
-        for (E choice : type.getEnumConstants()) {
+        Map<E, JBRadioButton> buttons = new LinkedHashMap<>();
+        for (E choice : choices) {
             JBRadioButton button = new JBRadioButton(text.apply(choice));
             group.add(button);
             panel.add(button);

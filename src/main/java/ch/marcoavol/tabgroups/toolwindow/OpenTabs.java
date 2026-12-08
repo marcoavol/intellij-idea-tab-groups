@@ -10,9 +10,12 @@ import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
+import com.intellij.openapi.fileTypes.FileType;
+import com.intellij.openapi.fileTypes.FileTypes;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ProjectFileIndex;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.tabs.JBTabsEx;
 import com.intellij.ui.tabs.TabInfo;
@@ -21,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -75,10 +79,23 @@ public final class OpenTabs {
                         composite.isPinned(),
                         TabLabels.areaOf(fileIndex, file, module, scratchRoot),
                         directory.separator(),
-                        windowKey));
+                        windowKey,
+                        typeOf(file),
+                        file.getTimeStamp()));
             }
         }
         return entries;
+    }
+
+    /**
+     * The type of the file as the Project view sorts by it: the default extension of its file type, so that e.g.
+     * {@code .htm} and {@code .html} files are together, else the name of its file type, else its own extension.
+     */
+    private static @NotNull String typeOf(@NotNull VirtualFile file) {
+        FileType type = file.getFileType();
+        if (!type.getDefaultExtension().isEmpty()) return type.getDefaultExtension();
+        if (type != FileTypes.UNKNOWN) return type.getName();
+        return StringUtil.toLowerCase(StringUtil.notNullize(file.getExtension()));
     }
 
     /** "Editor 2" for a split of the main window, "Window 2" for a detached window, "Window 2 · Editor 1" for its splits. */
@@ -204,13 +221,18 @@ public final class OpenTabs {
     }
 
     /**
-     * Makes the order that each editor window shows its own, so that it stays when <i>Sort tabs alphabetically</i> is
-     * turned off. While that is on, the tab bar only shows its tabs sorted and keeps the order they were opened in.
+     * Makes the order of the tabs, e.g. as the tree shows them, the tab bar's own, window by window, so that it stays
+     * when the tabs are no longer sorted. While <i>Sort tabs alphabetically</i> is on, the tab bar only shows its tabs
+     * sorted and keeps the order they were opened in.
      */
-    public static void keepShownOrder(@NotNull Project project) {
-        for (EditorWindow window : FileEditorManagerEx.getInstanceEx(project).getWindows()) {
-            arrange(window, window.getFileList());
+    public static void arrange(@NotNull List<TabEntry> entries) {
+        Map<EditorWindow, List<Object>> files = new LinkedHashMap<>();
+        for (TabEntry entry : entries) {
+            if (entry.window() instanceof EditorWindow window && !window.isDisposed()) {
+                files.computeIfAbsent(window, key -> new ArrayList<>()).add(entry.file());
+            }
         }
+        files.forEach(OpenTabs::arrange);
     }
 
     /** Orders the tabs of the window like {@code files}; tabs that are not in it come last, in their order. */

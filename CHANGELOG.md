@@ -7,14 +7,21 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- *Group Order* on the plugin's settings page: groups in *Project tree order* (as before), *Alphabetical* or
-  *Manual (drag and drop)*, and *Sort pinned groups first* (on by default, as before).
-- Dragging a group onto another group of the same level moves it there. Like a dragged tab turns off *Sort tabs
-  alphabetically*, the first drag switches the group order to *Manual*, keeping the order shown, and a notification
-  offers to restore the order before. The manual order is saved per project.
+- *Tab Order* and *Group Order* on the plugin's settings page, with the choices of *Sort By* in the Project view:
+  *Name*, *Type* (tabs only), *Modification Time (Newest First)*, *Modification Time (Oldest First)*, and *Custom (drag
+  and drop)*. A group's modification time is that of its tab changed last. The first values are taken over from the
+  Project view; afterwards the settings are independent of it.
+- *Folders Always on Top* in *Tab Order*: the tabs of a group come after its subgroups, otherwise before them.
+- *Sort pinned groups first* in *Group Order* (on by default, as before).
+- Dragging a group onto another group of the same level moves it there. The custom order of the groups is saved per
+  project.
+- The first drag of a tab or a group switches only its own order to *Custom*, keeping the order shown, and a
+  notification offers to restore the sorting before.
 
 ### Changed
 
+- *Sort tabs alphabetically* is no longer on the plugin's settings page: *Tab Order* replaces it. After the update,
+  *Tab Order* is *Custom* if it was off, so that the tabs keep the order of the tab bar.
 - The description of *Pin Group* no longer promises that the group stays at the top, as that now depends on *Sort
   pinned groups first*.
 

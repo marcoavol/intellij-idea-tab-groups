@@ -22,6 +22,8 @@ import org.jetbrains.annotations.Nullable;
  *                    directories; used to nest the directory groups unless "Flatten View" is on
  * @param windowKey   identity of the editor window for the tree state: unlike {@code windowLabel}, it stays the same
  *                    while the window is open, also when another window closes and the labels move up
+ * @param type        the file's type as the Project view sorts by it, e.g. {@code html} for {@code .htm} files
+ * @param modified    the file's modification time, as the Project view sorts by it
  */
 public record TabEntry(@NotNull Object file,
                        @Nullable Object window,
@@ -33,13 +35,16 @@ public record TabEntry(@NotNull Object file,
                        boolean pinned,
                        @Nullable Area area,
                        char directorySeparator,
-                       @Nullable String windowKey) {
+                       @Nullable String windowKey,
+                       @NotNull String type,
+                       long modified) {
 
-    /** A tab whose editor window is identified by its label. */
+    /** A tab whose editor window is identified by its label, with no type and modification time to sort by. */
     public TabEntry(@NotNull Object file, @Nullable Object window, @Nullable String windowLabel, @NotNull String name,
                     @Nullable String module, @NotNull String directory, boolean preview, boolean pinned,
                     @Nullable Area area, char directorySeparator) {
-        this(file, window, windowLabel, name, module, directory, preview, pinned, area, directorySeparator, windowLabel);
+        this(file, window, windowLabel, name, module, directory, preview, pinned, area, directorySeparator, windowLabel,
+                "", 0);
     }
 
     /** A tab whose directory is a package ({@code '.'} as separator). */

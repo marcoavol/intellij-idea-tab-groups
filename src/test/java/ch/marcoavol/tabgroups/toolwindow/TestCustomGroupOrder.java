@@ -1,9 +1,9 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
-import ch.marcoavol.tabgroups.settings.GroupOrderSettings;
-import ch.marcoavol.tabgroups.settings.GroupSorting;
 import ch.marcoavol.tabgroups.settings.GroupingRule;
+import ch.marcoavol.tabgroups.settings.OrderSettings;
+import ch.marcoavol.tabgroups.settings.Sorting;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
 import ch.marcoavol.tabgroups.tree.TabDrop;
 import ch.marcoavol.tabgroups.tree.TabEntry;
@@ -19,10 +19,10 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * {@link ManualGroupOrder}: a drop stores the order of the groups, and while they are sorted otherwise, the first drop
- * switches to manual order and offers to switch back, like {@link ManualTabOrder} does for the tabs.
+ * {@link CustomGroupOrder}: a drop stores the order of the groups, and while they are sorted otherwise, the first
+ * drop switches to the custom order and offers to switch back, like {@link CustomTabOrder} does for the tabs.
  */
-public class TestManualGroupOrder extends BasePlatformTestCase {
+public class TestCustomGroupOrder extends BasePlatformTestCase {
 
     /** The groups "app", "lib" and "tools" (no module), shown in this order. */
     private static final TabTreeNode ROOT = TabTreeBuilder.build(List.of(
@@ -49,8 +49,8 @@ public class TestManualGroupOrder extends BasePlatformTestCase {
     @Override
     public void tearDown() throws Exception {
         try {
-            GroupOrderSettings.getInstance().setSorting(GroupSorting.PROJECT_TREE);
-            TabGroupingSettings.getInstance(getProject()).setManualGroupOrder(List.of());
+            OrderSettings.getInstance().loadState(new OrderSettings.State());
+            TabGroupingSettings.getInstance(getProject()).setCustomGroupOrder(List.of());
         } catch (Throwable e) {
             addSuppressedException(e);
         } finally {
@@ -58,34 +58,35 @@ public class TestManualGroupOrder extends BasePlatformTestCase {
         }
     }
 
-    private List<String> manualOrder() {
-        return TabGroupingSettings.getInstance(getProject()).getManualGroupOrder();
+    private List<String> customOrder() {
+        return TabGroupingSettings.getInstance(getProject()).getCustomGroupOrder();
     }
 
-    public void testFirstDropSwitchesToManualOrderAndKeepsTheShownOrder() {
-        ManualGroupOrder.sort(getProject(), APP_AFTER_LIB, ROOT);
-        assertEquals(GroupSorting.MANUAL, GroupOrderSettings.getInstance().getSorting());
-        assertEquals(List.of("|m:lib", "|m:app", "|m:" + TabTreeBuilder.NO_MODULE), manualOrder());
+    public void testFirstDropSwitchesToCustomOrderAndKeepsTheShownOrder() {
+        CustomGroupOrder.sort(getProject(), APP_AFTER_LIB, ROOT);
+        assertEquals(Sorting.CUSTOM, OrderSettings.getInstance().getGroupSorting());
+        assertEquals("the tabs keep their sorting", Sorting.NAME, OrderSettings.getInstance().getTabSorting());
+        assertEquals(List.of("|m:lib", "|m:app", "|m:" + TabTreeBuilder.NO_MODULE), customOrder());
         assertEquals(1, notifications.size());
     }
 
-    public void testNotificationRestoresTheOrderBefore() {
-        GroupOrderSettings.getInstance().setSorting(GroupSorting.ALPHABETICAL);
-        ManualGroupOrder.sort(getProject(), APP_AFTER_LIB, ROOT);
+    public void testNotificationRestoresTheSortingBefore() {
+        OrderSettings.getInstance().setGroupSorting(Sorting.NEWEST_FIRST);
+        CustomGroupOrder.sort(getProject(), APP_AFTER_LIB, ROOT);
         Notification notification = notifications.getFirst();
         AnAction restore = notification.getActions().getFirst();
-        assertEquals(TabGroupsBundle.message("notification.restoreAlphabeticalGroupOrder"),
-                restore.getTemplatePresentation().getText());
+        assertEquals(TabGroupsBundle.message("notification.restoreSorting",
+                TabGroupsBundle.message(Sorting.NEWEST_FIRST.textKey())), restore.getTemplatePresentation().getText());
 
         Notification.fire(notification, restore, null);
-        assertEquals(GroupSorting.ALPHABETICAL, GroupOrderSettings.getInstance().getSorting());
+        assertEquals(Sorting.NEWEST_FIRST, OrderSettings.getInstance().getGroupSorting());
     }
 
-    public void testDropInManualOrderOnlyStoresTheOrder() {
-        GroupOrderSettings.getInstance().setSorting(GroupSorting.MANUAL);
-        ManualGroupOrder.sort(getProject(), APP_AFTER_LIB, ROOT);
-        assertEquals(GroupSorting.MANUAL, GroupOrderSettings.getInstance().getSorting());
-        assertEquals(List.of("|m:lib", "|m:app", "|m:" + TabTreeBuilder.NO_MODULE), manualOrder());
+    public void testDropInCustomOrderOnlyStoresTheOrder() {
+        OrderSettings.getInstance().setGroupSorting(Sorting.CUSTOM);
+        CustomGroupOrder.sort(getProject(), APP_AFTER_LIB, ROOT);
+        assertEquals(Sorting.CUSTOM, OrderSettings.getInstance().getGroupSorting());
+        assertEquals(List.of("|m:lib", "|m:app", "|m:" + TabTreeBuilder.NO_MODULE), customOrder());
         assertTrue(notifications.isEmpty());
     }
 }

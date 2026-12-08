@@ -1,7 +1,7 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.settings.EditorTabOption;
-import ch.marcoavol.tabgroups.settings.GroupOrderSettings;
+import ch.marcoavol.tabgroups.settings.OrderSettings;
 import ch.marcoavol.tabgroups.tree.TabDrop;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.ide.dnd.DnDDragStartBean;
@@ -26,7 +26,7 @@ import java.awt.Rectangle;
  * sibling groups; a line shows where it will land. A tab or group dropped on any row of another editor window moves
  * there, and a frame marks the rows of that window. The order of the tabs and the windows are the IDE's own (see
  * {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows; the order of the groups is the plugin's
- * (see {@link ManualGroupOrder}).
+ * (see {@link CustomGroupOrder}).
  */
 final class TabDragAndDrop {
 
@@ -95,12 +95,14 @@ final class TabDragAndDrop {
         if (target == null) return;
         switch (target.drop()) {
             case TabDrop.Sort sort -> {
-                ManualTabOrder.sort(project, sort);
-                refresh.run();
+                if (TreeNodes.nodeOf(tree.getModel().getRoot()) instanceof TabTreeNode root) {
+                    CustomTabOrder.sort(project, sort, root);
+                    refresh.run();
+                }
             }
             case TabDrop.SortGroup sort -> {
                 if (TreeNodes.nodeOf(tree.getModel().getRoot()) instanceof TabTreeNode root) {
-                    ManualGroupOrder.sort(project, sort, root);
+                    CustomGroupOrder.sort(project, sort, root);
                     refresh.run();
                 }
             }
@@ -160,9 +162,9 @@ final class TabDragAndDrop {
     }
 
     private static TabDrop.Rules rules() {
-        return new TabDrop.Rules(ManualTabOrder.isAllowed(),
+        return new TabDrop.Rules(CustomTabOrder.isAllowed(),
                 AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST),
-                GroupOrderSettings.getInstance().isPinnedFirst(), OpenTabs::isDetached);
+                OrderSettings.getInstance().isPinnedGroupsFirst(), OpenTabs::isDetached);
     }
 
     /**

@@ -48,9 +48,10 @@ public class TestNodeKeys extends TestCase {
 
     /** When "Editor 1" closes, "Editor 2" becomes "Editor 1"; it keeps its own state, not the closed window's. */
     public void testEditorWindowIsKeyedByItsWindowKeyNotItsLabel() {
-        TabEntry before = new TabEntry("a", "w2", "Editor 2", "A.java", "app", "", false, false, null, '.', "2");
-        TabEntry after = new TabEntry("a", "w2", "Editor 1", "A.java", "app", "", false, false, null, '.', "2");
-        TabEntry closedWindow = new TabEntry("a", "w1", "Editor 1", "A.java", "app", "", false, false, null, '.', "1");
+        TabEntry before = new TabEntry("a", "w2", "Editor 2", "A.java", "app", "", false, false, null, '.', "2", "", 0);
+        TabEntry after = new TabEntry("a", "w2", "Editor 1", "A.java", "app", "", false, false, null, '.', "2", "", 0);
+        TabEntry closedWindow =
+                new TabEntry("a", "w1", "Editor 1", "A.java", "app", "", false, false, null, '.', "1", "", 0);
         assertEquals(windowKey(before), windowKey(after));
         assertFalse(windowKey(closedWindow).equals(windowKey(after)));
     }

@@ -2,8 +2,9 @@ package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.settings.EditorTabOption;
-import ch.marcoavol.tabgroups.settings.GroupOrderSettings;
 import ch.marcoavol.tabgroups.settings.GroupingRule;
+import ch.marcoavol.tabgroups.settings.OrderSettings;
+import ch.marcoavol.tabgroups.settings.Sorting;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
 import ch.marcoavol.tabgroups.tree.GroupOrder;
 import ch.marcoavol.tabgroups.tree.PinCleanup;
@@ -127,16 +128,24 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         refreshAlarm.addRequest(this::refresh, delayMs);
     }
 
-    /** The order of the tabs within their group, after <i>Sort tabs alphabetically</i> and <i>Keep pinned tabs on the left</i>. */
+    /**
+     * The order of the tabs within their group, after the plugin's Tab Order settings. The custom order is the tab
+     * bar's as it shows it: by name while <i>Sort tabs alphabetically</i> is on. Pinned tabs first after <i>Keep pinned
+     * tabs on the left</i>.
+     */
     private static TabOrder tabOrder() {
-        return new TabOrder(UISettings.getInstance().getSortTabsAlphabetically(),
-                AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST));
+        OrderSettings order = OrderSettings.getInstance();
+        boolean sortedAlphabetically = UISettings.getInstance().getSortTabsAlphabetically();
+        Sorting sorting = order.getTabSorting() == Sorting.CUSTOM && sortedAlphabetically
+                ? Sorting.NAME : order.getTabSorting();
+        return new TabOrder(sorting, AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST),
+                order.isFoldersOnTop());
     }
 
     /** The order of the groups, after the plugin's Group Order settings. */
     private static GroupOrder groupOrder(TabGroupingSettings settings) {
-        GroupOrderSettings order = GroupOrderSettings.getInstance();
-        return new GroupOrder(order.getSorting(), order.isPinnedFirst(), settings.getManualGroupOrder());
+        OrderSettings order = OrderSettings.getInstance();
+        return new GroupOrder(order.getGroupSorting(), order.isPinnedGroupsFirst(), settings.getCustomGroupOrder());
     }
 
     /** Rebuilds the tree from the open tabs. Skipped while the tool window is hidden, and done once it is shown. */

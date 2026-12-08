@@ -1,6 +1,6 @@
 package ch.marcoavol.tabgroups.tree;
 
-import ch.marcoavol.tabgroups.settings.GroupSorting;
+import ch.marcoavol.tabgroups.settings.Sorting;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -8,19 +8,20 @@ import java.util.List;
 /**
  * How {@link TabTreeBuilder} orders the groups among their siblings, after the plugin's Group Order settings.
  *
- * @param sorting     by project tree, by name or by hand
+ * @param sorting     like <i>Sort By</i> in the Project view (a group's modification time is that of its tab changed
+ *                    last), or {@link Sorting#CUSTOM}
  * @param pinnedFirst <i>Sort pinned groups first</i>: pinned groups before the others
- * @param manualOrder pin keys (see {@link TabTreeNode#getPinKey()}) of the groups in their manual order, used with
- *                    {@link GroupSorting#MANUAL}
+ * @param customOrder pin keys (see {@link TabTreeNode#getPinKey()}) of the groups in their custom order, used with
+ *                    {@link Sorting#CUSTOM}
  */
-public record GroupOrder(@NotNull GroupSorting sorting, boolean pinnedFirst, @NotNull List<String> manualOrder) {
+public record GroupOrder(@NotNull Sorting sorting, boolean pinnedFirst, @NotNull List<String> customOrder) {
 
-    /** As the Project view, with pinned groups first. */
-    public static final GroupOrder DEFAULT = new GroupOrder(GroupSorting.PROJECT_TREE, true, List.of());
+    /** By name, with pinned groups first. */
+    public static final GroupOrder DEFAULT = new GroupOrder(Sorting.NAME, true, List.of());
 
-    /** The place of the group in the manual order; groups that are not in it come after all others. */
-    int manualPlace(@NotNull TabTreeNode group) {
-        int index = manualOrder.indexOf(group.getPinKey());
+    /** The place of the group in the custom order; groups that are not in it come after all others. */
+    int customPlace(@NotNull TabTreeNode group) {
+        int index = customOrder.indexOf(group.getPinKey());
         return index < 0 ? Integer.MAX_VALUE : index;
     }
 }

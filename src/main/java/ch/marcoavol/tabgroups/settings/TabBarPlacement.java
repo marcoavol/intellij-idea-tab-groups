@@ -35,11 +35,15 @@ public final class TabBarPlacement {
         UISettings.getInstance().setEditorTabPlacement(hidden ? UISettings.TABS_NONE : sideOf(toolWindowAnchor()));
     }
 
+    /** Whether the plugin starts for the first time (since version 1.4.0, which records it). */
+    public static boolean isFirstStart() {
+        return !PropertiesComponent.getInstance().isTrueValue(HIDDEN_ON_FIRST_START);
+    }
+
     /** Hides the tab bar the first time the plugin starts, and never again. */
     public static void hideOnFirstStart() {
-        PropertiesComponent properties = PropertiesComponent.getInstance();
-        if (properties.isTrueValue(HIDDEN_ON_FIRST_START)) return;
-        properties.setValue(HIDDEN_ON_FIRST_START, true);
+        if (!isFirstStart()) return;
+        PropertiesComponent.getInstance().setValue(HIDDEN_ON_FIRST_START, true);
         if (isHidden()) return;
         setHidden(true);
         UISettings.getInstance().fireUISettingsChanged();

@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups;
 
 import ch.marcoavol.tabgroups.settings.GroupingRule;
+import ch.marcoavol.tabgroups.settings.Sorting;
 import ch.marcoavol.tabgroups.tree.TabDrop;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabOrder;
@@ -16,7 +17,7 @@ import java.util.Set;
 public class TestTabDrop extends TestCase {
 
     private static final TabDrop.Rules FREE = new TabDrop.Rules(true, true, true, entry -> false);
-    private static final TabOrder TAB_BAR_ORDER = new TabOrder(false, true);
+    private static final TabOrder TAB_BAR_ORDER = new TabOrder(Sorting.CUSTOM, true, true);
 
     private static final List<TabEntry> FLAT = List.of(
             new TabEntry("a", "w", null, "A.java", "app", "com", false, false),

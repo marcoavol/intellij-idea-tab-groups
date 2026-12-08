@@ -43,8 +43,6 @@ public record EditorTabOption(@NotNull @PropertyKey(resourceBundle = "messages.T
                     () -> ui().getShowTabsTooltips(), value -> ui().setShowTabsTooltips(value)));
 
     static final List<EditorTabOption> ORDER = List.of(
-            new EditorTabOption("settings.sortTabsAlphabetically",
-                    () -> ui().getSortTabsAlphabetically(), EditorTabOption::setSortTabsAlphabetically),
             new EditorTabOption("settings.sortPinnedTabsFirst",
                     () -> AdvancedSettings.getBoolean(KEEP_PINNED_TABS_FIRST),
                     value -> AdvancedSettings.setBoolean(KEEP_PINNED_TABS_FIRST, value)));
@@ -68,11 +66,5 @@ public record EditorTabOption(@NotNull @PropertyKey(resourceBundle = "messages.T
 
     private static UISettings ui() {
         return UISettings.getInstance();
-    }
-
-    /** Like the Editor Tabs settings: turning sorting off also turns off <i>Always keep sorted</i>, which needs it. */
-    private static void setSortTabsAlphabetically(boolean value) {
-        ui().setSortTabsAlphabetically(value);
-        if (!value) ui().setAlwaysKeepTabsAlphabeticallySorted(false);
     }
 }

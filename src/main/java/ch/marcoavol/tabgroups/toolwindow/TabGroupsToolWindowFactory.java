@@ -1,5 +1,6 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
+import ch.marcoavol.tabgroups.settings.OrderSettings;
 import ch.marcoavol.tabgroups.settings.TabBarPlacement;
 import com.intellij.openapi.actionSystem.ActionGroup;
 import com.intellij.openapi.actionSystem.ActionManager;
@@ -22,11 +23,16 @@ public final class TabGroupsToolWindowFactory implements ToolWindowFactory, Dumb
 
     /**
      * Called by the IDE when it adds the tool window to a project, also right after the plugin is installed. The tab
-     * bar is changed on the EDT, like any UI setting.
+     * bar is changed on the EDT, like any UI setting. The order settings are taken over from the Project view before
+     * the first start is recorded, which tells a new installation from an update.
      */
     @Override
     public void init(@NotNull ToolWindow toolWindow) {
-        ApplicationManager.getApplication().invokeLater(TabBarPlacement::hideOnFirstStart);
+        Project project = toolWindow.getProject();
+        ApplicationManager.getApplication().invokeLater(() -> {
+            OrderSettings.getInstance().takeOver(project, TabBarPlacement.isFirstStart());
+            TabBarPlacement.hideOnFirstStart();
+        }, project.getDisposed());
     }
 
     /** Called by the IDE the first time the tool window is shown, also on project open if it was left open. */

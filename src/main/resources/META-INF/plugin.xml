@@ -15,7 +15,8 @@
             <li>Close and pin like in the tab bar: close or pin whole groups, close groups above or below,
             and the tab bar's own context menu for tabs.</li>
             <li>Drag and drop like in the tab bar: sort tabs within their group, sort groups, and move tabs or whole
-            groups to another editor. Groups are sorted like the project tree, alphabetically or by hand.</li>
+            groups to another editor. Tabs and groups are sorted like in the Project view (by name, type or
+            modification time) or by hand.</li>
             <li>Optionally saves the open tabs and pinned groups per changelist and restores them when the changelist
             is activated again. When all files of a changelist are moved to another one, its tabs can go with them.
             The currently open tabs can also be moved to another changelist independently.</li>
@@ -37,8 +38,8 @@
         <!-- Below Editor › General › Editor Tabs: the pages there are sorted by name (see settings.displayName). -->
         <applicationConfigurable parentId="preferences.editor" id="ch.marcoavol.tabgroups.settings" key="settings.displayName"
                                  instance="ch.marcoavol.tabgroups.settings.TabGroupsConfigurable"/>
-        <!-- Offers to turn "Sort tabs alphabetically" back on after a drag turned it off, like the tab bar does, and to
-             restore the group order after a drag set it to Manual. -->
+        <!-- Offers to restore the sorting of the tabs or groups after a drag set it to Custom, and to turn "Sort tabs
+             alphabetically" back on after a drag turned it off, like the tab bar does. -->
         <notificationGroup id="Tab Groups" displayType="BALLOON" key="notification.group"/>
         <!-- Asks what happens to the tabs of a changelist whose files were all moved to another one, until answered. -->
         <notificationGroup id="Tab Groups Changelists" displayType="STICKY_BALLOON" key="notification.group.changelists"/>

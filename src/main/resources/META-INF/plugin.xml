@@ -86,9 +86,17 @@
                     class="ch.marcoavol.tabgroups.actions.CloseGroupsAction$Unmodified"/>
         </group>
 
-        <!-- Replace "Close All to the Left/Right" in the tab context menu of the tree (see TabPopupGroup). -->
+        <!-- Replace entries of the tab context menu in the tree (see TabPopupGroup): "Close All to the Left/Right"
+             follow the tree order, and pin and split act on the clicked tab instead of the editor window's selected one. -->
         <action id="TabGroups.CloseAbove" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Above"/>
         <action id="TabGroups.CloseBelow" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Below"/>
+        <action id="TabGroups.PinTab" class="ch.marcoavol.tabgroups.actions.PinTabAction"/>
+        <action id="TabGroups.SplitRight" class="ch.marcoavol.tabgroups.actions.SplitTabAction$Right"
+                icon="AllIcons.Actions.SplitVertically"/>
+        <action id="TabGroups.SplitAndMoveRight" class="ch.marcoavol.tabgroups.actions.SplitTabAction$MoveRight"/>
+        <action id="TabGroups.SplitDown" class="ch.marcoavol.tabgroups.actions.SplitTabAction$Down"
+                icon="AllIcons.Actions.SplitHorizontally"/>
+        <action id="TabGroups.SplitAndMoveDown" class="ch.marcoavol.tabgroups.actions.SplitTabAction$MoveDown"/>
 
         <!-- "⋮" menu of the Tab Groups tool window. The platform always puts these entries above its own (Speed Search,
              View Mode, ..., Remove from Sidebar). -->

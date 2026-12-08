@@ -9,7 +9,10 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The tab bar's context menu as the tree shows it for a tab: our "close above/below" in place of "to the left/right". */
+/**
+ * The tab bar's context menu as the tree shows it for a tab: our "close above/below" in place of "to the left/right",
+ * and our pin and split, which act on the clicked tab.
+ */
 public class TestTabPopupGroup extends BasePlatformTestCase {
 
     private static List<String> ids(ActionGroup group) {
@@ -37,6 +40,16 @@ public class TestTabPopupGroup extends BasePlatformTestCase {
         List<String> ids = ids(menu);
         assertContainsElements(ids, "TabGroups.CloseAbove", "TabGroups.CloseBelow");
         assertDoesntContain(ids, "CloseAllToTheLeft", "CloseAllToTheRight");
+    }
+
+    public void testTabBarMenuReplacesPinAndSplitWithActionsOnTheClickedTab() {
+        TabPopupGroup menu = TabPopupGroup.forTabBarMenu();
+        assertNotNull(menu);
+        List<String> ids = ids(menu);
+        assertContainsElements(ids, "TabGroups.PinTab", "TabGroups.SplitRight", "TabGroups.SplitAndMoveRight",
+                "TabGroups.SplitDown", "TabGroups.SplitAndMoveDown");
+        assertDoesntContain(ids, "PinActiveEditorTab", "SplitVertically", "MoveTabRight", "SplitHorizontally",
+                "MoveTabDown");
     }
 
     public void testReplacementKeepsThePositionAndOtherEntries() {

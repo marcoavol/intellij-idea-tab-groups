@@ -25,6 +25,11 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The description of *Pin Group* no longer promises that the group stays at the top, as that now depends on *Sort
   pinned groups first*.
 
+### Fixed
+
+- *Pin Tab* and the *Split* entries (*Split Right/Down*, *Split and Move Right/Down*) in a tab's context menu in the
+  tree acted on the tab selected in its editor window instead of the clicked tab.
+
 ## [1.4.0]
 
 ### Added

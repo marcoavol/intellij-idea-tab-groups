@@ -7,6 +7,7 @@ import ch.marcoavol.tabgroups.tree.WindowNumbers;
 import com.intellij.ide.scratch.RootType;
 import com.intellij.ide.scratch.ScratchFileService;
 import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.fileEditor.FileEditorManagerKeys;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
@@ -31,7 +32,7 @@ import java.util.WeakHashMap;
 
 /**
  * Reads the open editor tabs of a project (their labels come from {@link TabLabels}) and acts on single tabs (select,
- * close, pin, keep open, sort, move to another editor window). Call on the EDT.
+ * close, pin, keep open, split, sort, move to another editor window). Call on the EDT.
  */
 public final class OpenTabs {
 
@@ -157,6 +158,31 @@ public final class OpenTabs {
                 && !window.isDisposed() && window.isFileOpen(file)) {
             window.setFilePinned(file, pinned);
         }
+    }
+
+    /**
+     * Whether "Split Right/Down" can show the tab in a new editor window, as the tab bar decides it. To move it there
+     * ("Split and Move"), its window must keep at least one other tab.
+     */
+    public static boolean canSplit(@NotNull TabEntry entry, boolean move) {
+        if (!(entry.window() instanceof EditorWindow window) || !(entry.file() instanceof VirtualFile file)) return false;
+        if (window.isDisposed() || !window.isFileOpen(file)) return false;
+        if (!move && Boolean.TRUE.equals(file.getUserData(FileEditorManagerKeys.FORBID_TAB_SPLIT))) return false;
+        return window.getTabCount() >= (move ? 2 : 1);
+    }
+
+    /**
+     * Splits the tab's editor window and shows the tab in the new one, with its pinned state, as "Split Right/Down" of
+     * the tab bar does for the tab it was opened on; with {@code move}, it is closed in its old window.
+     *
+     * @param orientation {@link javax.swing.SwingConstants#VERTICAL} for right, {@code HORIZONTAL} for down
+     */
+    public static void split(@NotNull TabEntry entry, int orientation, boolean move) {
+        if (!canSplit(entry, move)) return;
+        EditorWindow window = (EditorWindow) entry.window();
+        VirtualFile file = (VirtualFile) entry.file();
+        window.split(orientation, true, file, true);
+        if (move) window.closeFile(file);
     }
 
     public static @Nullable EditorComposite compositeOf(@NotNull TabEntry entry) {

@@ -128,8 +128,9 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 <img src="docs/screenshots/group-context-menu.png" width="456" alt="Context menu of a module group: Pin Group, then Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups and Close Unmodified Tabs in Group.">
 
 - Right-clicking a tab opens the tab bar's own context menu for that tab, without selecting it (Close, Close Others,
-  Close All, Pin, Split, Move to …, entries of other plugins, …). Only *Close All to the Left/Right* is replaced by
-  **Close All Above/Below**, which follow the tree order and only close tabs of the same group.
+  Close All, Pin, Split, Move to …, entries of other plugins, …). *Close All to the Left/Right* is replaced by
+  **Close All Above/Below**, which follow the tree order and only close tabs of the same group. *Pin Tab* and the
+  *Split* entries are the plugin's own, so that they act on the clicked tab and not on the selected one.
 - Right-clicking a group offers **Pin Group** / **Unpin Group** first, so that an accidental second click does not
   close the group, then the tab bar's close options at group level: **Close Group**, **Close Groups Above/Below**
   (sibling groups on the same level), **Close Other Groups** and **Close All Groups** (both only within the group's

@@ -54,7 +54,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
     (e.g. *.htm* with *.html*), then by name; groups have no type, so *Group Order* does not offer it.
     *Modification Time (Newest First)* and *(Oldest First)* sort by the file's modification time, a group by that of
     its tab changed last, then by name.
-  - *Custom (drag and drop)* keeps the order they were dragged into: for tabs the tab bar's order (sorted by name
+  - *Custom (Drag and Drop)* keeps the order they were dragged into: for tabs the tab bar's order (sorted by name
     while the tab bar's *Sort tabs alphabetically* is on), for groups the plugin's own, saved per project.
   - Unless the groups are in their custom order, the project's groups come first, then the areas above,
     *&lt;no module&gt;* last, as in the Project view.

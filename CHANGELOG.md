@@ -3,6 +3,21 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.0]
+
+### Added
+
+- *Group Order* on the plugin's settings page: groups in *Project tree order* (as before), *Alphabetical* or
+  *Manual (drag and drop)*, and *Sort pinned groups first* (on by default, as before).
+- Dragging a group onto another group of the same level moves it there. Like a dragged tab turns off *Sort tabs
+  alphabetically*, the first drag switches the group order to *Manual*, keeping the order shown, and a notification
+  offers to restore the order before. The manual order is saved per project.
+
+### Changed
+
+- The description of *Pin Group* no longer promises that the group stays at the top, as that now depends on *Sort
+  pinned groups first*.
+
 ## [1.4.0]
 
 ### Added

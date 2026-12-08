@@ -16,8 +16,8 @@ import org.jetbrains.annotations.NotNull;
  */
 final class ManualTabOrder {
 
-    /** The notification group in {@code plugin.xml}. */
-    private static final String NOTIFICATION_GROUP = "Tab Groups";
+    /** The notification group in {@code plugin.xml}, also for {@link ManualGroupOrder}. */
+    static final String NOTIFICATION_GROUP = "Tab Groups";
 
     private ManualTabOrder() {
     }

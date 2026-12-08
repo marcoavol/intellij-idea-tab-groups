@@ -2,8 +2,10 @@ package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.settings.EditorTabOption;
+import ch.marcoavol.tabgroups.settings.GroupOrderSettings;
 import ch.marcoavol.tabgroups.settings.GroupingRule;
 import ch.marcoavol.tabgroups.settings.TabGroupingSettings;
+import ch.marcoavol.tabgroups.tree.GroupOrder;
 import ch.marcoavol.tabgroups.tree.PinCleanup;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabOrder;
@@ -131,6 +133,12 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
                 AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST));
     }
 
+    /** The order of the groups, after the plugin's Group Order settings. */
+    private static GroupOrder groupOrder(TabGroupingSettings settings) {
+        GroupOrderSettings order = GroupOrderSettings.getInstance();
+        return new GroupOrder(order.getSorting(), order.isPinnedFirst(), settings.getManualGroupOrder());
+    }
+
     /** Rebuilds the tree from the open tabs. Skipped while the tool window is hidden, and done once it is shown. */
     private void refresh() {
         if (project.isDisposed()) return;
@@ -146,7 +154,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         tabBarWatcher.watch(entries);
         TabGroupingSettings settings = TabGroupingSettings.getInstance(project);
         Set<GroupingRule> rules = settings.getEnabledRules();
-        TabTreeNode root = TabTreeBuilder.build(entries, rules, settings.getPinnedGroups(), tabOrder());
+        TabTreeNode root = TabTreeBuilder.build(entries, rules, settings.getPinnedGroups(), tabOrder(),
+                groupOrder(settings));
         fileColors.update(entries);
         // The unpinned groups are not in the tree, so it needs no rebuild; the settings still announce the change.
         Set<String> emptied = pinCleanup.update(root, settings.getPinnedGroups());

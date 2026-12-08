@@ -48,10 +48,12 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 - Files outside the modules are grouped like in the Project view: **External Libraries** (libraries and the JDK)
   and **Scratches and Consoles** (with the folders shown there, e.g. *Extensions/Database Tools and SQL/data*).
   Only files the Project view does not show go to *&lt;no module&gt;*.
-- Order on every level: groups before tabs. Groups are always sorted by name (*File2* before *File10*), pinned
-  groups first, then the project's groups, then the areas above, *&lt;no module&gt;* last. Tabs within a group follow
-  the Editor Tabs settings: by name with *Sort tabs alphabetically* on, otherwise in the tab bar's order; pinned tabs
-  first with *Keep pinned tabs on the left* on.
+- Order on every level: groups before tabs. Groups follow *Group Order* on the settings page: in project tree order
+  (the default) the project's groups come first, then the areas above, *&lt;no module&gt;* last, each by name (*File2*
+  before *File10*); *Alphabetical* sorts them by name only; *Manual* keeps the order they were dragged into. Pinned
+  groups come first with *Sort pinned groups first* on (the default). Tabs within a group follow the Editor Tabs
+  settings: by name with *Sort tabs alphabetically* on, otherwise in the tab bar's order; pinned tabs first with
+  *Keep pinned tabs on the left* on.
 - With several editor windows, the tree has one top-level node per editor window (see *Multiple windows*).
 - Each group shows the number of its tabs. Collapsed groups stay collapsed while the tree updates.
 
@@ -74,9 +76,15 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 ### Groups
 - Groups have an **×** on hover too; it, *Delete*, the *Close* shortcut and **Close Group** in their context menu
   close all unpinned tabs of the group. Pinned tabs always stay open.
-- **Pin Group** in a module or package group's context menu keeps the group at the top of its level and skips it
-  when a parent group or several groups are closed. A pinned group shows a pin instead of the **×** (click it to
+- **Pin Group** in a module or package group's context menu skips the group when a parent group or several groups
+  are closed and, with *Sort pinned groups first* on, keeps it at the top of its level. A pinned group shows a pin instead of the **×** (click it to
   unpin). It does not pin its tabs, and it is unpinned once its last tab is closed.
+- Dragging a group onto another group of the same level moves it there; a line above or below that group and its
+  rows shows where it lands. Groups stay within their level and, with *Sort pinned groups first* on, pinned and
+  unpinned groups stay apart. Unless *Group Order* is already *Manual*, the first drag switches to it, like a drag of
+  a tab turns off *Sort tabs alphabetically*: the groups keep the order they show, and a notification offers to
+  restore the order before. The manual order is saved per project and is the same in every editor window. It holds
+  the groups shown at the last drag; groups opened later, or again, come last on their level, in project tree order.
 - A group gets a background colour if all its tabs share it (see *File Colors* below).
 - A group name that does not fit stays cut off; hovering it shows no popup, so the expand arrow stays free.
 - Selecting a group changes neither the tab nor the editor, so the current tab stays marked like an unfocused
@@ -131,6 +139,8 @@ sections and spacing as on *Editor Tabs*, and adds the plugin's own settings:
   modified*, *Show full path on mouse hover*.
 - **Tab Order:** *Sort tabs alphabetically*, *Sort pinned tabs first* (Advanced Settings: *Keep pinned tabs on the
   left*).
+- **Group Order:** *Project tree order*, *Alphabetical* or *Manual (drag and drop)*, and *Sort pinned groups first*,
+  the plugin's own settings (see *Groups*). They apply to the whole IDE and are stored locally only.
 - **Opening Policy:** *Open new tabs at the end*, *Enable preview tab*, *Prefer existing tab in inactive split pane* (Advanced Settings: *When
   navigating to a file, prefer selecting existing tab in inactive split pane*).
 - **Closing Policy:** *Tab limit*. The rest of it, *When tabs exceed the limit* and *When the current tab is closed,
@@ -184,7 +194,7 @@ settings take effect immediately.
 | *Show directory for non-unique file names* | Settings → Editor → General → Editor Tabs | Adds the directory to the names of open tabs with the same file name, as in the tab bar. |
 | *Mark modified* | Settings → Editor → General → Editor Tabs | Tabs with unsaved changes show the modified dot. |
 | *Show full path on mouse hover* | Settings → Editor → General → Editor Tabs | Whether the tooltip of a tab shows the file's full path. |
-| *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups are sorted by name either way. Dragging a tab in the tree turns it off, like in the tab bar. |
+| *Sort tabs alphabetically* | Settings → Editor → General → Editor Tabs | On: tabs within a group by name. Off: in the tab bar's order, which *Open new tabs at the end* decides. Groups follow *Group Order* either way. Dragging a tab in the tree turns it off, like in the tab bar. |
 | *Open new tabs at the end* | Settings → Editor → General → Editor Tabs | With *Sort tabs alphabetically* off: new tabs come last in their group, otherwise right after the selected tab, as in the tab bar. |
 | *Enable preview tab* | Settings → Editor → General → Editor Tabs | The preview tab is shown in italics; double-clicking or editing it makes it a regular tab. |
 | *When navigating to a file, prefer selecting existing tab in inactive split pane* | Settings → Advanced Settings → Editor Tabs | Whether a file that is already open in another editor window opens there or in the current one (see *Multiple windows*). |

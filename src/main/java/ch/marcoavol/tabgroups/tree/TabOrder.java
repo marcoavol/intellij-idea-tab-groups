@@ -1,8 +1,8 @@
 package ch.marcoavol.tabgroups.tree;
 
 /**
- * How {@link TabTreeBuilder} orders the tabs within their group, after the IDE's Editor Tabs settings. Groups are
- * always sorted by name.
+ * How {@link TabTreeBuilder} orders the tabs within their group, after the IDE's Editor Tabs settings; the groups are
+ * ordered after {@link GroupOrder}.
  *
  * @param alphabetical <i>Sort tabs alphabetically</i>: by name (natural order, "File2" before "File10"); otherwise in
  *                     the order of the tab bar, i.e. the order in which the tabs are passed in

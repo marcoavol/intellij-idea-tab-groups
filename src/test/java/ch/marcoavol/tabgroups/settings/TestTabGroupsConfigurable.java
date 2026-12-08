@@ -53,6 +53,8 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
             settings.setEditorTabLimit(originalTabLimit);
             ChangelistTabsSettings.getInstance().setEnabled(false);
             ChangelistTabsSettings.getInstance().setMoveChoice(MoveChoice.ASK);
+            GroupOrderSettings.getInstance().setSorting(GroupSorting.PROJECT_TREE);
+            GroupOrderSettings.getInstance().setPinnedFirst(true);
         } catch (Throwable e) {
             addSuppressedException(e);
         } finally {
@@ -79,8 +81,8 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
     }
 
     public void testShowsEveryOption() {
-        assertEquals("the editor tab options and saving tabs per changelist", allOptions().size() + 1,
-                UIUtil.findComponentsOfType(component, JBCheckBox.class).size());
+        assertEquals("the editor tab options, pinned groups first and saving tabs per changelist",
+                allOptions().size() + 2, UIUtil.findComponentsOfType(component, JBCheckBox.class).size());
         for (EditorTabOption option : allOptions()) {
             assertEquals(option.textKey(), option.get(), checkBox(option.textKey()).isSelected());
         }
@@ -212,6 +214,31 @@ public class TestTabGroupsConfigurable extends BasePlatformTestCase {
         assertFalse(radioButton("settings.moveTabs.add").isEnabled());
         checkBox("settings.saveTabsPerChangelist").setSelected(true);
         assertTrue(radioButton("settings.moveTabs.add").isEnabled());
+    }
+
+    public void testGroupsAreInProjectTreeOrderWithPinnedOnesFirstByDefault() {
+        assertTrue(radioButton("settings.groupOrder.projectTree").isSelected());
+        assertTrue(checkBox("settings.sortPinnedGroupsFirst").isSelected());
+    }
+
+    public void testGroupOrderIsThePluginsOwnSetting() {
+        GroupOrderSettings settings = GroupOrderSettings.getInstance();
+        radioButton("settings.groupOrder.alphabetical").setSelected(true);
+        checkBox("settings.sortPinnedGroupsFirst").setSelected(false);
+        assertTrue(configurable.isModified());
+
+        configurable.apply();
+        assertEquals(GroupSorting.ALPHABETICAL, settings.getSorting());
+        assertFalse(settings.isPinnedFirst());
+        assertFalse(configurable.isModified());
+    }
+
+    /** A drag in the tree switches to manual order while the page may be open; it shows up there. */
+    public void testGroupOrderChangedByADragShowsUp() {
+        GroupOrderSettings.getInstance().setSorting(GroupSorting.MANUAL);
+        configurable.showChangesMadeElsewhere();
+        assertTrue(radioButton("settings.groupOrder.manual").isSelected());
+        assertFalse(configurable.isModified());
     }
 
     public void testTabLimitIsTheIdeSetting() {

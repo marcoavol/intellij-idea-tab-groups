@@ -1,6 +1,7 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
 import ch.marcoavol.tabgroups.settings.EditorTabOption;
+import ch.marcoavol.tabgroups.settings.GroupOrderSettings;
 import ch.marcoavol.tabgroups.tree.TabDrop;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.ide.dnd.DnDDragStartBean;
@@ -21,9 +22,11 @@ import java.awt.Rectangle;
 
 /**
  * Drag and drop in the tree, like in the tab bar ({@link TabDrop} decides what a drop does): a tab is dragged to
- * another place in its group, or without grouping in its editor window, and a line shows where it will land; a tab or
- * group dropped on any row of another editor window moves there, and a frame marks the rows of that window. The order and the
- * windows are the IDE's own (see {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows.
+ * another place in its group, or without grouping in its editor window, and a group to another place among its
+ * sibling groups; a line shows where it will land. A tab or group dropped on any row of another editor window moves
+ * there, and a frame marks the rows of that window. The order of the tabs and the windows are the IDE's own (see
+ * {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows; the order of the groups is the plugin's
+ * (see {@link ManualGroupOrder}).
  */
 final class TabDragAndDrop {
 
@@ -75,7 +78,7 @@ final class TabDragAndDrop {
         Rectangle bounds = target.bounds();
         int left = tree.selectionStart();
         int width = tree.selectionEnd() - left;
-        if (target.drop() instanceof TabDrop.Sort) {
+        if (!(target.drop() instanceof TabDrop.MoveToWindow)) {
             int y = target.below() ? bounds.y + bounds.height - LINE_HEIGHT / 2 : bounds.y - LINE_HEIGHT / 2;
             event.setHighlighting(new RelativeRectangle(tree, new Rectangle(left, y, width, LINE_HEIGHT)),
                     DnDEvent.DropTargetHighlightingType.FILLED_RECTANGLE);
@@ -95,6 +98,12 @@ final class TabDragAndDrop {
                 ManualTabOrder.sort(project, sort);
                 refresh.run();
             }
+            case TabDrop.SortGroup sort -> {
+                if (TreeNodes.nodeOf(tree.getModel().getRoot()) instanceof TabTreeNode root) {
+                    ManualGroupOrder.sort(project, sort, root);
+                    refresh.run();
+                }
+            }
             // Later, as the IDE would open the tabs in a new window if Shift is held during the drop.
             case TabDrop.MoveToWindow move -> ApplicationManager.getApplication().invokeLater(() -> {
                 OpenTabs.moveTo(project, move);
@@ -103,17 +112,30 @@ final class TabDragAndDrop {
         }
     }
 
-    /** The row under the mouse and what dropping there does; {@code null} if nothing. */
+    /**
+     * The row under the mouse and what dropping there does; {@code null} if nothing. For a dragged group, a row within
+     * a sibling group stands for that group, with the rows below it: the line goes above or below all of them.
+     */
     private @Nullable Target targetOf(@NotNull DnDEvent event) {
         if (!(event.getAttachedObject() instanceof TreePath source)) return null;
         Point point = event.getPoint();
-        TreePath path = tree.getClosestPathForLocation(point.x, point.y);
-        Rectangle bounds = path != null ? tree.getPathBounds(path) : null;
-        if (bounds == null) return null;
+        TreePath row = tree.getClosestPathForLocation(point.x, point.y);
+        if (row == null || tree.getPathBounds(row) == null) return null;
+        TreePath path = siblingGroupOf(source, row);
+        Rectangle bounds = shownBounds(path);
         boolean below = point.y >= bounds.y + bounds.height / 2;
         TabDrop drop = TabDrop.of(TreeNodes.nodesOf(source), TreeNodes.nodesOf(path), below, rules());
         if (drop == null) return null;
         return new Target(drop, drop instanceof TabDrop.MoveToWindow ? windowBounds(path) : bounds, below);
+    }
+
+    /** For a dragged group, the sibling group that holds the row, if any; otherwise the row itself. */
+    private static @NotNull TreePath siblingGroupOf(@NotNull TreePath source, @NotNull TreePath row) {
+        TabTreeNode dragged = TreeNodes.nodeOf(source.getLastPathComponent());
+        if (dragged == null || dragged.getKind() == TabTreeNode.Kind.FILE) return row;
+        TreePath group = row;
+        while (group.getPathCount() > source.getPathCount()) group = group.getParentPath();
+        return source.getParentPath().equals(group.getParentPath()) ? group : row;
     }
 
     /**
@@ -123,22 +145,29 @@ final class TabDragAndDrop {
     private @NotNull Rectangle windowBounds(@NotNull TreePath path) {
         TreePath window = path;
         while (window.getPathCount() > 2) window = window.getParentPath();
-        Rectangle bounds = new Rectangle(tree.getPathBounds(window));
-        for (int row = tree.getRowForPath(window) + 1; row < tree.getRowCount(); row++) {
+        return shownBounds(window).intersection(tree.getVisibleRect());
+    }
+
+    /** The bounds of the row of the path and of the shown rows below it. */
+    private @NotNull Rectangle shownBounds(@NotNull TreePath path) {
+        Rectangle bounds = new Rectangle(tree.getPathBounds(path));
+        for (int row = tree.getRowForPath(path) + 1; row < tree.getRowCount(); row++) {
             TreePath below = tree.getPathForRow(row);
-            if (!window.isDescendant(below)) break;
+            if (!path.isDescendant(below)) break;
             bounds.add(tree.getPathBounds(below));
         }
-        return bounds.intersection(tree.getVisibleRect());
+        return bounds;
     }
 
     private static TabDrop.Rules rules() {
         return new TabDrop.Rules(ManualTabOrder.isAllowed(),
-                AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST), OpenTabs::isDetached);
+                AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST),
+                GroupOrderSettings.getInstance().isPinnedFirst(), OpenTabs::isDetached);
     }
 
     /**
-     * @param bounds the bounds of the row under the mouse, or of all rows of the editor window a tab moves to
+     * @param bounds the bounds of the row under the mouse (of a group with its shown rows), or of all rows of the
+     *               editor window a tab moves to
      * @param below  whether the drop is below that row
      */
     private record Target(@NotNull TabDrop drop, @NotNull Rectangle bounds, boolean below) {

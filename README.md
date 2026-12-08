@@ -36,7 +36,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ### Grouping
 
-<img src="docs/screenshots/group-by.png" width="456" alt="Tab Groups tool window with the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package, including External Libraries.">
+<img src="docs/screenshots/group-by.png" width="387" alt="Tab Groups tool window with the title actions Move Tabs to Another Changelist, Group By and Tab Groups Settings, and the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package.">
 
 - Tool window title → **Group By** → **Module** / **Package / Directory** (combinable, saved per project).
   Without either, the tabs are a flat list.
@@ -125,7 +125,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ### Context menus
 
-<img src="docs/screenshots/group-context-menu.png" width="456" alt="Context menu of a module group: Pin Group, then Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups and Close Unmodified Tabs in Group.">
+<img src="docs/screenshots/group-context-menu.png" width="387" alt="Context menu of a module group: Pin Group, then Split Right, Split and Move Right, Split Down and Split and Move Down, then Close Group, Close Groups Above, Close Groups Below, Close Other Groups, Close All Groups and Close Unmodified Tabs in Group."> <img src="docs/screenshots/tab-context-menu.png" width="387" alt="Context menu of a tab: the tab bar's own entries, with Close All Above and Close All Below instead of Close All to the Left and Right, and the plugin's own Split and Pin Tab entries.">
 
 - Right-clicking a tab opens the tab bar's own context menu for that tab, without selecting it (Close, Close Others,
   Close All, Pin, Split, Move to …, entries of other plugins, …). *Close All to the Left/Right* is replaced by
@@ -141,7 +141,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ## Settings
 
-<img src="docs/screenshots/settings.png" width="600" alt="Settings page Editor Tabs (Tab Groups) with the sections Appearance, Tab Order, Group Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
+<img src="docs/screenshots/settings.png" width="440" alt="Settings page Editor Tabs (Tab Groups), upper part: the sections Appearance, Tab Order (Sort tabs by Name, Type, Modification Time or Custom, Folders Always on Top, Sort pinned tabs first) and Group Order (the same without Type, Sort pinned groups first)."> <img src="docs/screenshots/settings-continued.png" width="440" alt="Settings page Editor Tabs (Tab Groups), lower part: the sections Group Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
 
 Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or the gear **Tab Groups
 Settings…** in the tool window's title bar. The page brings together the Editor Tabs settings that the tool window

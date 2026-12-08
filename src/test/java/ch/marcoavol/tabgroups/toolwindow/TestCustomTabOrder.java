@@ -33,7 +33,7 @@ public class TestCustomTabOrder extends FileEditorManagerTestCase {
     private final List<Notification> notifications = new ArrayList<>();
 
     @Override
-    public void setUp() throws Exception {
+    public void setUp() {
         super.setUp();
         getProject().getMessageBus().connect(getTestRootDisposable())
                 .subscribe(Notifications.TOPIC, new Notifications() {

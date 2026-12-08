@@ -60,7 +60,10 @@
     </applicationListeners>
 
     <actions>
-        <!-- Title action of the Tab Groups tool window. -->
+        <!-- Title actions of the Tab Groups tool window, left to right: MoveTabsToChangelist, GroupBy, OpenSettings. -->
+        <!-- Only shown while the tabs are saved per changelist. -->
+        <action id="TabGroups.MoveTabsToChangelist" class="ch.marcoavol.tabgroups.actions.MoveTabsToChangelistAction"
+                icon="AllIcons.Vcs.Changelist"/>
         <group id="TabGroups.GroupBy" popup="true" icon="AllIcons.Actions.GroupBy">
             <action id="TabGroups.GroupByModule"
                     class="ch.marcoavol.tabgroups.actions.GroupByModuleAction"/>
@@ -101,13 +104,7 @@
         <action id="TabGroups.CloseBelow" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Below"/>
         <action id="TabGroups.PinTab" class="ch.marcoavol.tabgroups.actions.PinTabAction"/>
 
-        <!-- "⋮" menu of the Tab Groups tool window. The platform always puts these entries above its own (Speed Search,
-             View Mode, ..., Remove from Sidebar). -->
-        <group id="TabGroups.ToolWindowMenu">
-            <!-- Only shown while the tabs are saved per changelist. -->
-            <action id="TabGroups.MoveTabsToChangelist" class="ch.marcoavol.tabgroups.actions.MoveTabsToChangelistAction"/>
-            <separator/>
-            <action id="TabGroups.OpenSettings" class="ch.marcoavol.tabgroups.actions.OpenSettingsAction"/>
-        </group>
+        <action id="TabGroups.OpenSettings" class="ch.marcoavol.tabgroups.actions.OpenSettingsAction"
+                icon="AllIcons.General.Settings"/>
     </actions>
 </idea-plugin>

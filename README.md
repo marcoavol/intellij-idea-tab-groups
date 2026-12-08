@@ -25,13 +25,11 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ## Tab bar and Tab Groups
 
-<img src="docs/screenshots/options-menu.png" width="456" alt="The tool window's ⋮ menu with Tab Groups Settings… at the top, above the platform's own entries Speed Search, View Mode, Move to, Resize and Remove from Sidebar.">
-
 - The tool window is independent of the editor tab bar: both can be used side by side. As most users need only one
   of them, the plugin hides the tab bar the first time it starts (*Tab placement: None*). **Hide default tab bar** on
   the plugin's settings page shows it again, on the side where the tool window is docked; other placements are set in
   the Editor Tabs settings.
-- Tool window **⋮** menu → **Tab Groups Settings…** opens the plugin's settings (see below).
+- The gear **Tab Groups Settings…** in the tool window's title bar opens the plugin's settings (see below).
 - While the tool window is hidden, its tree is not updated; it catches up as soon as it is shown.
 
 ## The Tab Groups tool window
@@ -145,9 +143,9 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 <img src="docs/screenshots/settings.png" width="600" alt="Settings page Editor Tabs (Tab Groups) with the sections Appearance, Tab Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
 
-Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or **Tab Groups Settings…** in
-the tool window's ⋮ menu. The page brings together the Editor Tabs settings that the tool window follows, in the same
-sections and spacing as on *Editor Tabs*, and adds the plugin's own settings:
+Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or the gear **Tab Groups
+Settings…** in the tool window's title bar. The page brings together the Editor Tabs settings that the tool window
+follows, in the same sections and spacing as on *Editor Tabs*, and adds the plugin's own settings:
 
 - **Appearance:** *Show file icon*, *Show file extension*, *Show directory for non-unique file names*, *Mark
   modified*, *Show full path on mouse hover*.
@@ -193,9 +191,10 @@ IDE; the tabs are saved per project. The currently open tabs can also be moved t
     ones. They go to the open tabs if the other changelist is active, otherwise to its saved tabs.
   - *When all files are moved to another changelist, how should their tabs be handled* on the settings page changes
     the remembered answer; *Ask* (the default) brings the notification back.
-- *Move Tabs to Another Changelist…* at the top of the tool window's ⋮ menu gives the open tabs and pinned groups
-  to another changelist and closes them, so that the active changelist starts afresh. Its files stay where they are.
-  In the dialog, **Replace** replaces the tabs saved for the other changelist, **Add** adds them to those.
+- *Move Tabs to Another Changelist…*, the changelist icon left of *Group By* in the tool window's title bar, gives
+  the open tabs and pinned groups to another changelist and closes them, so that the active changelist starts afresh.
+  Its files stay where they are. It is greyed out while there is no other changelist. In the dialog, **Replace**
+  replaces the tabs saved for the other changelist, **Add** adds them to those.
 - Changelists linked to a task of *Tools › Tasks & Contexts* already restore the IDE's own saved context; use one or
   the other for such changelists.
 - Not available while changelists are turned off, e.g. when Git's staging area is used.

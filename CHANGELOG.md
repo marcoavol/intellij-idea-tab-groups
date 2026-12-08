@@ -17,6 +17,9 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   project.
 - The first drag of a tab or a group switches only its own order to *Custom*, keeping the order shown, and a
   notification offers to restore the sorting before.
+- *Split Right/Down* and *Split and Move Right/Down* in the context menu of module and directory groups, between *Pin
+  Group* and the close entries: the tabs of the group and its subgroups are opened in, or moved to, a new editor
+  window, in their order and with their pins.
 
 ### Changed
 

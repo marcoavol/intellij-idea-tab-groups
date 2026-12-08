@@ -75,6 +75,14 @@
             <!-- First, so that a second click right after the right click pins rather than closes. -->
             <action id="TabGroups.PinGroup" class="ch.marcoavol.tabgroups.actions.PinGroupAction"/>
             <separator/>
+            <!-- For tabs, they also replace the tab bar's entries (see TabPopupGroup). -->
+            <action id="TabGroups.SplitRight" class="ch.marcoavol.tabgroups.actions.SplitTabsAction$Right"
+                    icon="AllIcons.Actions.SplitVertically"/>
+            <action id="TabGroups.SplitAndMoveRight" class="ch.marcoavol.tabgroups.actions.SplitTabsAction$MoveRight"/>
+            <action id="TabGroups.SplitDown" class="ch.marcoavol.tabgroups.actions.SplitTabsAction$Down"
+                    icon="AllIcons.Actions.SplitHorizontally"/>
+            <action id="TabGroups.SplitAndMoveDown" class="ch.marcoavol.tabgroups.actions.SplitTabsAction$MoveDown"/>
+            <separator/>
             <!-- Same shortcut as closing a tab (CloseContent), shown in the menu and following the user's keymap. -->
             <action id="TabGroups.CloseGroup" class="ch.marcoavol.tabgroups.actions.CloseGroupAction"
                     use-shortcut-of="CloseContent"/>
@@ -87,16 +95,11 @@
         </group>
 
         <!-- Replace entries of the tab context menu in the tree (see TabPopupGroup): "Close All to the Left/Right"
-             follow the tree order, and pin and split act on the clicked tab instead of the editor window's selected one. -->
+             follow the tree order, and pin and split (in the group menu above) act on the clicked tab instead of the
+             editor window's selected one. -->
         <action id="TabGroups.CloseAbove" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Above"/>
         <action id="TabGroups.CloseBelow" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Below"/>
         <action id="TabGroups.PinTab" class="ch.marcoavol.tabgroups.actions.PinTabAction"/>
-        <action id="TabGroups.SplitRight" class="ch.marcoavol.tabgroups.actions.SplitTabAction$Right"
-                icon="AllIcons.Actions.SplitVertically"/>
-        <action id="TabGroups.SplitAndMoveRight" class="ch.marcoavol.tabgroups.actions.SplitTabAction$MoveRight"/>
-        <action id="TabGroups.SplitDown" class="ch.marcoavol.tabgroups.actions.SplitTabAction$Down"
-                icon="AllIcons.Actions.SplitHorizontally"/>
-        <action id="TabGroups.SplitAndMoveDown" class="ch.marcoavol.tabgroups.actions.SplitTabAction$MoveDown"/>
 
         <!-- "⋮" menu of the Tab Groups tool window. The platform always puts these entries above its own (Speed Search,
              View Mode, ..., Remove from Sidebar). -->

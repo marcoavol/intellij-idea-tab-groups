@@ -132,10 +132,11 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   **Close All Above/Below**, which follow the tree order and only close tabs of the same group. *Pin Tab* and the
   *Split* entries are the plugin's own, so that they act on the clicked tab and not on the selected one.
 - Right-clicking a group offers **Pin Group** / **Unpin Group** first, so that an accidental second click does not
-  close the group, then the tab bar's close options at group level: **Close Group**, **Close Groups Above/Below**
-  (sibling groups on the same level), **Close Other Groups** and **Close All Groups** (both only within the group's
-  editor window, like *Close Other Tabs*) and **Close Unmodified Tabs in Group**. Pinned groups stay open with all of
-  these, like pinned tabs.
+  close the group, then **Split Right/Down** and **Split and Move Right/Down** for all tabs of the group and its
+  subgroups (moving needs another tab to stay in the editor window), then the tab bar's close options at group level:
+  **Close Group**, **Close Groups Above/Below** (sibling groups on the same level), **Close Other Groups** and **Close
+  All Groups** (both only within the group's editor window, like *Close Other Tabs*) and **Close Unmodified Tabs in
+  Group**. Pinned groups stay open with all of these, like pinned tabs.
 - Right and middle clicks act on the clicked row, across its full width, and leave the selection unchanged.
 
 ## Settings

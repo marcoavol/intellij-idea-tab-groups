@@ -151,6 +151,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
     private void addOrder(@NotNull FormBuilder form) {
         OrderSettings settings = OrderSettings.getInstance();
         startSection(form, "settings.group.order")
+                .addComponent(new JBLabel(TabGroupsBundle.message("settings.sortTabsBy")))
                 .addComponent(radioButtons(List.of(Sorting.values()), TabGroupsConfigurable::sortingText,
                         settings::getTabSorting, settings::setTabSorting))
                 .addComponent(pluginCheckBox("settings.foldersAlwaysOnTop",
@@ -159,6 +160,7 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
 
         List<Sorting> groupSortings = Stream.of(Sorting.values()).filter(sorting -> sorting != Sorting.TYPE).toList();
         startSection(form, "settings.group.groupOrder")
+                .addComponent(new JBLabel(TabGroupsBundle.message("settings.sortGroupsBy")))
                 .addComponent(radioButtons(groupSortings, TabGroupsConfigurable::sortingText,
                         settings::getGroupSorting, settings::setGroupSorting))
                 .addComponent(pluginCheckBox("settings.sortPinnedGroupsFirst",
@@ -188,7 +190,6 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
         JBLabel moveLabel = new JBLabel(TabGroupsBundle.message("settings.moveTabs"));
         JPanel moveChoices = radioButtons(List.of(MoveChoice.values()), TabGroupsConfigurable::moveChoiceText,
                 settings::getMoveChoice, settings::setMoveChoice);
-        moveChoices.setBorder(JBUI.Borders.emptyLeft(INDENT));
 
         Runnable enableMoveChoices = () -> {
             moveLabel.setEnabled(saveTabs.isSelected());
@@ -204,10 +205,11 @@ public final class TabGroupsConfigurable implements SearchableConfigurable {
                 .addComponent(moveChoices);
     }
 
-    /** One radio button per choice of a plugin setting, one below the other. */
+    /** One radio button per choice of a plugin setting, one below the other, indented below their label. */
     private <E> @NotNull JPanel radioButtons(@NotNull List<E> choices, @NotNull Function<E, String> text,
                                              @NotNull Supplier<E> setting, @NotNull Consumer<E> setSetting) {
         JPanel panel = new JPanel(new VerticalLayout(0));
+        panel.setBorder(JBUI.Borders.emptyLeft(INDENT));
         ButtonGroup group = new ButtonGroup();
         Map<E, JBRadioButton> buttons = new LinkedHashMap<>();
         for (E choice : choices) {

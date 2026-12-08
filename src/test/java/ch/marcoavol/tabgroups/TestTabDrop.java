@@ -144,7 +144,17 @@ public class TestTabDrop extends TestCase {
         assertNull("own window's group", drop(root, "A.java", "org", false, DETACHED));
         assertNull("detached window", drop(root, "A.java", "Window 2", false, DETACHED));
         assertNull("tab of a detached window", drop(root, "A.java", "D.java", false, DETACHED));
-        assertNull("windows are not dragged", drop(root, "Editor 1", "Editor 2", false, DETACHED));
+    }
+
+    /** Dropping an editor window on another one moves all its tabs there, so that its split closes. */
+    public void testEditorWindowIsMovedOntoAnotherOne() {
+        TabTreeNode root = build(WINDOWS, EnumSet.of(GroupingRule.PACKAGE));
+        assertEquals(new TabDrop.MoveToWindow(List.of(WINDOWS.get(0), WINDOWS.get(1)), "w2"),
+                drop(root, "Editor 1", "Editor 2", false, DETACHED));
+        assertEquals("out of a detached window, onto a tab", new TabDrop.MoveToWindow(List.of(WINDOWS.get(3)), "w1"),
+                drop(root, "Window 2", "B.java", true, DETACHED));
+        assertNull("own window", drop(root, "Editor 1", "A.java", false, DETACHED));
+        assertNull("detached window", drop(root, "Editor 1", "Window 2", false, DETACHED));
     }
 
     public void testSortPutsTheFileNextToTheTarget() {

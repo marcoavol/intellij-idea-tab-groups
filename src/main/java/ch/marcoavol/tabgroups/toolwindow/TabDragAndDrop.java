@@ -60,11 +60,11 @@ final class TabDragAndDrop {
                 .install();
     }
 
-    /** Tabs and module or directory groups can be dragged; the dragged object is the path of their row. */
+    /** Tabs, groups and editor windows can be dragged; the dragged object is the path of their row. */
     private @Nullable DnDDragStartBean startDrag(@NotNull Point point) {
         TreePath path = tree.getPathForLocation(point.x, point.y);
         TabTreeNode node = path != null ? TreeNodes.nodeOf(path.getLastPathComponent()) : null;
-        return node != null && node.getKind() != TabTreeNode.Kind.WINDOW ? new DnDDragStartBean(path) : null;
+        return node != null ? new DnDDragStartBean(path) : null;
     }
 
     /** Shows where the dragged row would land, or that it cannot be dropped there. */

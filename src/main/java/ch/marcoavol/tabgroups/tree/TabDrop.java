@@ -10,9 +10,9 @@ import java.util.function.Predicate;
 
 /**
  * What dropping a dragged row of the tree on another row does. A tab can be sorted within its group (without
- * grouping, within its editor window), like in the tab bar, and a group among the groups of its parent. A tab or group
- * can be moved to another editor window by dropping it on any row of that window: its node or a row below it. Free of
- * IDE types so that it can be tested without a running platform.
+ * grouping, within its editor window), like in the tab bar, and a group among the groups of its parent. A tab, a group
+ * or all tabs of an editor window can be moved to another editor window by dropping it on any row of that window: its
+ * node or a row below it. Free of IDE types so that it can be tested without a running platform.
  */
 public sealed interface TabDrop {
 
@@ -81,8 +81,7 @@ public sealed interface TabDrop {
         TabTreeNode dragged = source.get(source.size() - 1);
         TabTreeNode over = target.get(target.size() - 1);
         TabTreeNode overWindow = target.get(1);
-        if (dragged.getKind() != TabTreeNode.Kind.WINDOW && overWindow.getKind() == TabTreeNode.Kind.WINDOW
-                && source.get(1) != overWindow) {
+        if (overWindow.getKind() == TabTreeNode.Kind.WINDOW && source.get(1) != overWindow) {
             return moveToWindow(source, overWindow, rules);
         }
         if (dragged.getKind() == TabTreeNode.Kind.FILE && over.getKind() == TabTreeNode.Kind.FILE) {
@@ -96,7 +95,7 @@ public sealed interface TabDrop {
         return node.getKind() == TabTreeNode.Kind.MODULE || node.getKind() == TabTreeNode.Kind.DIRECTORY;
     }
 
-    /** Tabs and groups to another editor window, unless that is a detached window. */
+    /** Tabs, groups and editor windows to another editor window, unless that is a detached window. */
     private static @Nullable MoveToWindow moveToWindow(List<TabTreeNode> source, TabTreeNode window, Rules rules) {
         List<TabEntry> windowTabs = window.getEntries();
         if (windowTabs.isEmpty() || rules.detached().test(windowTabs.get(0))) return null;

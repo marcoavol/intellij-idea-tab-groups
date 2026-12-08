@@ -117,6 +117,8 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   keeps its pin and closes in its own window; the first one is then selected. A detached window does not take drops
   (drag the tab in the tab bar instead), but tabs can be dragged out of it. A window without tabs has no node to
   drop on.
+- Dragging an editor window's node onto another editor window moves all its tabs there in the same way, so that its
+  split closes.
 - A file opened from the Project view goes to the editor window of the tab last selected in the tree, as the IDE
   opens it in the current editor window.
 - A window node keeps its collapsed state when an earlier window closes and the labels move up.

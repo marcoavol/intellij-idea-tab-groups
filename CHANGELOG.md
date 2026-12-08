@@ -26,7 +26,7 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - *Sort tabs alphabetically* is no longer on the plugin's settings page: *Tab Order* replaces it. After the update,
   *Tab Order* is *Custom* if it was off, so that the tabs keep the order of the tab bar.
-- *Tab Groups Settings…* (gear) and *Move Tabs to Another Changelist…* (changelist icon) are now buttons in the
+- *Settings…* (gear) and *Move Tabs to Another Changelist…* (changelist icon) are now buttons in the
   tool window's title bar, next to *Group By*, instead of entries in its ⋮ menu.
 - The description of *Pin Group* no longer promises that the group stays at the top, as that now depends on *Sort
   pinned groups first*.

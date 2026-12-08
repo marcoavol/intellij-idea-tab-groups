@@ -17,7 +17,7 @@ import java.util.Objects;
 
 /**
  * Creates the Tab Groups tool window: the grouped tree and its title actions "Move Tabs to Another Changelist…",
- * "Group By" and "Tab Groups Settings…".
+ * "Group By" and "Settings…".
  */
 public final class TabGroupsToolWindowFactory implements ToolWindowFactory, DumbAware {
 

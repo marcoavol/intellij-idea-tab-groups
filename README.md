@@ -29,14 +29,14 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
   of them, the plugin hides the tab bar the first time it starts (*Tab placement: None*). **Hide default tab bar** on
   the plugin's settings page shows it again, on the side where the tool window is docked; other placements are set in
   the Editor Tabs settings.
-- The gear **Tab Groups Settings…** in the tool window's title bar opens the plugin's settings (see below).
+- The gear **Settings…** in the tool window's title bar opens the plugin's settings (see below).
 - While the tool window is hidden, its tree is not updated; it catches up as soon as it is shown.
 
 ## The Tab Groups tool window
 
 ### Grouping
 
-<img src="docs/screenshots/group-by.png" width="387" alt="Tab Groups tool window with the title actions Move Tabs to Another Changelist, Group By and Tab Groups Settings, and the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package.">
+<img src="docs/screenshots/group-by.png" width="387" alt="Tab Groups tool window with the title actions Move Tabs to Another Changelist, Group By and Settings, and the Group By menu open: Module and Package / Directory are checked, Flatten View is not. The tree shows the open tabs grouped by module and package.">
 
 - Tool window title → **Group By** → **Module** / **Package / Directory** (combinable, saved per project).
   Without either, the tabs are a flat list.
@@ -143,9 +143,9 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 <img src="docs/screenshots/settings.png" width="440" alt="Settings page Editor Tabs (Tab Groups), upper part: the sections Appearance, Tab Order (Sort tabs by Name, Type, Modification Time or Custom, Folders Always on Top, Sort pinned tabs first) and Group Order (the same without Type, Sort pinned groups first)."> <img src="docs/screenshots/settings-continued.png" width="440" alt="Settings page Editor Tabs (Tab Groups), lower part: the sections Group Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
 
-Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or the gear **Tab Groups
-Settings…** in the tool window's title bar. The page brings together the Editor Tabs settings that the tool window
-follows, in the same sections and spacing as on *Editor Tabs*, and adds the plugin's own settings:
+Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or the gear **Settings…** in the
+tool window's title bar. The page brings together the Editor Tabs settings that the tool window follows, in the same
+sections and spacing as on *Editor Tabs*, and adds the plugin's own settings:
 
 - **Appearance:** *Show file icon*, *Show file extension*, *Show directory for non-unique file names*, *Mark
   modified*, *Show full path on mouse hover*.

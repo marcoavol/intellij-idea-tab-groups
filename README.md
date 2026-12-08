@@ -141,7 +141,7 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 
 ## Settings
 
-<img src="docs/screenshots/settings.png" width="600" alt="Settings page Editor Tabs (Tab Groups) with the sections Appearance, Tab Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
+<img src="docs/screenshots/settings.png" width="600" alt="Settings page Editor Tabs (Tab Groups) with the sections Appearance, Tab Order, Group Order, Opening Policy, Closing Policy (Tab limit and a link to Editor Tabs) and Changelists.">
 
 Settings → Editor → General → **Editor Tabs (Tab Groups)**, right below *Editor Tabs*, or the gear **Tab Groups
 Settings…** in the tool window's title bar. The page brings together the Editor Tabs settings that the tool window

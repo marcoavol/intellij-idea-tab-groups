@@ -283,6 +283,11 @@ The release therefore follows the merge by about ten minutes, most of which the 
 did not run, start it by hand under *Actions › Release › Run workflow* (branch `main`). The workflow
 only needs `contents: write` for its own `GITHUB_TOKEN`; it is set in the workflow file.
 
+The workflows use the actions by commit SHA (with the tag in a comment), so a moved tag cannot change what runs with
+write access; Dependabot (`.github/dependabot.yml`) proposes their updates as pull requests once a month. The Gradle
+wrapper checks the downloaded distribution against `distributionSha256Sum` in `gradle-wrapper.properties`: when
+raising the Gradle version, take the checksum of the *-bin* ZIP from [gradle.org/release-checksums](https://gradle.org/release-checksums/).
+
 Built with the [IntelliJ Platform Gradle Plugin 2.x](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html).
 
 ## License

@@ -34,7 +34,7 @@ jobs:
     env:
       COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ env.COMMIT }}
       - name: Check whether this version is already released
@@ -49,12 +49,12 @@ jobs:
             echo "Releasing v$version from $COMMIT."
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         if: steps.version.outputs.new == 'true'
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         if: steps.version.outputs.new == 'true'
       # Tests run again for releases started by hand, which have no Build run of their own to rely on.
       - name: Test and build

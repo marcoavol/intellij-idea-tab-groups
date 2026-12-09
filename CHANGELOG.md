@@ -11,6 +11,11 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   A URL of another file system, e.g. `https://` in an edited workspace file, is not even looked up, so the plugin can
   never reach out to the network, also not through its stored settings.
 
+### Changed
+
+- The note at the top of the settings page no longer reads as if all settings there were shared with the Editor Tabs
+  settings: only those that exist there are.
+
 ## [1.5.2]
 
 ### Changed

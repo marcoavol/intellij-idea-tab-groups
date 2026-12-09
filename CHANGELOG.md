@@ -8,9 +8,8 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - A dragged tab, group or editor window follows the mouse, as a tab does in the tab bar, so that the drag shows right
-  away.
-- A tab or group that cannot be dropped anywhere shows why next to the mouse, e.g. *Pinned groups stay first*, with the
-  no-drop cursor.
+  away. Where it cannot be dropped, e.g. a pinned group among the other groups, a no-drop icon shows next to it.
+- While a row is dragged, the rows that the mouse passes are no longer hovered, which flickered.
 
 ## [1.5.0]
 

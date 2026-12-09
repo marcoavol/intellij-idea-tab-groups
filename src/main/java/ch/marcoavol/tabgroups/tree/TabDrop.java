@@ -91,38 +91,6 @@ public sealed interface TabDrop {
         return null;
     }
 
-    /** Why a dragged row cannot be dropped anywhere, for a hint while it is dragged. */
-    enum Blocked { SORTED_ALPHABETICALLY, PINNED_TABS_FIRST, PINNED_GROUPS_FIRST, NO_PLACE }
-
-    /**
-     * @param source  the nodes from the root down to the dragged row
-     * @param targets for each shown row, the nodes from the root down to it
-     * @return why dropping the dragged row on any of the rows does nothing, or {@code null} if it can be dropped
-     */
-    static @Nullable Blocked blocked(@NotNull List<TabTreeNode> source, @NotNull List<List<TabTreeNode>> targets,
-                                     @NotNull Rules rules) {
-        if (canDrop(source, targets, rules)) return null;
-        boolean tab = source.get(source.size() - 1).getKind() == TabTreeNode.Kind.FILE;
-        if (tab && !rules.sortingAllowed() && canDrop(source, targets,
-                new Rules(true, rules.pinnedFirst(), rules.pinnedGroupsFirst(), rules.detached()))) {
-            return Blocked.SORTED_ALPHABETICALLY;
-        }
-        if (tab && rules.pinnedFirst() && canDrop(source, targets,
-                new Rules(rules.sortingAllowed(), false, rules.pinnedGroupsFirst(), rules.detached()))) {
-            return Blocked.PINNED_TABS_FIRST;
-        }
-        if (!tab && rules.pinnedGroupsFirst() && canDrop(source, targets,
-                new Rules(rules.sortingAllowed(), rules.pinnedFirst(), false, rules.detached()))) {
-            return Blocked.PINNED_GROUPS_FIRST;
-        }
-        return Blocked.NO_PLACE;
-    }
-
-    private static boolean canDrop(List<TabTreeNode> source, List<List<TabTreeNode>> targets, Rules rules) {
-        return targets.stream().anyMatch(target -> of(source, target, false, rules) != null
-                || of(source, target, true, rules) != null);
-    }
-
     private static boolean isGroup(TabTreeNode node) {
         return node.getKind() == TabTreeNode.Kind.MODULE || node.getKind() == TabTreeNode.Kind.DIRECTORY;
     }

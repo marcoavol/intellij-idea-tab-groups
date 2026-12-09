@@ -1,22 +1,18 @@
 package ch.marcoavol.tabgroups.toolwindow;
 
-import ch.marcoavol.tabgroups.TabGroupsBundle;
 import ch.marcoavol.tabgroups.settings.EditorTabOption;
 import ch.marcoavol.tabgroups.settings.OrderSettings;
 import ch.marcoavol.tabgroups.tree.TabDrop;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.ide.dnd.DnDDragStartBean;
 import com.intellij.ide.dnd.DnDEvent;
-import com.intellij.ide.dnd.DnDImage;
 import com.intellij.ide.dnd.DnDSupport;
 import com.intellij.ide.dnd.aware.DnDAwareTree;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.options.advanced.AdvancedSettings;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.util.Pair;
 import com.intellij.ui.awt.RelativeRectangle;
-import org.jetbrains.annotations.Nls;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,16 +21,14 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Image;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Drag and drop in the tree, like in the tab bar ({@link TabDrop} decides what a drop does): a tab is dragged to
  * another place in its group, or without grouping in its editor window, and a group to another place among its
  * sibling groups; a line shows where it will land. A tab or group dropped on any row of another editor window moves
- * there, and a frame marks the rows of that window. The dragged row follows the mouse, as a tab does in the tab bar;
- * for a row that cannot be dropped anywhere, a hint next to the mouse says why. The order of the tabs and the windows
- * are the IDE's own (see {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows; the order of the
+ * there, and a frame marks the rows of that window. The tree draws the dragged row next to the mouse, with a no-drop
+ * icon where it cannot be dropped (see {@link TabGroupsTree#setDraggedRow}). The order of the tabs and the windows are
+ * the IDE's own (see {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows; the order of the
  * groups is the plugin's (see {@link CustomGroupOrder}).
  */
 final class TabDragAndDrop {
@@ -63,48 +57,34 @@ final class TabDragAndDrop {
         TabDragAndDrop dragAndDrop = new TabDragAndDrop(project, tree, refresh);
         DnDSupport.createBuilder(tree)
                 .setBeanProvider(info -> dragAndDrop.startDrag(info.getPoint()))
-                .setImageProvider(info -> dragAndDrop.image(info.getPoint()))
                 .setTargetChecker(dragAndDrop::update)
                 .setDropHandler(dragAndDrop::drop)
+                .setCleanUpOnLeaveCallback(() -> tree.setDraggedRow(null))
+                .setDropEndedCallback(() -> tree.setDraggedRow(null))
                 .setDisposableParent(parent)
                 .install();
     }
 
-    /** Tabs, groups and editor windows can be dragged, even if they cannot be dropped anywhere. */
-    private @Nullable DnDDragStartBean startDrag(@NotNull Point point) {
-        TreePath path = draggablePathAt(point);
-        return path != null ? new DnDDragStartBean(new Dragged(path, blocked(path))) : null;
-    }
-
-    /** The dragged row as the tree shows it, to follow the mouse. */
-    private @Nullable DnDImage image(@NotNull Point point) {
-        TreePath path = draggablePathAt(point);
-        if (path == null) return null;
-        Pair<Image, Point> image = DnDAwareTree.getDragImage(tree, path, point);
-        return new DnDImage(image.first, image.second);
-    }
-
-    private @Nullable TreePath draggablePathAt(@NotNull Point point) {
-        TreePath path = tree.getPathForLocation(point.x, point.y);
-        return path != null && TreeNodes.nodeOf(path.getLastPathComponent()) != null ? path : null;
-    }
-
-    /** Why the row of the path cannot be dropped on any shown row, or {@code null} if it can. */
-    private @Nullable TabDrop.Blocked blocked(@NotNull TreePath path) {
-        List<List<TabTreeNode>> rows = new ArrayList<>();
-        for (int row = 0; row < tree.getRowCount(); row++) rows.add(TreeNodes.nodesOf(tree.getPathForRow(row)));
-        return TabDrop.blocked(TreeNodes.nodesOf(path), rows, rules());
-    }
-
     /**
-     * Shows where the dragged row would land, or that it cannot be dropped there; for a row that cannot be dropped
-     * anywhere, also why.
+     * Tabs, groups and editor windows can be dragged. The platform gets no image of the row, as the tree draws it: on
+     * macOS, the platform's image cannot change during the drag, to show whether the row can be dropped.
      */
+    private @Nullable DnDDragStartBean startDrag(@NotNull Point point) {
+        TreePath path = tree.getPathForLocation(point.x, point.y);
+        TabTreeNode node = path != null ? TreeNodes.nodeOf(path.getLastPathComponent()) : null;
+        if (node == null) return null;
+        return new DnDDragStartBean(new Dragged(path, DnDAwareTree.getDragImage(tree, path, point).first));
+    }
+
+    /** Shows where the dragged row would land, or that it cannot be dropped there. */
     private boolean update(@NotNull DnDEvent event) {
         Target target = targetOf(event);
+        if (event.getAttachedObject() instanceof Dragged dragged) {
+            Point mouse = new Point(event.getPoint());
+            tree.setDraggedRow(new TabGroupsTree.DraggedRow(dragged.image(), mouse, target != null));
+        }
         if (target == null) {
-            TabDrop.Blocked blocked = event.getAttachedObject() instanceof Dragged dragged ? dragged.blocked() : null;
-            event.setDropPossible(false, blocked != null ? hint(blocked) : "");
+            event.setDropPossible(false, "");
             return true;
         }
         event.setDropPossible(true);
@@ -147,24 +127,13 @@ final class TabDragAndDrop {
         }
     }
 
-    private static @Nls @NotNull String hint(@NotNull TabDrop.Blocked blocked) {
-        return TabGroupsBundle.message(switch (blocked) {
-            case SORTED_ALPHABETICALLY -> "dnd.blocked.sortedAlphabetically";
-            case PINNED_TABS_FIRST -> "dnd.blocked.pinnedTabsFirst";
-            case PINNED_GROUPS_FIRST -> "dnd.blocked.pinnedGroupsFirst";
-            case NO_PLACE -> "dnd.blocked.noPlace";
-        });
-    }
-
     /**
      * The row under the mouse and what dropping there does; {@code null} if nothing. For a dragged group, a row within
      * a sibling group stands for that group, with the rows below it: the line goes above or below all of them.
      */
     private @Nullable Target targetOf(@NotNull DnDEvent event) {
-        if (!(event.getAttachedObject() instanceof Dragged(TreePath source, TabDrop.Blocked blocked))
-                || blocked != null) {
-            return null;
-        }
+        if (!(event.getAttachedObject() instanceof Dragged dragged)) return null;
+        TreePath source = dragged.path();
         Point point = event.getPoint();
         TreePath row = tree.getClosestPathForLocation(point.x, point.y);
         if (row == null || tree.getPathBounds(row) == null) return null;
@@ -213,10 +182,10 @@ final class TabDragAndDrop {
     }
 
     /**
-     * @param path    the path of the dragged row
-     * @param blocked why it cannot be dropped anywhere, or {@code null} if it can
+     * @param path  the path of the dragged row
+     * @param image the row as the tree shows it
      */
-    private record Dragged(@NotNull TreePath path, @Nullable TabDrop.Blocked blocked) {
+    private record Dragged(@NotNull TreePath path, @NotNull Image image) {
     }
 
     /**

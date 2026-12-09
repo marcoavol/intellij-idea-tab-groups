@@ -120,7 +120,9 @@ final class TabGroupsCellRenderer implements TreeCellRenderer {
         TabTreeNode node = nodeOf(value);
         if (node == null || node.getKind() == TabTreeNode.Kind.ROOT) return textComponent;
         panel.add(textComponent, BorderLayout.CENTER);
-        boolean hovered = row == TreeHoverListener.getHoveredRow(tree);
+        // Not while a row is dragged (see TabGroupsTree.setDraggedRow).
+        boolean hovered = row == TreeHoverListener.getHoveredRow(tree)
+                && tree.getClientProperty(RenderingUtil.PAINT_HOVERED_BACKGROUND) != Boolean.FALSE;
         action.setForeground(RenderingUtil.getForeground(tree, selected));
         action.setIcon(node.getEntry() != null
                 ? ActionIcons.forTab(node.getEntry(), hovered, hover.isOverAction())

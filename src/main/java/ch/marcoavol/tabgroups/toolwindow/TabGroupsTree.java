@@ -180,10 +180,13 @@ final class TabGroupsTree extends Tree {
         int x = draggedRow.mouse().x + JBUI.scale(DRAGGED_ROW_OFFSET);
         int y = draggedRow.mouse().y + JBUI.scale(DRAGGED_ROW_OFFSET);
         UIUtil.drawImage(g, image, x, y, null);
-        if (!draggedRow.droppable()) {
-            NO_DROP.paintIcon(this, g, x + ImageUtil.getUserWidth(image),
-                    y + (ImageUtil.getUserHeight(image) - NO_DROP.getIconHeight()) / 2);
-        }
+        if (draggedRow.droppable()) return;
+        // In the place of the action icon, covering it if the row shows one, e.g. a pin.
+        int iconX = x + ImageUtil.getUserWidth(image) - ActionIcons.areaStart();
+        int iconY = y + (ImageUtil.getUserHeight(image) - NO_DROP.getIconHeight()) / 2;
+        g.setColor(RenderingUtil.getBackground(this));
+        g.fillRect(iconX, iconY, NO_DROP.getIconWidth(), NO_DROP.getIconHeight());
+        NO_DROP.paintIcon(this, g, iconX, iconY);
     }
 
     /**

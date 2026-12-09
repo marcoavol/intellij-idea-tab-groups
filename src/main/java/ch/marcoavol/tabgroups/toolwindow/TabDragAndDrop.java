@@ -7,6 +7,7 @@ import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.ide.dnd.DnDDragStartBean;
 import com.intellij.ide.dnd.DnDEvent;
 import com.intellij.ide.dnd.DnDSupport;
+import com.intellij.ide.dnd.aware.DnDAwareTree;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.options.advanced.AdvancedSettings;
@@ -17,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.swing.tree.TreePath;
 import java.awt.GraphicsEnvironment;
+import java.awt.Image;
 import java.awt.Point;
 import java.awt.Rectangle;
 
@@ -24,9 +26,10 @@ import java.awt.Rectangle;
  * Drag and drop in the tree, like in the tab bar ({@link TabDrop} decides what a drop does): a tab is dragged to
  * another place in its group, or without grouping in its editor window, and a group to another place among its
  * sibling groups; a line shows where it will land. A tab or group dropped on any row of another editor window moves
- * there, and a frame marks the rows of that window. The order of the tabs and the windows are the IDE's own (see
- * {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows; the order of the groups is the plugin's
- * (see {@link CustomGroupOrder}).
+ * there, and a frame marks the rows of that window. The tree draws the dragged row next to the mouse, with a no-drop
+ * icon where it cannot be dropped (see {@link TabGroupsTree#setDraggedRow}). The order of the tabs and the windows are
+ * the IDE's own (see {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows; the order of the
+ * groups is the plugin's (see {@link CustomGroupOrder}).
  */
 final class TabDragAndDrop {
 
@@ -56,20 +59,30 @@ final class TabDragAndDrop {
                 .setBeanProvider(info -> dragAndDrop.startDrag(info.getPoint()))
                 .setTargetChecker(dragAndDrop::update)
                 .setDropHandler(dragAndDrop::drop)
+                .setCleanUpOnLeaveCallback(() -> tree.setDraggedRow(null))
+                .setDropEndedCallback(() -> tree.setDraggedRow(null))
                 .setDisposableParent(parent)
                 .install();
     }
 
-    /** Tabs, groups and editor windows can be dragged; the dragged object is the path of their row. */
+    /**
+     * Tabs, groups and editor windows can be dragged. The platform gets no image of the row, as the tree draws it: on
+     * macOS, the platform's image cannot change during the drag, to show whether the row can be dropped.
+     */
     private @Nullable DnDDragStartBean startDrag(@NotNull Point point) {
         TreePath path = tree.getPathForLocation(point.x, point.y);
         TabTreeNode node = path != null ? TreeNodes.nodeOf(path.getLastPathComponent()) : null;
-        return node != null ? new DnDDragStartBean(path) : null;
+        if (node == null) return null;
+        return new DnDDragStartBean(new Dragged(path, DnDAwareTree.getDragImage(tree, path, point).first));
     }
 
     /** Shows where the dragged row would land, or that it cannot be dropped there. */
     private boolean update(@NotNull DnDEvent event) {
         Target target = targetOf(event);
+        if (event.getAttachedObject() instanceof Dragged dragged) {
+            Point mouse = new Point(event.getPoint());
+            tree.setDraggedRow(new TabGroupsTree.DraggedRow(dragged.image(), mouse, target != null));
+        }
         if (target == null) {
             event.setDropPossible(false, "");
             return true;
@@ -119,7 +132,8 @@ final class TabDragAndDrop {
      * a sibling group stands for that group, with the rows below it: the line goes above or below all of them.
      */
     private @Nullable Target targetOf(@NotNull DnDEvent event) {
-        if (!(event.getAttachedObject() instanceof TreePath source)) return null;
+        if (!(event.getAttachedObject() instanceof Dragged dragged)) return null;
+        TreePath source = dragged.path();
         Point point = event.getPoint();
         TreePath row = tree.getClosestPathForLocation(point.x, point.y);
         if (row == null || tree.getPathBounds(row) == null) return null;
@@ -165,6 +179,13 @@ final class TabDragAndDrop {
         return new TabDrop.Rules(CustomTabOrder.isAllowed(),
                 AdvancedSettings.getBoolean(EditorTabOption.KEEP_PINNED_TABS_FIRST),
                 OrderSettings.getInstance().isPinnedGroupsFirst(), OpenTabs::isDetached);
+    }
+
+    /**
+     * @param path  the path of the dragged row
+     * @param image the row as the tree shows it
+     */
+    private record Dragged(@NotNull TreePath path, @NotNull Image image) {
     }
 
     /**

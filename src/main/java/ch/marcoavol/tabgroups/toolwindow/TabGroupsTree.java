@@ -3,17 +3,22 @@ package ch.marcoavol.tabgroups.toolwindow;
 import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.IconLoader;
 import com.intellij.openapi.util.registry.Registry;
 import com.intellij.ui.ColorUtil;
 import com.intellij.ui.JBColor;
 import com.intellij.ui.render.RenderingHelper;
+import com.intellij.ui.render.RenderingUtil;
 import com.intellij.ui.tree.ui.Control;
 import com.intellij.ui.tree.ui.DefaultTreeUI;
 import com.intellij.ui.treeStructure.Tree;
+import com.intellij.util.ui.ImageUtil;
 import com.intellij.util.ui.JBUI;
+import com.intellij.util.ui.UIUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import javax.swing.Icon;
 import javax.swing.SwingUtilities;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.DefaultTreeSelectionModel;
@@ -22,8 +27,11 @@ import javax.swing.tree.TreeSelectionModel;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
+import java.util.Objects;
 
 import static com.intellij.ui.paint.RectanglePainter.FILL;
 
@@ -44,12 +52,27 @@ final class TabGroupsTree extends Tree {
 
     /** How strongly the tab shown by another editor window is marked, compared with the current tab. */
     private static final double SHOWN_TAB_ALPHA = 0.5;
+    /** Shown next to a dragged row where it cannot be dropped. */
+    private static final Icon NO_DROP = IconLoader.getIcon("/icons/noDrop.svg", TabGroupsTree.class);
+    /** How far right of and below the mouse a dragged row is drawn, so that it leaves the line of the target free. */
+    private static final int DRAGGED_ROW_OFFSET = 8;
 
     private final Project project;
     private final ActionIconHandler actionIcons;
     private final FileColors fileColors;
     /** Set while a right or middle mouse press is processed, so that it does not change the selection. */
     private boolean keepSelection;
+    private @Nullable DraggedRow draggedRow;
+
+    /**
+     * A row that is dragged (see {@link TabDragAndDrop}).
+     *
+     * @param image     the row as the tree shows it
+     * @param mouse     where the mouse is
+     * @param droppable whether the row can be dropped there
+     */
+    record DraggedRow(@NotNull Image image, @NotNull Point mouse, boolean droppable) {
+    }
 
     TabGroupsTree(@NotNull Project project, @NotNull DefaultTreeModel model, @NotNull ActionIconHandler actionIcons,
                   @NotNull FileColors fileColors) {
@@ -135,6 +158,35 @@ final class TabGroupsTree extends Tree {
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         paintWindowSeparators(g);
+        paintDraggedRow(g);
+    }
+
+    /**
+     * Draws the dragged row next to the mouse, with a no-drop icon if it cannot be dropped there. No row is hovered
+     * meanwhile: the hover would flicker on the rows that the mouse passes.
+     *
+     * @param row the dragged row, or {@code null} when the drag ends or leaves the tree
+     */
+    void setDraggedRow(@Nullable DraggedRow row) {
+        if (Objects.equals(row, draggedRow)) return;
+        draggedRow = row;
+        putClientProperty(RenderingUtil.PAINT_HOVERED_BACKGROUND, row != null ? false : null);
+        repaint();
+    }
+
+    private void paintDraggedRow(Graphics g) {
+        if (draggedRow == null) return;
+        Image image = draggedRow.image();
+        int x = draggedRow.mouse().x + JBUI.scale(DRAGGED_ROW_OFFSET);
+        int y = draggedRow.mouse().y + JBUI.scale(DRAGGED_ROW_OFFSET);
+        UIUtil.drawImage(g, image, x, y, null);
+        if (draggedRow.droppable()) return;
+        // In the place of the action icon, covering it if the row shows one, e.g. a pin.
+        int iconX = x + ImageUtil.getUserWidth(image) - ActionIcons.areaStart();
+        int iconY = y + (ImageUtil.getUserHeight(image) - NO_DROP.getIconHeight()) / 2;
+        g.setColor(RenderingUtil.getBackground(this));
+        g.fillRect(iconX, iconY, NO_DROP.getIconWidth(), NO_DROP.getIconHeight());
+        NO_DROP.paintIcon(this, g, iconX, iconY);
     }
 
     /**

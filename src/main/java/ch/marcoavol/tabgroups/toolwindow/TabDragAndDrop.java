@@ -26,9 +26,9 @@ import java.awt.Rectangle;
  * Drag and drop in the tree, like in the tab bar ({@link TabDrop} decides what a drop does): a tab is dragged to
  * another place in its group, or without grouping in its editor window, and a group to another place among its
  * sibling groups; a line shows where it will land. A tab or group dropped on any row of another editor window moves
- * there, and a frame marks the rows of that window. The tree draws the dragged row next to the mouse, with a no-drop
- * icon where it cannot be dropped (see {@link TabGroupsTree#setDraggedRow}). The order of the tabs and the windows are
- * the IDE's own (see {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows; the order of the
+ * there, and a frame marks the rows of that window. The tree draws the dragged row next to the mouse, with an icon
+ * for whether it can be dropped there (see {@link TabGroupsTree#setDraggedRow}). The order of the tabs and the windows
+ * are the IDE's own (see {@link OpenTabs#sort} and {@link OpenTabs#moveTo}), so the tab bar follows; the order of the
  * groups is the plugin's (see {@link CustomGroupOrder}).
  */
 final class TabDragAndDrop {

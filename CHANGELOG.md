@@ -3,6 +3,13 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.2]
+
+### Changed
+
+- Where a dragged row can be dropped, a check icon shows in it, in the place of the no-drop icon, so that a valid
+  target is clear also where the line that marks it is hard to see, e.g. with dark themes.
+
 ## [1.5.1]
 
 ### Changed

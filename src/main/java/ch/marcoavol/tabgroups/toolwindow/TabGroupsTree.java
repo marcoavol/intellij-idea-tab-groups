@@ -52,7 +52,9 @@ final class TabGroupsTree extends Tree {
 
     /** How strongly the tab shown by another editor window is marked, compared with the current tab. */
     private static final double SHOWN_TAB_ALPHA = 0.5;
-    /** Shown next to a dragged row where it cannot be dropped. */
+    /** Shown in a dragged row where it can be dropped. */
+    private static final Icon DROP = IconLoader.getIcon("/icons/drop.svg", TabGroupsTree.class);
+    /** Shown in a dragged row where it cannot be dropped. */
     private static final Icon NO_DROP = IconLoader.getIcon("/icons/noDrop.svg", TabGroupsTree.class);
     /** How far right of and below the mouse a dragged row is drawn, so that it leaves the line of the target free. */
     private static final int DRAGGED_ROW_OFFSET = 8;
@@ -162,7 +164,7 @@ final class TabGroupsTree extends Tree {
     }
 
     /**
-     * Draws the dragged row next to the mouse, with a no-drop icon if it cannot be dropped there. No row is hovered
+     * Draws the dragged row next to the mouse, with an icon for whether it can be dropped there. No row is hovered
      * meanwhile: the hover would flicker on the rows that the mouse passes.
      *
      * @param row the dragged row, or {@code null} when the drag ends or leaves the tree
@@ -180,13 +182,13 @@ final class TabGroupsTree extends Tree {
         int x = draggedRow.mouse().x + JBUI.scale(DRAGGED_ROW_OFFSET);
         int y = draggedRow.mouse().y + JBUI.scale(DRAGGED_ROW_OFFSET);
         UIUtil.drawImage(g, image, x, y, null);
-        if (draggedRow.droppable()) return;
         // In the place of the action icon, covering it if the row shows one, e.g. a pin.
+        Icon icon = draggedRow.droppable() ? DROP : NO_DROP;
         int iconX = x + ImageUtil.getUserWidth(image) - ActionIcons.areaStart();
-        int iconY = y + (ImageUtil.getUserHeight(image) - NO_DROP.getIconHeight()) / 2;
+        int iconY = y + (ImageUtil.getUserHeight(image) - icon.getIconHeight()) / 2;
         g.setColor(RenderingUtil.getBackground(this));
-        g.fillRect(iconX, iconY, NO_DROP.getIconWidth(), NO_DROP.getIconHeight());
-        NO_DROP.paintIcon(this, g, iconX, iconY);
+        g.fillRect(iconX, iconY, icon.getIconWidth(), icon.getIconHeight());
+        icon.paintIcon(this, g, iconX, iconY);
     }
 
     /**

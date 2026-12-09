@@ -1,8 +1,11 @@
 # Proposes updates of the GitHub Actions used in the workflows, which are pinned to commit SHAs (see README,
-# Releasing). Development only: nothing of this ends up in the plugin.
+# Releasing), all in one pull request per month. Development only: nothing of this ends up in the plugin.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      github-actions:
+        patterns: [ "*" ]

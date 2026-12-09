@@ -3,6 +3,13 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.4]
+
+### Changed
+
+- The check and no-drop icons of a dragged row are now at its left end, before the tab or folder icon, so that a
+  pinned row shows its pin again.
+
 ## [1.5.3]
 
 ### Security

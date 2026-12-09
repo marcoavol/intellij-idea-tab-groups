@@ -59,6 +59,11 @@ final class TabGroupsTree extends Tree {
     private static final Icon NO_DROP = IconLoader.getIcon("/icons/noDrop.svg", TabGroupsTree.class);
     /** How far right of and below the mouse a dragged row is drawn, so that it leaves the line of the target free. */
     private static final int DRAGGED_ROW_OFFSET = 8;
+    /**
+     * How opaque the background of a dragged row is, as {@link com.intellij.ide.dnd.aware.DnDAwareTree#getDragImage}
+     * paints it.
+     */
+    private static final double DRAGGED_ROW_ALPHA = 0.7;
 
     private final Project project;
     private final ActionIconHandler actionIcons;
@@ -182,22 +187,22 @@ final class TabGroupsTree extends Tree {
         Image image = draggedRow.image();
         int x = draggedRow.mouse().x + JBUI.scale(DRAGGED_ROW_OFFSET);
         int y = draggedRow.mouse().y + JBUI.scale(DRAGGED_ROW_OFFSET);
-        int width = ImageUtil.getUserWidth(image);
         int height = ImageUtil.getUserHeight(image);
+        Icon icon = draggedRow.droppable() ? DROP : NO_DROP;
+        // The icon comes before the row, as far from the left end as the action icon is from the right end: the image
+        // ends where the selection does, which is the selection offset before the end of the row.
+        int gap = ActionIcons.areaEnd() - selectionOffset();
+        int imageX = x + gap + icon.getIconWidth() + gap;
+        int width = imageX - x + ImageUtil.getUserWidth(image);
         Graphics2D g2 = (Graphics2D) g.create();
         try {
             // Rounded like the selection.
             int arc = JBUI.CurrentTheme.Tree.ARC.get();
             g2.clip(new RoundRectangle2D.Float(x, y, width, height, arc, arc));
-            UIUtil.drawImage(g2, image, x, y, null);
-            // In the place of the action icon, covering it if the row shows one, e.g. a pin. The image ends where the
-            // selection does, which is the selection offset before the end of the row.
-            Icon icon = draggedRow.droppable() ? DROP : NO_DROP;
-            int iconX = x + width - ActionIcons.areaStart() + selectionOffset();
-            int iconY = y + (height - icon.getIconHeight()) / 2;
-            g2.setColor(RenderingUtil.getBackground(this));
-            g2.fillRect(iconX, iconY, icon.getIconWidth(), icon.getIconHeight());
-            icon.paintIcon(this, g2, iconX, iconY);
+            g2.setColor(ColorUtil.withAlpha(RenderingUtil.getBackground(this), DRAGGED_ROW_ALPHA));
+            g2.fillRect(x, y, imageX - x, height);
+            UIUtil.drawImage(g2, image, imageX, y, null);
+            icon.paintIcon(this, g2, x + gap, y + (height - icon.getIconHeight()) / 2);
         } finally {
             g2.dispose();
         }

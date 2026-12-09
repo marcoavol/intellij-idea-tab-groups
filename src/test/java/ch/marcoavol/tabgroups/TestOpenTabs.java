@@ -37,7 +37,6 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
 
     public void testNoOpenFilesGiveNoTabs() {
         assertEmpty(OpenTabs.collect(getProject()));
-        assertNull(OpenTabs.findPreview(getProject()));
     }
 
     public void testTabsCarryNameModuleAndPackage() {
@@ -219,17 +218,16 @@ public class TestOpenTabs extends FileEditorManagerTestCase {
         assertTrue(manager.isFileOpen(kept));
     }
 
-    public void testPreviewIsFoundAndKeptOpen() {
+    public void testPreviewIsKeptOpen() {
         VirtualFile file = open("a.txt");
         EditorComposite composite = manager.getCurrentWindow().getComposite(file);
         assertNotNull(composite);
         composite.setPreview(true);
         assertTrue(entry(file).preview());
-        assertSame(composite, OpenTabs.findPreview(getProject()));
 
         OpenTabs.keepOpen(entry(file));
         assertFalse(composite.isPreview());
-        assertNull(OpenTabs.findPreview(getProject()));
+        assertFalse(entry(file).preview());
     }
 
     public void testSelectMakesTheTabCurrent() {

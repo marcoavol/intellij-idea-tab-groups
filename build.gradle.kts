@@ -117,7 +117,9 @@ tasks {
             fun child(tag: String) = (0 until root.childNodes.length).map { root.childNodes.item(it) }
                 .filterIsInstance<Element>().firstOrNull { it.tagName == tag }
             fun attr(value: String) = value.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
-            fun cdata(value: String?) = "<![CDATA[" + (value ?: "").trim() + "]]>"
+            // A "]]>" in the text would end the CDATA section early: split it across two sections.
+            fun cdata(value: String?) =
+                "<![CDATA[" + (value ?: "").trim().replace("]]>", "]]]]><![CDATA[>") + "]]>"
 
             val id = child("id")!!.textContent.trim()
             val version = child("version")!!.textContent.trim()

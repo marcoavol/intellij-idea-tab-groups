@@ -71,10 +71,6 @@ public final class TabGroupingSettings implements PersistentStateComponent<TabGr
         return rules;
     }
 
-    public boolean isGroupPinned(@NotNull String pinKey) {
-        return state.pinnedGroups.contains(pinKey);
-    }
-
     public void setGroupPinned(@NotNull String pinKey, boolean pinned) {
         boolean changed = pinned ? state.pinnedGroups.add(pinKey) : state.pinnedGroups.remove(pinKey);
         if (changed) fireChanged();

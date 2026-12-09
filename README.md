@@ -239,9 +239,12 @@ IntelliJ-based IDEs should work as well; it is verified against IntelliJ IDEA on
 ## Privacy
 The installed plugin uses only the IntelliJ Platform and bundles no libraries. It has no network access and no
 telemetry, reads only file names, paths and modules the IDE already knows (never file contents), and stores its
-settings locally: the grouping options, pinned groups and the tabs saved per changelist per project in
-`.idea/workspace.xml`, and the changelist settings in the IDE's options directory (`tabGroups.xml`, not
-synced with Settings Sync). The settings page otherwise changes only the IDE's own Editor Tabs settings.
+settings locally: the grouping options, pinned groups, the custom group order and the tabs saved per changelist per
+project in `.idea/workspace.xml`, and the order and changelist settings in the IDE's options directory
+(`tabGroups.xml`, not synced with Settings Sync). The saved tabs are the files' paths (as URLs); the keys of pinned
+and custom-ordered groups hold their module and package or directory, for files outside the project its full path.
+Restoring saved tabs opens only files of the IDE's own file systems, never a network address. The plugin writes no
+log. The settings page otherwise changes only the IDE's own Editor Tabs settings.
 
 ## Development
 

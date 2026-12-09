@@ -73,7 +73,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private final TabBarWatcher tabBarWatcher = new TabBarWatcher(() -> scheduleRefresh(REFRESH_DELAY_MS));
     /** Set when a refresh was skipped because the tool window was hidden; it is done once the tree is shown. */
     private boolean refreshPending;
-    private OpenTabsSnapshot openTabs = OpenTabsSnapshot.EMPTY;
+    /** Set on the EDT, read by listeners that may run on other threads (see TabGroupsEvents). */
+    private volatile OpenTabsSnapshot openTabs = OpenTabsSnapshot.EMPTY;
 
     TabGroupsPanel(@NotNull Project project) {
         super(true, true);

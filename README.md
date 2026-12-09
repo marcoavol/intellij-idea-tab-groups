@@ -284,7 +284,8 @@ did not run, start it by hand under *Actions › Release › Run workflow* (bran
 only needs `contents: write` for its own `GITHUB_TOKEN`; it is set in the workflow file.
 
 The workflows use the actions by commit SHA (with the tag in a comment), so a moved tag cannot change what runs with
-write access; Dependabot (`.github/dependabot.yml`) proposes their updates as pull requests once a month. The Gradle
+write access; Dependabot (`.github/dependabot.yml`) proposes their updates once a month, all in one pull request.
+`setup-gradle` uses its open-source caching (`cache-provider: basic`), not the closed-source default of v6. The Gradle
 wrapper checks the downloaded distribution against `distributionSha256Sum` in `gradle-wrapper.properties`: when
 raising the Gradle version, take the checksum of the *-bin* ZIP from [gradle.org/release-checksums](https://gradle.org/release-checksums/).
 

@@ -157,6 +157,61 @@ public class TestTabDrop extends TestCase {
         assertNull("detached window", drop(root, "Editor 1", "Window 2", false, DETACHED));
     }
 
+    /** The paths of all rows, as in a fully expanded tree. */
+    private static List<List<TabTreeNode>> rows(TabTreeNode root) {
+        List<List<TabTreeNode>> rows = new ArrayList<>();
+        addRows(List.of(root), rows);
+        return rows;
+    }
+
+    private static void addRows(List<TabTreeNode> path, List<List<TabTreeNode>> rows) {
+        for (TabTreeNode child : path.get(path.size() - 1).getChildren()) {
+            List<TabTreeNode> childPath = new ArrayList<>(path);
+            childPath.add(child);
+            rows.add(childPath);
+            addRows(childPath, rows);
+        }
+    }
+
+    private static TabDrop.Blocked blocked(TabTreeNode root, String dragged, TabDrop.Rules rules) {
+        return TabDrop.blocked(path(root, dragged), rows(root), rules);
+    }
+
+    public void testRowThatCanBeDroppedSomewhereIsNotBlocked() {
+        TabTreeNode root = build(FLAT, EnumSet.of(GroupingRule.PACKAGE));
+        assertNull(blocked(root, "A.java", FREE));
+        assertNull(blocked(root, "com", FREE));
+    }
+
+    public void testRowWithoutPlaceToGoIsBlocked() {
+        TabTreeNode root = build(FLAT, EnumSet.of(GroupingRule.PACKAGE));
+        assertEquals("only tab of its group", TabDrop.Blocked.NO_PLACE, blocked(root, "C.java", FREE));
+    }
+
+    public void testOnlyPinnedGroupIsBlockedByPinnedGroupsFirst() {
+        TabTreeNode root = TabTreeBuilder.build(FLAT, EnumSet.of(GroupingRule.PACKAGE), Set.of("|d:org"),
+                TAB_BAR_ORDER);
+        assertEquals(TabDrop.Blocked.PINNED_GROUPS_FIRST, blocked(root, "org", FREE));
+        assertNull(blocked(root, "org", new TabDrop.Rules(true, true, false, entry -> false)));
+        TabTreeNode bothPinned = TabTreeBuilder.build(FLAT, EnumSet.of(GroupingRule.PACKAGE),
+                Set.of("|d:com", "|d:org"), TAB_BAR_ORDER);
+        assertNull(blocked(bothPinned, "org", FREE));
+    }
+
+    public void testOnlyPinnedTabIsBlockedByPinnedTabsFirst() {
+        List<TabEntry> tabs = List.of(
+                new TabEntry("p", "w", null, "P.java", "app", "", false, true),
+                new TabEntry("a", "w", null, "A.java", "app", "", false, false));
+        TabTreeNode root = build(tabs, EnumSet.noneOf(GroupingRule.class));
+        assertEquals(TabDrop.Blocked.PINNED_TABS_FIRST, blocked(root, "P.java", FREE));
+    }
+
+    public void testTabsAreBlockedWhileTheIdeKeepsThemSorted() {
+        TabTreeNode root = build(FLAT, EnumSet.noneOf(GroupingRule.class));
+        assertEquals(TabDrop.Blocked.SORTED_ALPHABETICALLY,
+                blocked(root, "A.java", new TabDrop.Rules(false, true, true, entry -> false)));
+    }
+
     public void testSortPutsTheFileNextToTheTarget() {
         TabDrop.Sort after = new TabDrop.Sort(FLAT.get(0), FLAT.get(2), true);
         assertEquals(List.of("b", "c", "a", "d"), after.apply(List.of("a", "b", "c", "d")));

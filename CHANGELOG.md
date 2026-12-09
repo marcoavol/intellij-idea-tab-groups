@@ -3,6 +3,15 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.1]
+
+### Changed
+
+- A dragged tab, group or editor window follows the mouse, as a tab does in the tab bar, so that the drag shows right
+  away.
+- A tab or group that cannot be dropped anywhere shows why next to the mouse, e.g. *Pinned groups stay first*, with the
+  no-drop cursor.
+
 ## [1.5.0]
 
 ### Added

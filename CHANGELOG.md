@@ -3,6 +3,14 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.3]
+
+### Security
+
+- Restoring the tabs of a changelist opens only files of the IDE's own file systems, the same ones it saves tabs of.
+  A URL of another file system, e.g. `https://` in an edited workspace file, is not even looked up, so the plugin can
+  never reach out to the network, also not through its stored settings.
+
 ## [1.5.2]
 
 ### Changed

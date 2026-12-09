@@ -43,11 +43,10 @@ public class TestTabGroupingSettings extends BasePlatformTestCase {
         settings.setGroupPinned("|m:app", true);
         settings.setGroupPinned("|m:app|d:pkg", true);
         settings.setGroupPinned("|m:lib", true);
-        assertTrue(settings.isGroupPinned("|m:app"));
         assertEquals(Set.of("|m:app", "|m:app|d:pkg", "|m:lib"), settings.getPinnedGroups());
 
         settings.setGroupPinned("|m:app", false);
-        assertFalse(settings.isGroupPinned("|m:app"));
+        assertEquals(Set.of("|m:app|d:pkg", "|m:lib"), settings.getPinnedGroups());
 
         settings.unpinGroups(Set.of("|m:app|d:pkg", "|m:other"));
         assertEquals(Set.of("|m:lib"), settings.getPinnedGroups());

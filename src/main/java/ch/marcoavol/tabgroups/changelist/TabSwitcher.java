@@ -8,6 +8,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
 import com.intellij.openapi.vfs.newvfs.NewVirtualFile;
+import com.intellij.openapi.vfs.newvfs.NewVirtualFileSystem;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,9 +21,9 @@ import java.util.Set;
  * Saves the open tabs of a project into a {@link TabSnapshot} and replaces them with the tabs of another, or opens
  * those in addition. Call on the EDT.
  *
- * <p>Only public API is used, so the layout of the splits is not restored: the saved windows go to the windows of the
- * main frame by index, and the tabs of further ones to the last. Floating windows ("Open in New Window") are closed;
- * their tabs are saved with the first window.
+ * <p>The layout of the splits is not restored, as the IDE has no public API for it: the saved windows go to the
+ * windows of the main frame by index, and the tabs of further ones to the last. Floating windows ("Open in New Window")
+ * are closed; their tabs are saved with the first window.
  */
 final class TabSwitcher {
 
@@ -60,9 +61,21 @@ final class TabSwitcher {
         return tabs;
     }
 
-    /** Files in a file system, unlike those that only exist in memory, e.g. of a diff. */
+    /** Files in a file system of the IDE, unlike those that only exist in memory, e.g. of a diff. */
     private static boolean isRestorable(VirtualFile file) {
         return file instanceof NewVirtualFile;
+    }
+
+    /**
+     * The file of a saved URL, if it exists and could have been saved (see {@link #isRestorable}). A URL of another
+     * file system, e.g. {@code https://} in an edited workspace file, is not even looked up, as that could already
+     * reach out to the network.
+     */
+    private static @Nullable VirtualFile findRestorable(@NotNull VirtualFileManager files, @Nullable String url) {
+        String protocol = url != null ? VirtualFileManager.extractProtocol(url) : null;
+        if (protocol == null || !(files.getFileSystem(protocol) instanceof NewVirtualFileSystem)) return null;
+        VirtualFile file = files.findFileByUrl(url);
+        return file != null && file.isValid() && isRestorable(file) ? file : null;
     }
 
     /**
@@ -128,13 +141,13 @@ final class TabSwitcher {
         VirtualFileManager files = VirtualFileManager.getInstance();
         if (window != null) window.setAsCurrentWindow(false);
         for (String url : tabs.tabs) {
-            VirtualFile file = files.findFileByUrl(url);
-            if (file == null || !file.isValid()) continue;
+            VirtualFile file = findRestorable(files, url);
+            if (file == null) continue;
             manager.openFile(file, false, false);
             if (window == null) window = manager.getCurrentWindow();
             if (window != null && tabs.pinnedTabs.contains(url)) window.setFilePinned(file, true);
         }
-        VirtualFile selected = tabs.selectedTab != null ? files.findFileByUrl(tabs.selectedTab) : null;
+        VirtualFile selected = findRestorable(files, tabs.selectedTab);
         if (window != null && selected != null && window.isFileOpen(selected)) window.setSelectedComposite(selected, false);
     }
 

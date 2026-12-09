@@ -113,17 +113,6 @@ public final class OpenTabs {
         return entry.window() instanceof EditorWindow window && window.getOwner().isFloating();
     }
 
-    /** The preview tab of any editor window, if there is one. Cheaper than {@link #collect}: no module lookups. */
-    public static @Nullable EditorComposite findPreview(@NotNull Project project) {
-        for (EditorWindow window : FileEditorManagerEx.getInstanceEx(project).getWindows()) {
-            for (VirtualFile file : window.getFileList()) {
-                EditorComposite composite = window.getComposite(file);
-                if (composite != null && composite.isPreview()) return composite;
-            }
-        }
-        return null;
-    }
-
     /** Turns the preview tab into a regular tab, as editing or double-clicking it would. */
     public static void keepOpen(@NotNull TabEntry entry) {
         EditorComposite composite = compositeOf(entry);

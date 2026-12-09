@@ -71,6 +71,19 @@ public class TestTabSwitcher extends FileEditorManagerTestCase {
         assertEquals(List.of(a), openFiles());
     }
 
+    public void testOpensOnlyUrlsOfTheFileSystemsItSaves() {
+        VirtualFile a = open("A.txt");
+        TabSnapshot snapshot = TabSwitcher.capture(getProject());
+        TabSnapshot.WindowTabs tabs = snapshot.windows.get(0);
+        tabs.tabs.add(0, "https://example.invalid/B.txt");
+        tabs.tabs.add("C.txt");
+        tabs.selectedTab = "https://example.invalid/B.txt";
+        TabSwitcher.restore(getProject(), new TabSnapshot());
+
+        TabSwitcher.restore(getProject(), snapshot);
+        assertEquals(List.of(a), openFiles());
+    }
+
     public void testKeepsSplitsAndPutsTheTabsOfMissingOnesInTheLast() {
         VirtualFile a = open("A.txt");
         VirtualFile b = myFixture.addFileToProject("B.txt", "text").getVirtualFile();

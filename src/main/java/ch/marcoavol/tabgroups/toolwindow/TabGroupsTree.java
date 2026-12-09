@@ -31,6 +31,7 @@ import java.awt.Image;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
+import java.awt.geom.RoundRectangle2D;
 import java.util.Objects;
 
 import static com.intellij.ui.paint.RectanglePainter.FILL;
@@ -181,15 +182,25 @@ final class TabGroupsTree extends Tree {
         Image image = draggedRow.image();
         int x = draggedRow.mouse().x + JBUI.scale(DRAGGED_ROW_OFFSET);
         int y = draggedRow.mouse().y + JBUI.scale(DRAGGED_ROW_OFFSET);
-        UIUtil.drawImage(g, image, x, y, null);
-        // In the place of the action icon, covering it if the row shows one, e.g. a pin. The image ends where the
-        // selection does, which is the selection offset before the end of the row.
-        Icon icon = draggedRow.droppable() ? DROP : NO_DROP;
-        int iconX = x + ImageUtil.getUserWidth(image) - ActionIcons.areaStart() + selectionOffset();
-        int iconY = y + (ImageUtil.getUserHeight(image) - icon.getIconHeight()) / 2;
-        g.setColor(RenderingUtil.getBackground(this));
-        g.fillRect(iconX, iconY, icon.getIconWidth(), icon.getIconHeight());
-        icon.paintIcon(this, g, iconX, iconY);
+        int width = ImageUtil.getUserWidth(image);
+        int height = ImageUtil.getUserHeight(image);
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            // Rounded like the selection.
+            int arc = JBUI.CurrentTheme.Tree.ARC.get();
+            g2.clip(new RoundRectangle2D.Float(x, y, width, height, arc, arc));
+            UIUtil.drawImage(g2, image, x, y, null);
+            // In the place of the action icon, covering it if the row shows one, e.g. a pin. The image ends where the
+            // selection does, which is the selection offset before the end of the row.
+            Icon icon = draggedRow.droppable() ? DROP : NO_DROP;
+            int iconX = x + width - ActionIcons.areaStart() + selectionOffset();
+            int iconY = y + (height - icon.getIconHeight()) / 2;
+            g2.setColor(RenderingUtil.getBackground(this));
+            g2.fillRect(iconX, iconY, icon.getIconWidth(), icon.getIconHeight());
+            icon.paintIcon(this, g2, iconX, iconY);
+        } finally {
+            g2.dispose();
+        }
     }
 
     /**

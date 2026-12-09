@@ -189,11 +189,12 @@ final class TabGroupsTree extends Tree {
         int y = draggedRow.mouse().y + JBUI.scale(DRAGGED_ROW_OFFSET);
         int height = ImageUtil.getUserHeight(image);
         Icon icon = draggedRow.droppable() ? DROP : NO_DROP;
-        // The icon comes before the row, as far from the left end as the action icon is from the right end: the image
-        // ends where the selection does, which is the selection offset before the end of the row.
+        // The icon comes before the row, as far from the left end as the action icon of a row is from the end of the
+        // selection. The action icon (× or pin) is left out, with its gaps; the row ends that far after its name.
         int gap = ActionIcons.areaEnd() - selectionOffset();
         int imageX = x + gap + icon.getIconWidth() + gap;
-        int width = imageX - x + ImageUtil.getUserWidth(image);
+        int nameEnd = ImageUtil.getUserWidth(image) - ActionIcons.areaStart() - JBUI.scale(ActionIcons.LEFT_GAP);
+        int width = imageX - x + nameEnd + gap;
         Graphics2D g2 = (Graphics2D) g.create();
         try {
             // Rounded like the selection.

@@ -15,7 +15,7 @@ public class TestChangelistListener extends FileEditorManagerTestCase {
     private LocalChangeList other;
 
     @Override
-    protected void setUp() throws Exception {
+    public void setUp() throws Exception {
         super.setUp();
         ChangelistTabsSettings.getInstance().setEnabled(true);
         ChangeListManager changelists = ChangeListManager.getInstance(getProject());

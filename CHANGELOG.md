@@ -3,6 +3,14 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.5]
+
+### Fixed
+
+- Creating a patch of another changelist, or committing one, no longer moves its saved tabs to the active changelist.
+  The IDE makes that changelist active for a moment to run the checks before the commit; such automatic switches now
+  keep the open tabs.
+
 ## [1.5.4]
 
 ### Changed

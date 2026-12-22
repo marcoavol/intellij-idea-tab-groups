@@ -21,6 +21,9 @@ public final class TabGroupsDataKeys {
     /** The tabs of the selected tab's group in tree order (direct siblings, without subgroups), including itself. */
     public static final DataKey<List<TabEntry>> SELECTED_TAB_SIBLINGS = DataKey.create("TabGroups.selectedTabSiblings");
 
+    /** Refreshes the tree, for actions that change what it shows without an event, such as pinning a tab. */
+    public static final DataKey<Runnable> REFRESH = DataKey.create("TabGroups.refresh");
+
     private TabGroupsDataKeys() {
     }
 }

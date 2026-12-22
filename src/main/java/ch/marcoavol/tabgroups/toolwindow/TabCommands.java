@@ -18,6 +18,10 @@ final class TabCommands {
         this.refresh = refresh;
     }
 
+    void refresh() {
+        refresh.run();
+    }
+
     /** Single click: show the tab and keep the focus in the tree. */
     void show(@NotNull TabEntry entry) {
         OpenTabs.select(entry, false);

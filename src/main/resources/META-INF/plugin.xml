@@ -75,8 +75,10 @@
 
         <!-- Context menu of group nodes in the Tab Groups tree; tabs use the platform's "EditorTabPopupMenu". -->
         <group id="TabGroups.GroupPopupMenu">
-            <!-- First, so that a second click right after the right click pins rather than closes. -->
-            <action id="TabGroups.PinGroup" class="ch.marcoavol.tabgroups.actions.PinGroupAction"/>
+            <!-- First, so that a second click right after the right click pins rather than closes. Same shortcut as the
+                 IDE's "Pin Active Tab". For tabs, it also replaces the tab bar's entry (see TabPopupGroup). -->
+            <action id="TabGroups.Pin" class="ch.marcoavol.tabgroups.actions.PinAction"
+                    use-shortcut-of="PinActiveTab"/>
             <separator/>
             <!-- For tabs, they also replace the tab bar's entries (see TabPopupGroup). -->
             <action id="TabGroups.SplitRight" class="ch.marcoavol.tabgroups.actions.SplitTabsAction$Right"
@@ -102,7 +104,6 @@
              editor window's selected one. -->
         <action id="TabGroups.CloseAbove" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Above"/>
         <action id="TabGroups.CloseBelow" class="ch.marcoavol.tabgroups.actions.CloseSiblingsAction$Below"/>
-        <action id="TabGroups.PinTab" class="ch.marcoavol.tabgroups.actions.PinTabAction"/>
 
         <action id="TabGroups.OpenSettings" class="ch.marcoavol.tabgroups.actions.OpenSettingsAction"
                 icon="AllIcons.General.Settings"/>

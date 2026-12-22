@@ -46,7 +46,7 @@ public class TestTabPopupGroup extends BasePlatformTestCase {
         TabPopupGroup menu = TabPopupGroup.forTabBarMenu();
         assertNotNull(menu);
         List<String> ids = ids(menu);
-        assertContainsElements(ids, "TabGroups.PinTab", "TabGroups.SplitRight", "TabGroups.SplitAndMoveRight",
+        assertContainsElements(ids, "TabGroups.Pin", "TabGroups.SplitRight", "TabGroups.SplitAndMoveRight",
                 "TabGroups.SplitDown", "TabGroups.SplitAndMoveDown");
         assertDoesntContain(ids, "PinActiveEditorTab", "SplitVertically", "MoveTabRight", "SplitHorizontally",
                 "MoveTabDown");

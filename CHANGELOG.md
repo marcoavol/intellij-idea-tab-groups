@@ -5,6 +5,12 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.5.6]
 
+### Changed
+
+- *Pin Tab* and *Pin Group* are now one action in the keymap, **Pin Active Tab / Group**. By default it has the shortcut
+  of the IDE's *Pin Active Tab* (*Other › Tabs*), and in the tree it pins the selected tab or group instead of the tab
+  active in the editor. A shortcut assigned to one of the two before has to be assigned again.
+
 ### Fixed
 
 - After *Move to Another Changelist…* moved all files of a changelist, the notification no longer asks about its tabs

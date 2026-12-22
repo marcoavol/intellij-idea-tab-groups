@@ -8,11 +8,14 @@ import ch.marcoavol.tabgroups.tree.TabEntry;
 import ch.marcoavol.tabgroups.tree.TabTreeBuilder;
 import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import com.intellij.openapi.actionSystem.ActionManager;
+import com.intellij.openapi.actionSystem.ActionPromoter;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
+import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.Presentation;
 import com.intellij.openapi.actionSystem.ToggleAction;
+import com.intellij.openapi.actionSystem.ex.ActionManagerEx;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -23,6 +26,7 @@ import com.intellij.testFramework.TestActionEvent;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** The registered actions of the tree's context menus and of the tool window menu, run against real editor tabs. */
 public class TestTabGroupsActions extends FileEditorManagerTestCase {
@@ -91,7 +95,7 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
     public void testGroupActionsAreHiddenWithoutASelectedGroup() {
         for (String id : List.of("TabGroups.CloseGroup", "TabGroups.CloseGroupsAbove", "TabGroups.CloseGroupsBelow",
                 "TabGroups.CloseOtherGroups", "TabGroups.CloseAllGroups", "TabGroups.CloseUnmodifiedInGroup",
-                "TabGroups.PinGroup")) {
+                "TabGroups.Pin")) {
             AnAction action = action(id);
             assertFalse(id, update(action, event(action, SimpleDataContext.builder())).isVisible());
         }
@@ -185,7 +189,7 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
 
     public void testPinGroupTogglesThePinAndItsText() {
         open("a/A1.txt");
-        AnAction action = action("TabGroups.PinGroup");
+        AnAction action = action("TabGroups.Pin");
 
         AnActionEvent pin = groupEvent(action, directoryPath("a"));
         assertEquals(TabGroupsBundle.message("action.TabGroups.PinGroup.text"), update(action, pin).getText());
@@ -199,7 +203,7 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
     }
 
     public void testTabActionsAreHiddenWithoutASelectedTab() {
-        for (String id : List.of("TabGroups.PinTab", "TabGroups.SplitRight", "TabGroups.SplitAndMoveRight",
+        for (String id : List.of("TabGroups.Pin", "TabGroups.SplitRight", "TabGroups.SplitAndMoveRight",
                 "TabGroups.SplitDown", "TabGroups.SplitAndMoveDown")) {
             AnAction action = action(id);
             assertFalse(id, update(action, event(action, SimpleDataContext.builder())).isVisible());
@@ -209,7 +213,7 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
     public void testPinTabPinsTheClickedTabNotTheSelectedOne() {
         VirtualFile clicked = open("A.txt");
         VirtualFile selected = open("B.txt");
-        AnAction action = action("TabGroups.PinTab");
+        AnAction action = action("TabGroups.Pin");
 
         AnActionEvent pin = tabEvent(action, entry(clicked), List.of());
         assertEquals(TabGroupsBundle.message("action.TabGroups.PinTab.text"), update(action, pin).getText());
@@ -221,6 +225,25 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
         assertEquals(TabGroupsBundle.message("action.TabGroups.UnpinTab.text"), update(action, unpin).getText());
         action.actionPerformed(unpin);
         assertFalse(entry(clicked).pinned());
+    }
+
+    /** Pinning a tab sends no event, so with the shortcut nothing else would refresh the tree. */
+    public void testPinTabRefreshesTheTree() {
+        VirtualFile file = open("A.txt");
+        AtomicInteger refreshes = new AtomicInteger();
+        AnAction action = action("TabGroups.Pin");
+        action.actionPerformed(event(action, SimpleDataContext.builder()
+                .add(TabGroupsDataKeys.SELECTED_TAB, entry(file))
+                .add(TabGroupsDataKeys.REFRESH, refreshes::incrementAndGet)));
+        assertEquals(1, refreshes.get());
+    }
+
+    /** The IDE's action is enabled in the tree too, where it would pin the tab selected in the editor window. */
+    public void testPinHasTheShortcutOfTheIdesActionAndGoesBeforeIt() {
+        assertEquals("PinActiveTab", ActionManagerEx.getInstanceEx().getActionBinding("TabGroups.Pin"));
+        AnAction pin = action("TabGroups.Pin");
+        List<AnAction> actions = List.of(action("PinActiveTab"), pin);
+        assertEquals(List.of(pin), ((ActionPromoter) pin).promote(actions, DataContext.EMPTY_CONTEXT));
     }
 
     public void testSplitRightOpensTheClickedTabInANewEditorWindow() {

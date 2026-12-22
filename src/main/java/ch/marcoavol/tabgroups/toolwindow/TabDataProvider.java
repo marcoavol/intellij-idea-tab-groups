@@ -73,6 +73,7 @@ final class TabDataProvider {
         if (node == null) return;
 
         sink.set(PlatformDataKeys.DELETE_ELEMENT_PROVIDER, new CloseProvider(node));
+        sink.set(TabGroupsDataKeys.REFRESH, commands::refresh);
         TabEntry entry = node.getEntry();
         if (entry == null) {
             sink.set(TabGroupsDataKeys.SELECTED_GROUP, node);

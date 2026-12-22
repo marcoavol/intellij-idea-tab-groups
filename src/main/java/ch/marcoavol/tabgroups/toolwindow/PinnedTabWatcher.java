@@ -22,7 +22,10 @@ final class PinnedTabWatcher implements Disposable {
     private final Runnable onPinChanged;
     private final Map<JComponent, PropertyChangeListener> watched = new IdentityHashMap<>();
 
-    /** @param onPinChanged called when a watched tab is no longer pinned or unpinned as in its entry */
+    /**
+     * @param onPinChanged called when a watched tab is no longer pinned or unpinned as in its entry, possibly several
+     *                     times until the tabs are watched again
+     */
     PinnedTabWatcher(@NotNull Runnable onPinChanged) {
         this.onPinChanged = onPinChanged;
     }

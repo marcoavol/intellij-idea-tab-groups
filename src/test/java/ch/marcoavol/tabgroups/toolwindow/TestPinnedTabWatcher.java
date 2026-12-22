@@ -29,12 +29,19 @@ public class TestPinnedTabWatcher extends FileEditorManagerTestCase {
     public void testPinningAndUnpinningAreReported() {
         VirtualFile file = open();
         PinnedTabWatcher watcher = watchOpenTabs();
-        watcher.watch(OpenTabs.collect(getProject()));
-
         manager.getCurrentWindow().setFilePinned(file, true);
-        assertEquals("reported once, also when watched again", 1, changes.get());
+        assertEquals(1, changes.get());
+
+        watcher.watch(OpenTabs.collect(getProject()));
         manager.getCurrentWindow().setFilePinned(file, false);
-        assertEquals(2, changes.get());
+        assertEquals("reported once, also when watched again", 2, changes.get());
+    }
+
+    public void testOtherChangesAreNotReported() {
+        VirtualFile file = open();
+        watchOpenTabs();
+        manager.getCurrentWindow().getComposite(file).getComponent().putClientProperty("other", true);
+        assertEquals(0, changes.get());
     }
 
     public void testDisposedWatcherReportsNothing() {

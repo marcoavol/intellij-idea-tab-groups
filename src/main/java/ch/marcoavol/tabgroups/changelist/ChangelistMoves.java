@@ -54,7 +54,11 @@ public final class ChangelistMoves {
         ChangeListManager changelists = ChangeListManager.getInstance(project);
         LocalChangeList from = changelists.getChangeList(fromId);
         LocalChangeList to = changelists.getChangeList(toId);
-        if (from == null || to == null || !from.getChanges().isEmpty()) return;
+        if (from != null && to != null && from.getChanges().isEmpty()) handleTabs(fromId, toId);
+    }
+
+    /** All files of the first changelist were moved to the other: applies the choice in the settings, or asks. */
+    void handleTabs(@NotNull String fromId, @NotNull String toId) {
         ChangelistTabs tabs = ChangelistTabs.getInstance(project);
         if (!tabs.hasTabs(fromId) && !tabs.hasTabs(toId)) return;
         MoveChoice choice = ChangelistTabsSettings.getInstance().getMoveChoice();

@@ -123,4 +123,13 @@ public class TestMoveOpenTabs extends FileEditorManagerTestCase {
         tabs().moveOpenTabs("deleted", false);
         assertEquals(List.of(a), List.of(manager.getOpenFiles()));
     }
+
+    public void testTheActiveChangelistHasTabsIfSomeAreOpen() {
+        String activeId = ChangeListManager.getInstance(getProject()).getDefaultChangeList().getId();
+        assertFalse(tabs().hasTabs(activeId));
+        VirtualFile a = open("A.txt");
+        assertTrue(tabs().hasTabs(activeId));
+        manager.closeFile(a);
+        assertFalse(tabs().hasTabs(activeId));
+    }
 }

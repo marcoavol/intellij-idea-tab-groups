@@ -182,13 +182,14 @@ IDE; the tabs are saved per project. The currently open tabs can also be moved t
   Window*) are restored in the main window, and the saved editor windows go to the splits that are open, by
   position: further ones go to the last split.
 - When *Move to Another Changelist…* moves all files of a changelist to another one, a notification asks what happens
-  to its tabs (not after drag and drop):
+  to its tabs (not after drag and drop, and not if neither changelist has tabs):
   - **Keep Separate** leaves the tabs of both as they are, **Replace** replaces the tabs of the other changelist with
     them, **Add** adds them to those. **Always…** offers the same and remembers the answer.
   - The notification stays until it is answered or closed (*Settings › Appearance & Behavior › Notifications*, *Tab
     Groups: tabs of moved changelist files*).
   - The tabs that move are the open ones if the emptied changelist is active, which stay open, otherwise its saved
-    ones. They go to the open tabs if the other changelist is active, otherwise to its saved tabs.
+    ones. They go to the open tabs if the other changelist is active, otherwise to its saved tabs. If there are none
+    to move, **Replace** leaves the other changelist without tabs, so that it starts afresh.
   - *When all files are moved to another changelist, how should their tabs be handled* on the settings page changes
     the remembered answer; *Ask* (the default) brings the notification back.
 - *Move Tabs to Another Changelist…*, the changelist icon left of *Group By* in the tool window's title bar, gives

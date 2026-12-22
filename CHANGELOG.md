@@ -3,6 +3,15 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.6]
+
+### Fixed
+
+- After *Move to Another Changelist…* moved all files of a changelist, the notification no longer asks about its tabs
+  if neither changelist has any.
+- **Replace** now also leaves the other changelist without tabs if no tabs were ever saved for the emptied one, instead
+  of doing nothing.
+
 ## [1.5.5]
 
 ### Fixed

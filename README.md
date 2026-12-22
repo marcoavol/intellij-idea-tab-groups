@@ -71,7 +71,8 @@ moved, hidden or removed from the sidebar (and shown again with *View › Tool W
 - Middle click, the **×** shown on hover or *Delete* closes a tab. Pinned tabs show a pin instead (click it to unpin).
   The **×** and the pin are always at the right end of the row.
 - The shortcut of *Pin Active Tab* (keymap: *Other › Tabs*, none by default) pins or unpins the tab or group selected in
-  the tree. *Plugins › Tab Groups › Pin Active Tab / Group* in the keymap gives the tree a shortcut of its own.
+  the tree, and the active tab while the focus is in the editor. *Plugins › Tab Groups › Pin Active Tab / Group* in the
+  keymap gives the tree a shortcut of its own.
 - Tabs with unsaved changes show the tab bar's dot in place of the **×** (on the pin for pinned tabs).
 - The tooltip shows the file's full path. Hovering a tab whose name is cut off shows its whole row, like the Project
   view: the **×** stays where it is and the row grows to the left, past the edge of the tool window if needed.

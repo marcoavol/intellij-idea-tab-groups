@@ -13,6 +13,7 @@ IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The tree shows right away when a tab is pinned or unpinned outside of it, with a shortcut or in the tab bar.
 - After *Move to Another Changelist…* moved all files of a changelist, the notification no longer asks about its tabs
   if neither changelist has any.
 - **Replace** now also leaves the other changelist without tabs if no tabs were ever saved for the emptied one, instead

@@ -71,6 +71,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     private final PreviewTabWatcher previewTabWatcher = new PreviewTabWatcher(() -> scheduleRefresh(0));
     /** Refreshes when tabs are dragged in the tab bar, which sends no event either (see TabBarWatcher). */
     private final TabBarWatcher tabBarWatcher = new TabBarWatcher(() -> scheduleRefresh(REFRESH_DELAY_MS));
+    /** Refreshes when a tab is pinned or unpinned, which sends no event either (see PinnedTabWatcher). */
+    private final PinnedTabWatcher pinnedTabWatcher = new PinnedTabWatcher(() -> scheduleRefresh(0));
     /** Set when a refresh was skipped because the tool window was hidden; it is done once the tree is shown. */
     private boolean refreshPending;
     /** Set on the EDT, read by listeners that may run on other threads (see TabGroupsEvents). */
@@ -110,6 +112,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
 
         Disposer.register(this, previewTabWatcher);
         Disposer.register(this, tabBarWatcher);
+        Disposer.register(this, pinnedTabWatcher);
         TabGroupsEvents.subscribe(project, this, () -> openTabs, this::scheduleRefresh,
                 () -> fileColors.update(openTabs.entries()), this::repaintTree);
         refresh();
@@ -120,8 +123,8 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
     }
 
     /**
-     * Refreshes after a delay. Pinning and splitting send no event of their own, so actions run from the tree
-     * also refresh it afterwards.
+     * Refreshes after a delay. Splitting sends no event of its own, so actions run from the tree also refresh it
+     * afterwards.
      */
     void scheduleRefresh(int delayMs) {
         if (refreshAlarm.isDisposed()) return;
@@ -162,6 +165,7 @@ final class TabGroupsPanel extends SimpleToolWindowPanel implements Disposable {
         openTabs = OpenTabsSnapshot.of(entries);
         previewTabWatcher.watch(entries);
         tabBarWatcher.watch(entries);
+        pinnedTabWatcher.watch(entries);
         TabGroupingSettings settings = TabGroupingSettings.getInstance(project);
         Set<GroupingRule> rules = settings.getEnabledRules();
         TabTreeNode root = TabTreeBuilder.build(entries, rules, settings.getPinnedGroups(), tabOrder(),

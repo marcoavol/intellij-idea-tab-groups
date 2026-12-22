@@ -50,8 +50,6 @@ public final class PinAction extends AnAction implements DumbAware, ActionPromot
         EditorComposite composite = compositeOf(e);
         if (tab != null && composite != null) {
             OpenTabs.setPinned(tab, !composite.isPinned());
-            Runnable refresh = e.getData(TabGroupsDataKeys.REFRESH);
-            if (refresh != null) refresh.run();
             return;
         }
         Project project = e.getProject();

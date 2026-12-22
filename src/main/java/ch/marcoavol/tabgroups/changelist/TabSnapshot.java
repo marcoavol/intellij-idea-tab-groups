@@ -29,6 +29,10 @@ public final class TabSnapshot {
     /** Pin keys of the pinned groups (see {@code TabTreeNode.getPinKey()}). */
     public Set<String> pinnedGroups = new LinkedHashSet<>();
 
+    boolean isEmpty() {
+        return windows.stream().allMatch(window -> window.tabs.isEmpty());
+    }
+
     /**
      * Follows a file or directory that was moved or renamed: URLs of the file itself and of the files below it get
      * the new location.

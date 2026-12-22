@@ -13,7 +13,7 @@ import java.util.Set;
 /**
  * Finds the changelists whose files were all moved to another one with <i>Move to Another Changelist</i>, not by
  * drag and drop, and gives their tabs to that one as chosen in the settings, or asks. The action moves the files
- * right away, the IDE reports the move afterwards. Call on the EDT.
+ * right away, the IDE reports the move afterwards. Nothing happens if neither changelist has tabs. Call on the EDT.
  */
 @Service(Service.Level.PROJECT)
 public final class ChangelistMoves {
@@ -54,7 +54,13 @@ public final class ChangelistMoves {
         ChangeListManager changelists = ChangeListManager.getInstance(project);
         LocalChangeList from = changelists.getChangeList(fromId);
         LocalChangeList to = changelists.getChangeList(toId);
-        if (from == null || to == null || !from.getChanges().isEmpty()) return;
+        if (from != null && to != null && from.getChanges().isEmpty()) handleTabs(fromId, toId);
+    }
+
+    /** All files of the first changelist were moved to the other: applies the choice in the settings, or asks. */
+    void handleTabs(@NotNull String fromId, @NotNull String toId) {
+        ChangelistTabs tabs = ChangelistTabs.getInstance(project);
+        if (!tabs.hasTabs(fromId) && !tabs.hasTabs(toId)) return;
         MoveChoice choice = ChangelistTabsSettings.getInstance().getMoveChoice();
         if (choice == MoveChoice.ASK) MovedTabsNotification.show(project, fromId, toId);
         else apply(choice, fromId, toId);

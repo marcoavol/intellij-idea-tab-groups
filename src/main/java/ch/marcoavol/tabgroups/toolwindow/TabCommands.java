@@ -6,8 +6,8 @@ import ch.marcoavol.tabgroups.tree.TabTreeNode;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * What clicks, keys and menus in the tree do with a tab or a group. Pinning and splitting send no event of their own,
- * so the commands that change the tabs refresh the tree afterwards.
+ * What clicks, keys and menus in the tree do with a tab or a group. The commands that open or close tabs refresh the
+ * tree right away; pinning is noticed by {@link PinnedTabWatcher}.
  */
 final class TabCommands {
 
@@ -43,6 +43,5 @@ final class TabCommands {
 
     void unpin(@NotNull TabEntry entry) {
         OpenTabs.setPinned(entry, false);
-        refresh.run();
     }
 }

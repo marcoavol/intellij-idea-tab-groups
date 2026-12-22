@@ -3,6 +3,22 @@
 All notable changes to Tab Groups. The entry of the current version is shown as the plugin's change notes in the
 IDE. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.6]
+
+### Changed
+
+- *Pin Tab* and *Pin Group* are now one action in the keymap, **Pin Active Tab / Group**. By default it has the shortcut
+  of the IDE's *Pin Active Tab* (*Other › Tabs*), and in the tree it pins the selected tab or group instead of the tab
+  active in the editor. A shortcut assigned to one of the two before has to be assigned again.
+
+### Fixed
+
+- The tree shows right away when a tab is pinned or unpinned outside of it, with a shortcut or in the tab bar.
+- After *Move to Another Changelist…* moved all files of a changelist, the notification no longer asks about its tabs
+  if neither changelist has any.
+- **Replace** now also leaves the other changelist without tabs if no tabs were ever saved for the emptied one, instead
+  of doing nothing.
+
 ## [1.5.5]
 
 ### Fixed

@@ -25,7 +25,7 @@ final class TabPopupGroup extends ActionGroup implements DumbAware {
     private static final Map<String, String> REPLACEMENTS = Map.of(
             "CloseAllToTheLeft", "TabGroups.CloseAbove",
             "CloseAllToTheRight", "TabGroups.CloseBelow",
-            "PinActiveEditorTab", "TabGroups.PinTab",
+            "PinActiveEditorTab", "TabGroups.Pin",
             "SplitVertically", "TabGroups.SplitRight",
             "MoveTabRight", "TabGroups.SplitAndMoveRight",
             "SplitHorizontally", "TabGroups.SplitDown",

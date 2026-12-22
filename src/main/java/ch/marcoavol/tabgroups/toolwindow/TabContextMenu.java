@@ -62,7 +62,7 @@ final class TabContextMenu extends PopupHandler {
         popupMenu.setTargetComponent(tree);
         popupMenu.setDataContext(() -> dataContext);
         popupMenu.getComponent().show(component, x, y);
-        // Pin, split, move etc. send no event the tree listens to; refresh once the menu has done its work.
+        // Split, move etc. send no event the tree listens to; refresh once the menu has done its work.
         popupMenu.getComponent().addPopupMenuListener(new PopupMenuListenerAdapter() {
             @Override
             public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {

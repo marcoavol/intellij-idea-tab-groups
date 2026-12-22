@@ -125,12 +125,31 @@ public class TestChangelistTabs extends BasePlatformTestCase {
         assertSame(moved, tabs.getState().snapshots.get(to));
     }
 
-    public void testNothingChangesWithoutSavedTabsToMove() {
+    /** So that the other changelist starts afresh, also if no tabs were ever saved for the emptied one. */
+    public void testReplacingWithoutTabsToMoveLeavesTheOtherChangelistWithoutTabs() {
         String from = addChangelist("from");
         String to = addChangelist("to");
-        TabSnapshot kept = save(to, "file:///p/B.java");
+        save(to, "file:///p/B.java");
 
         tabs.moveTabs(from, to, true);
-        assertSame(kept, tabs.getState().snapshots.get(to));
+        assertFalse(tabs.hasTabs(to));
+    }
+
+    public void testAddingWithoutTabsToMoveKeepsTheTabsOfTheOtherChangelist() {
+        String from = addChangelist("from");
+        String to = addChangelist("to");
+        save(to, "file:///p/B.java");
+
+        tabs.moveTabs(from, to, false);
+        assertEquals(List.of("file:///p/B.java"), tabs.getState().snapshots.get(to).windows.get(0).tabs);
+    }
+
+    public void testAnInactiveChangelistHasTabsIfSomeAreSaved() {
+        String list = addChangelist("list");
+        assertFalse("never saved", tabs.hasTabs(list));
+        save(list);
+        assertFalse("saved while no tab was open", tabs.hasTabs(list));
+        save(list, "file:///p/A.java");
+        assertTrue(tabs.hasTabs(list));
     }
 }

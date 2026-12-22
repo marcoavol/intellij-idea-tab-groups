@@ -91,7 +91,7 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
     public void testGroupActionsAreHiddenWithoutASelectedGroup() {
         for (String id : List.of("TabGroups.CloseGroup", "TabGroups.CloseGroupsAbove", "TabGroups.CloseGroupsBelow",
                 "TabGroups.CloseOtherGroups", "TabGroups.CloseAllGroups", "TabGroups.CloseUnmodifiedInGroup",
-                "TabGroups.PinGroup")) {
+                "TabGroups.Pin")) {
             AnAction action = action(id);
             assertFalse(id, update(action, event(action, SimpleDataContext.builder())).isVisible());
         }
@@ -185,7 +185,7 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
 
     public void testPinGroupTogglesThePinAndItsText() {
         open("a/A1.txt");
-        AnAction action = action("TabGroups.PinGroup");
+        AnAction action = action("TabGroups.Pin");
 
         AnActionEvent pin = groupEvent(action, directoryPath("a"));
         assertEquals(TabGroupsBundle.message("action.TabGroups.PinGroup.text"), update(action, pin).getText());
@@ -199,7 +199,7 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
     }
 
     public void testTabActionsAreHiddenWithoutASelectedTab() {
-        for (String id : List.of("TabGroups.PinTab", "TabGroups.SplitRight", "TabGroups.SplitAndMoveRight",
+        for (String id : List.of("TabGroups.Pin", "TabGroups.SplitRight", "TabGroups.SplitAndMoveRight",
                 "TabGroups.SplitDown", "TabGroups.SplitAndMoveDown")) {
             AnAction action = action(id);
             assertFalse(id, update(action, event(action, SimpleDataContext.builder())).isVisible());
@@ -209,7 +209,7 @@ public class TestTabGroupsActions extends FileEditorManagerTestCase {
     public void testPinTabPinsTheClickedTabNotTheSelectedOne() {
         VirtualFile clicked = open("A.txt");
         VirtualFile selected = open("B.txt");
-        AnAction action = action("TabGroups.PinTab");
+        AnAction action = action("TabGroups.Pin");
 
         AnActionEvent pin = tabEvent(action, entry(clicked), List.of());
         assertEquals(TabGroupsBundle.message("action.TabGroups.PinTab.text"), update(action, pin).getText());
